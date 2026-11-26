@@ -1,7 +1,9 @@
 import type pl from './pl.ts';
+import {seatPreviewEn} from './seatPreview';
 
 type TranslationKey = keyof typeof pl;
 const en: Record<TranslationKey, string> = {
+  ...seatPreviewEn,
   'row.navigation':'Row navigation',
   'row.back':'Back to row {row}',
   'row.first':'Show first row',

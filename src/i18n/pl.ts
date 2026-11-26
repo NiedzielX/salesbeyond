@@ -1,4 +1,6 @@
+import {seatPreviewPl} from './seatPreview';
 const pl = {
+  ...seatPreviewPl,
   'row.navigation':'Nawigacja rzędów',
   'row.back':'Wróć do rzędu {row}',
   'row.first':'Pokaż pierwszy rząd',
