@@ -1,5 +1,5 @@
 ---
-status: draft
+status: in-progress
 created: 2026-11-26
 owner: NiedzielX
 related:
@@ -199,4 +199,5 @@ progi kontrastu oraz dowody zachowania holda, waluty i geometrii.
 
 ## Realizacja
 
-Brak — specyfikacja oczekuje na zatwierdzenie właściciela.
+Właściciel zatwierdził specyfikację 2026-11-26. Rozpoczęto implementację
+formatowania jako pierwszego niezależnego modułu.
