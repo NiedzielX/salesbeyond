@@ -1,6 +1,10 @@
 import {seatPreviewPl} from './seatPreview.ts';
 import {sceneControlsPl} from './sceneControls.ts';
+import {seatBrowserPl} from './seatBrowser.ts';
+import {experiencePl} from './experience.ts';
 const pl = {
+  ...experiencePl,
+  ...seatBrowserPl,
   ...seatPreviewPl,
   ...sceneControlsPl,
   'row.navigation':'Nawigacja rzędów',
