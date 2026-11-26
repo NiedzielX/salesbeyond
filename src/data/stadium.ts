@@ -1,4 +1,5 @@
 import {eneaLayout,standProfiles,standRow,straightPoint,corners,cornerRow,cornerSeats} from './eneaLayout.ts';
+import {accessiblePlatformSurfaceForSeat} from './accessiblePlatforms.ts';
 export type SectorId=string;
 export type SeatKind='seat'|'wheelchair_bay'|'companion_seat';
 export type Seat={id:string;sectorId:SectorId;standId:string;row:number;number:number;price:number;available:boolean;position:[number,number,number];kind:SeatKind;pairId?:string;pairedSeatId?:string;side?:number;heading?:number;tier?:number;accent?:boolean};
@@ -33,7 +34,9 @@ const accessibleFixture=new Map<string,Pick<Seat,'kind'|'pairId'|'pairedSeatId'>
  ['III-2-1-4',{kind:'companion_seat',pairId:'III-2-r1-p2',pairedSeatId:'III-2-1-3'}],
 ]);
 function append(raw:Omit<Seat,'kind'> & {kind?:SeatKind}){
- const seat:Seat={...raw,kind:'seat',...accessibleFixture.get(raw.id)};
+ const platformSurface=accessiblePlatformSurfaceForSeat(raw.id);
+ const position=platformSurface?[platformSurface[0],platformSurface[1]+layout.seatThickness/2,platformSurface[2]] as [number,number,number]:raw.position;
+ const seat:Seat={...raw,position,kind:'seat',...accessibleFixture.get(raw.id)};
  inventory.push(seat);byId.set(seat.id,seat);
  if(!bySector.has(seat.sectorId)){bySector.set(seat.sectorId,[]);byRow.set(seat.sectorId,new Map());}
  bySector.get(seat.sectorId)!.push(seat);
