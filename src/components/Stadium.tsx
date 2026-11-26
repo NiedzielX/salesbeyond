@@ -22,7 +22,7 @@ function Box({position,size,color,rotation=0,tiltX=0,tiltZ=0}: {position:[number
 function Architecture({roof,view,side}:{roof:boolean;view:View;side:number}){
  const parts=useMemo(()=>[...createEneaModel(),...createBeyondAdvertising()],[]);
  const planes=useMemo(()=>{const normal=roofCutawayNormal(view,side);return normal?[new THREE.Plane(new THREE.Vector3(...normal),0)]:[];},[view,side]);
- return <group>{parts.filter(p=>p.layer==='bowl'||roof).map(p=><mesh key={p.name} geometry={p.geometry} receiveShadow castShadow><meshStandardMaterial color={p.color} roughness={p.layer==='frame'?.55:.85} side={THREE.DoubleSide} clippingPlanes={p.layer==='bowl'?undefined:planes} clipShadows/></mesh>)}</group>;
+ return <group>{parts.filter(p=>p.layer==='bowl'||roof).map(p=><mesh key={p.name} geometry={p.geometry} receiveShadow castShadow={p.castShadow!==false}><meshStandardMaterial color={p.color} roughness={p.layer==='frame'?.55:.85} side={THREE.DoubleSide} clippingPlanes={p.layer==='bowl'?undefined:planes} clipShadows/></mesh>)}</group>;
 }
 function Pitch(){
  const markings=useMemo(()=>{

@@ -33,7 +33,7 @@ export function createBeyondAdvertising():ModelPart[]{
  boards.forEach(board=>board.dispose());
  panelGeometry.computeBoundingBox();panelGeometry.computeBoundingSphere();
  return [
-  {name:'Grey goal-back panels',layer:'bowl',color:'#c2d2c5',geometry:panelGeometry},
-  {name:'Beyond upright advertising',layer:'bowl',color:'#536b83',geometry},
+  {name:'Grey goal-back panels',layer:'bowl',color:'#c2d2c5',geometry:panelGeometry,castShadow:false},
+  {name:'Beyond upright advertising',layer:'bowl',color:'#536b83',geometry,castShadow:false},
  ];
 }

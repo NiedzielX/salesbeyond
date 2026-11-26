@@ -1,7 +1,7 @@
 import {BufferGeometry,Float32BufferAttribute,Vector3} from 'three';
 import {standProfiles,standRow,corners,cornerRow,cornerPoint,roofPoint,type Vec3} from '../data/eneaLayout.ts';
 export type ModelLayer='bowl'|'roof'|'frame';
-export type ModelPart={name:string;layer:ModelLayer;color:string;geometry:BufferGeometry};
+export type ModelPart={name:string;layer:ModelLayer;color:string;geometry:BufferGeometry;castShadow?:boolean};
 class Surface{
  positions:number[]=[];
  quad(a:Vec3,b:Vec3,c:Vec3,d:Vec3){this.positions.push(...a,...b,...c,...a,...c,...d);}

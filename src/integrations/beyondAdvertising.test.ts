@@ -26,3 +26,14 @@ test('goal advertising does not block the nearby pitch from the first row',()=>{
   material.dispose();
  }
 });
+
+test('advertising stays attached to the grey walls without detached pitch shadows',()=>{
+ const advertising=createBeyondAdvertising();
+ try{
+  for(const part of advertising){
+   assert.equal((part as typeof part&{castShadow?:boolean}).castShadow,false,`${part.name} may not cast a detached shadow`);
+  }
+ }finally{
+  advertising.forEach(part=>part.geometry.dispose());
+ }
+});
