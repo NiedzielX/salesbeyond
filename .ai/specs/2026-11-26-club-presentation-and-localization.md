@@ -208,3 +208,17 @@ korzystają z profilu. Full gates: 237+1 testów, lint/typecheck/build pass.
 Browser desktop/mobile 2D potwierdził zachowanie fotela/koszyka i historii oraz
 zmianę komunikatu propozycji w locale. Pozostałe AC nadal otwarte; pełny pakiet
 i przełączenie z aktywnym holdem nie są jeszcze odebrane.
+
+Kolejny przyrost: karta fotela i akcje, panel holda, przeglądanie trybun/sektorów/
+rzędów, wybór wydarzenia oraz kontrolki widowni mają PL/EN. Browser desktop i
+390×844, WebGL/fallback: grid keyboard, pierwszy rząd, back i koszyk zachowane.
+Kontrolowany harness aktywnego holda potwierdził ID/expiry/countdown, pojedynczy
+mount i zero nowych operacji przy zmianie języka. To dowód prezentacji klienta;
+pełny AC3 obejmujący profil oraz pełny scenariusz serwera nadal pozostaje otwarty.
+Log `.ai/runs/2026-11-26-b5b-seat-and-hold-localization.md` opisuje granice.
+
+QA ujawnił błąd istniejącego planu 2D: restore koszyka w panoramie tworzył duże
+trwałe znaczniki foteli. Adapter ukrywa wyłącznie znaczniki panoramy; stan
+koszyka i odtworzenie podświetleń w sektorze pozostają zachowane. Test regresji
+obejmuje późny reveal. Modale i etykiety sceny/mapy oraz natywna cena/rodzaj
+miejsca korzystają z locale, bez ponownego tworzenia renderera.

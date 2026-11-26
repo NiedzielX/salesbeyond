@@ -13,9 +13,13 @@
    po zgodzie właściciela; desktop/mobile 2D pair/quote/hold/recovery/release
    pass. Picking zatoki w WebGL nadal otwarty.
 7. **B5b — zatwierdzone, w toku**: provider PL/EN, nagłówek, filtry i share
-   działają lokalnie; route/link zachowuje lang/club. Kolejność: koszyk i grupy
-   → panel fotela/komunikaty domenowe → hold UI → scena/mapa → profile kolorów
-   → kompletny odbiór PL/EN z aktywną blokadą. Bez nowej zależności lub migracji.
+   oraz koszyk/grupy, karta fotela, panel holda, event chooser i wybór rzędów
+   działają lokalnie; route/link zachowuje lang/club. Countdown bez resetu lub
+   nowych requestów ma dowód harnessu. Etykiety sceny/mapy i modale również
+   przetłumaczone; adapter panoramy 2D ukrywa trwałe znaczniki koszyka, a sektor
+   je odtwarza. Dalej: komunikaty domenowe/sesji/routingu i tooltipy 3D
+   → profile kolorów → kompletny odbiór PL/EN
+   z aktywną blokadą i zmianą profilu. Bez nowej zależności lub migracji.
 8. **Platformy i UX rzędów — gotowe lokalnie**: jawny pierwszy rząd, powrót
    nad kartą/Escape, pełny obrys rzędu i platformy przy dojściach. WebGL
    desktop/mobile, 2D, touch/keyboard oraz PostgreSQL pass. Publikacja wymaga

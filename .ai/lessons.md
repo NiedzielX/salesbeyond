@@ -1,5 +1,7 @@
 # Lekcje projektu
 
+- [2026-11-26] [Koszyk i znaczniki planu w panoramie](lessons/2026-11-26-native-overview-selection-markers.md) — native select tworzy trwałe znaczniki; ukryj je w panoramie, zachowaj ID w koszyku i odtwórz w sektorze.
+
 - [2026-11-23] [Pusty wynik discovery nie jest błędem transportu](lessons/2026-11-23-empty-discovery-response.md) — opcjonalny własny zasób zwracaj jako jawny pusty sukces bez cookie; błędy operacji i backendu pozostają błędami.
 
 - [2026-11-23] [Sprawdzaj reklamy promieniem z pierwszego rzędu](lessons/2026-11-23-pitch-side-sightlines.md) — pionowy obiekt poza murawą nadal może zasłonić boisko; testuj odcinki widzenia i oglądaj POV WebGL.
