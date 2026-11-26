@@ -1,14 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, useReducer, useCallback, useMemo, lazy, Suspense } from 'react';
-import { ArrowUpRight, ArrowRight, ArrowLeft, ChevronRight, RotateCcw, Play, Pause, Maximize2, Layers3, MousePointer2, MoveUpRight, Check, MapPin, X, Ticket, Eye, Orbit, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, ArrowRight, ArrowLeft, ChevronRight, RotateCcw, Play, Pause, Maximize2, Layers3, MousePointer2, MoveUpRight, Check, X, Ticket, Eye, Orbit, ShieldCheck } from 'lucide-react';
 import './rowCamera.css';
 const Stadium=lazy(()=>import('./components/Stadium'));
 const LocalVenue=lazy(()=>import('./components/LocalVenue'));
 const StadiumMap=lazy(()=>import('./components/StadiumMap'));
 import {defaultEvent,eventCatalog,resolveEvent,seatsForEvent,ticketPriceMinor,type DemoEvent} from './data/event';
-import {canonicalEventSearch,parseEventRoute} from './domain/eventRoute';
+import {canonicalEventSearch,parseEventRoute,presentationRoute} from './domain/eventRoute';
 import {createSeatRuleCatalog} from './domain/seatRules';
 import {eventSelectionLabel,seatRuleMessage} from './domain/eventSelection';
-import {clubProfile} from './data/venueChart';
+import ExperienceHeader from './components/ExperienceHeader';
 const localRenderer=new URLSearchParams(window.location.search).get('renderer')==='local';
 import Basket from './components/Basket';
 import SeatFilters from './components/SeatFilters';
@@ -198,9 +198,8 @@ function EventExperience({event,routeSeatId,routeRevision,routeNotice,onEventCha
  const touchControl=sceneTouchControl(sceneTouchMode);
  const demoTotalMinor=basket.reduce((sum,item)=>sum+ticketPriceMinor(event,item,ticketTypeBySeat[item.id]),0);
  return <div className="app" ref={container}>
- <header className="header"><a className="wordmark" href="./" aria-label="SalesBeyond — strona główna"><span className="brand-symbol">s<span>↗</span></span>salesbeyond<span className="brand-period">.</span></a><span className="header-divider"/><span className="header-project">DLA KLUBÓW PIŁKARSKICH</span><nav><button onClick={()=>{setTour(false);setInfo(true)}}>O projekcie <ArrowUpRight size={14}/></button><span className="demo-pill"><i/> INTERAKTYWNE DEMO</span></nav></header>
+ <ExperienceHeader onAbout={()=>{setTour(false);setInfo(true)}}/>
  <main>
- <div className="intro"><div className="intro-copy"><div className="eyebrow"><span/> PIERWSZY SCENARIUSZ · POZNAŃ</div><h1>Twoje miejsce.<br/><span>Twoja perspektywa.</span></h1><p>Poczuj atmosferę, zanim wejdziesz na trybuny.<br/>Odkryj stadion i zobacz widok ze swojego miejsca.</p></div><div className="intro-meta"><div className="stadium-mark"><span>1922</span><b>POZNAŃ</b><span>STADION</span></div><div><span className="small-label">KONCEPCJA DOŚWIADCZENIA KIBICA</span><strong>{clubProfile.name}</strong><span className="location"><MapPin size={12}/> 52°23′52″N 16°51′29″E</span></div></div></div>
  {(sessionNotice||routeNotice)&&<div className="session-notice" role="status"><span>{routeNotice||sessionNotice}</span>{sessionNotice&&!routeNotice&&<button aria-label="Zamknij informację o zapisanym wyborze" onClick={dismissSessionNotice}><X size={14}/></button>}</div>}
  <section className="event-chooser" aria-labelledby="event-chooser-title"><div className="event-chooser-copy"><span id="event-chooser-title">WYBIERZ WYDARZENIE</span><strong>{event.title}</strong><small>{event.dateLabel} · DANE DEMONSTRACYJNE</small></div><div className="event-options" role="radiogroup" aria-label="Wydarzenie demonstracyjne">{eventCatalog.map(option=><button key={option.id} type="button" role="radio" tabIndex={option.id===event.id?0:-1} aria-checked={option.id===event.id} disabled={(eventSwitchLocked||localRenderer)&&option.id!==event.id} title={localRenderer&&option.id!==event.id?'Historyczny renderer obsługuje domyślne wydarzenie.':undefined} onClick={()=>onEventChange(option.id)}><span><i className={option.status==='open'?'open':'closed'}/>{eventSelectionLabel(option.status)}</span><b>{option.title}</b><small>{option.dateLabel}</small></button>)}</div></section>
  <div className="event-context"><span><i className={eventStatus==='open'?'open':'closed'}/>{eventSelectionLabel(eventStatus)}</span><strong>{event.title}</strong><small>CENY KATALOGOWE DEMO · {event.currency}</small></div>{holdLocked&&<p className="search-empty" role="status">Zwolnij lub zakończ aktywną blokadę, aby zmienić wydarzenie.</p>}{eventMessage&&<p className="search-empty" role="status">{eventMessage}</p>}
@@ -246,7 +245,7 @@ function readEventRoute(){
  try{
   const holdEvent=eventCatalog.find(event=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(window.localStorage.getItem(`salesbeyond:seat-hold:${event.id}`)??''));
   if(holdEvent&&holdEvent.id!==parsed.eventId){
-   const canonicalSearch=canonicalEventSearch({eventId:holdEvent.id,seatId:null,renderer:'webgl'});
+   const canonicalSearch=canonicalEventSearch({...parsed,eventId:holdEvent.id,seatId:null,renderer:'webgl'});
    return {...parsed,eventId:holdEvent.id,seatId:null,canonicalSearch,storedHoldRedirect:true} as typeof parsed&{storedHoldRedirect:true};
   }
  }catch{/* A denied storage API cannot weaken server-side hold ownership or validation. */}
@@ -261,7 +260,7 @@ export default function App(){
  const acceptedSeatRef=useRef(route.seatId);
  const catalogEvent=resolveEvent(route.eventId);
  const event=useEventConfiguration(catalogEvent,!localRenderer);
- const canonicalFor=(eventId:string,seatId:string|null=null)=>canonicalEventSearch({eventId,seatId,renderer:localRenderer?'local':'webgl'});
+ const canonicalFor=(eventId:string,seatId:string|null=null)=>canonicalEventSearch({eventId,seatId,renderer:localRenderer?'local':'webgl',...presentationRoute(window.location.search)});
 
  useEffect(()=>{
   if(window.location.search!==route.canonicalSearch)window.history.replaceState(null,'',route.canonicalSearch);

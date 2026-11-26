@@ -3,6 +3,11 @@ import test from 'node:test';
 import {canonicalEventSearch, parseEventRoute} from './eventRoute.ts';
 
 const known = (id: string) => ['enea-demo', 'enea-demo-alt'].includes(id);
+test('presentation parameters survive canonical routing and reject unknown values',()=>{
+ const route=parseEventRoute('?event=enea-demo&lang=en&club=club-demo&lang=pl');
+ assert.equal(route.canonicalSearch,'?event=enea-demo&lang=en&club=club-demo');
+ assert.equal(parseEventRoute('?lang=bad&club=https://bad.test').canonicalSearch,'?event=enea-demo&lang=pl&club=poznan-demo');
+});
 const validSeat = (eventId: string, seatId: string, legacyOnly: boolean) =>
   (eventId === 'enea-demo' || eventId === 'enea-demo-alt')
   && ['101-1-1', '101-2-4'].includes(seatId)

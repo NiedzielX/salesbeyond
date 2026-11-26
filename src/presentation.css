@@ -1,0 +1,4 @@
+.experience-intro{margin:0 4.3%}
+.language-control select{min-width:48px;min-height:44px;border:1px solid #c8d7ee;border-radius:6px;background:#fff;color:#203b60;font:inherit;font-size:12px;padding:7px;cursor:pointer}
+.language-control select:focus-visible{outline:2px solid #111827;outline-offset:3px}
+@media(max-width:700px){.experience-intro{margin:0 5%}.header nav{gap:8px}.header nav .demo-pill{display:none}.language-control select{min-width:44px}.header{gap:8px}}

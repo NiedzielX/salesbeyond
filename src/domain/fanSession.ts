@@ -4,6 +4,7 @@ import {initialSelection,selectionReducer,type Selection} from './selection.ts';
 import {resolveSeat,sectors,sectorRows,type Seat} from '../data/stadium.ts';
 import {resolveEvent} from '../data/event.ts';
 import {normalizeTicketTypeAssignments,type TicketTypeBySeat} from './ticketTypes.ts';
+import {presentationRoute} from './eventRoute.ts';
 export type FanState={basket:Seat[];ticketTypeBySeat:TicketTypeBySeat;selection:Selection;filters:SeatFilters;stand:number;surface:'map'|'3d';avoidSingles?:boolean};
 export type FanStorage=Pick<Storage,'getItem'|'setItem'>;
 export type SeatResolver=(id:string)=>Seat|null;
@@ -63,7 +64,11 @@ export function applySeatLink(state:FanState,search:string,legacyOnly=false,reso
 export function seatLink(href:string,id:string,legacyOnly=false,eventId='enea-demo',resolve:SeatResolver=resolveSeat){
  const seat=allowed(id,legacyOnly)?resolve(id):null;if(!seat)return null;
  try{const url=new URL(href);if(!['http:','https:'].includes(url.protocol))return null;
- url.username='';url.password='';url.search='';url.hash='';url.searchParams.set('event',eventId);url.searchParams.set('seat',seat.id);if(legacyOnly)url.searchParams.set('renderer','local');return url.toString();}catch{return null;}
+ const presentation=presentationRoute(url.search);
+ url.username='';url.password='';url.search='';url.hash='';url.searchParams.set('event',eventId);url.searchParams.set('seat',seat.id);if(legacyOnly)url.searchParams.set('renderer','local');
+ if(presentation.lang)url.searchParams.set('lang',presentation.lang);
+ if(presentation.club)url.searchParams.set('club',presentation.club);
+ return url.toString();}catch{return null;}
 }
 
 

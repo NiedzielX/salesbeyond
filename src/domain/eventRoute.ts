@@ -2,6 +2,8 @@ export type EventRoute = {
   eventId: string;
   seatId: string | null;
   renderer: 'local' | 'webgl';
+  lang?: 'pl'|'en';
+  club?: 'poznan-demo'|'club-demo';
 };
 
 export type EventRouteNotice = 'unknown-event' | 'invalid-seat' | 'legacy-event' | null;
@@ -25,6 +27,8 @@ export function canonicalEventSearch(route: EventRoute): string {
   params.set('event', route.eventId);
   if (route.seatId) params.set('seat', route.seatId);
   if (route.renderer === 'local') params.set('renderer', 'local');
+  if(route.lang)params.set('lang',route.lang);
+  if(route.club)params.set('club',route.club);
   return `?${params.toString()}`;
 }
 
@@ -58,6 +62,13 @@ export function parseEventRoute(search: string, options: ParseEventRouteOptions 
     if (notice === null) notice = 'invalid-seat';
   }
 
-  const route: EventRoute = {eventId, seatId, renderer};
+  const route: EventRoute = {eventId, seatId, renderer,...presentationRoute(search)};
   return {...route, notice, canonicalSearch: canonicalEventSearch(route)};
+}
+
+/** Optional presentation fields preserve old links while canonicalizing explicit input. */
+export function presentationRoute(search:string):Pick<EventRoute,'lang'|'club'>{
+ const params=new URLSearchParams(search);
+ return {...(params.has('lang')?{lang:params.get('lang')==='en'?'en' as const:'pl' as const}:{}),
+ ...(params.has('club')?{club:params.get('club')==='club-demo'?'club-demo' as const:'poznan-demo' as const}:{})};
 }

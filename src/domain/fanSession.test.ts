@@ -8,6 +8,11 @@ import {createSeatNavigationIndex} from './seatNavigation.ts';
 import {seatsForEvent} from '../data/event.ts';
 const all=stadiumSeats(),free=all.filter(s=>s.available),taken=all.find(s=>!s.available)!;
 function memoryStorage(){const data=new Map<string,string>();return {getItem:(key:string)=>data.get(key)??null,setItem:(key:string,value:string)=>{data.set(key,value);}} satisfies FanStorage;}
+test('shared link preserves only allowlisted presentation fields',()=>{
+ const url=new URL(seatLink('https://salesbeyond.vercel.app/?lang=en&club=club-demo&tracking=x',free[0].id)!);
+ assert.equal(url.searchParams.get('lang'),'en');assert.equal(url.searchParams.get('club'),'club-demo');
+ assert.equal(url.searchParams.has('tracking'),false);
+});
 
 test('powrót odtwarza kanoniczny koszyk, filtry i podgląd, zapis zawiera wyłącznie ID/preferencje',()=>{
  const state=freshFanState();state.basket=free.slice(0,10);state.ticketTypeBySeat=Object.fromEntries(state.basket.map((seat,index)=>[seat.id,index===0?'child':'standard']));state.selection=selectionReducer(initialSelection,{type:'seat',seat:taken});state.filters={maxPrice:75,availableOnly:false,accessibleOnly:true};state.stand=2;state.surface='map';
