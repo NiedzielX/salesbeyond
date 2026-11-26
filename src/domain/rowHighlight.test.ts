@@ -1,0 +1,29 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {rowHighlightPaths} from './rowHighlight.ts';
+import {sectorSeats} from '../data/stadium.ts';
+import {eneaLayout} from '../data/eneaLayout.ts';
+
+test('row 1 path includes wheelchair bays and occupied seats',()=>{
+ const row=sectorSeats('II-2').filter(seat=>seat.row===1);
+ const bays=row.filter(seat=>seat.kind==='wheelchair_bay');
+ assert.ok(bays.length>0);
+ assert.ok(row.some(seat=>!seat.available));
+ const paths=rowHighlightPaths(row,1,eneaLayout.seatSpacing);
+ const points=paths.flat();
+ assert.equal(points.length,row.length);
+ assert.ok(bays.every(bay=>points.some(point=>point[0]===bay.position[0]&&point[2]===bay.position[2])));
+});
+
+test('row paths split at aisles and never connect across rows',()=>{
+ const seats=[
+  {row:1,number:1,position:[0,1,0] as [number,number,number]},
+  {row:1,number:2,position:[.58,1,0] as [number,number,number]},
+  {row:1,number:3,position:[3,1,0] as [number,number,number]},
+  {row:1,number:4,position:[3.58,1,0] as [number,number,number]},
+  {row:2,number:1,position:[4.16,2,0] as [number,number,number]},
+ ];
+ const paths=rowHighlightPaths(seats,1,.58);
+ assert.deepEqual(paths.map(path=>path.length),[2,2]);
+ assert.ok(paths.flat().every(point=>point[1]===1.16));
+});

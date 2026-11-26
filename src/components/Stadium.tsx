@@ -17,6 +17,7 @@ import type { View } from '../domain/selection';
 import {webGL2Available} from '../domain/webglSupport';
 import {StadiumCamera,type RecenterRequest} from './StadiumCamera';
 import {seatKindLabel} from '../domain/seatAccessibility';
+import {rowHighlightPaths} from '../domain/rowHighlight';
 export type { View } from '../domain/selection';
 type Props = {sector: SectorId | null; seat:Seat|null; row:number;rowFocused?:boolean; chosenIds:readonly string[]; inventory?:ReadonlyMap<string,Seat>; view:View; roof:boolean; crowd:boolean; flying:boolean; navigationGeneration:number; recenterRequest:RecenterRequest|null; onSector:(id:SectorId,row?:number)=>void; onSeat:(seat:Seat)=>void; reset:number; onReady:(generation:number)=>void; onUnavailable:()=>void;onPreview:(image:string|null)=>void};
 function Box({position,size,color,rotation=0,tiltX=0,tiltZ=0}: {position:[number,number,number];size:[number,number,number];color:string;rotation?:number;tiltX?:number;tiltZ?:number}){return <mesh position={position} rotation={[tiltX,rotation,tiltZ]} receiveShadow castShadow><boxGeometry args={size}/><meshStandardMaterial color={color} roughness={.8}/></mesh>}
@@ -35,6 +36,7 @@ function DemoSeats({sector,onSeat,selected,interactive,row,focusRow,overview,onS
  const ref=useRef<THREE.InstancedMesh>(null);const backs=useRef<THREE.InstancedMesh>(null);const all=useMemo(()=>sectorSeats(sector),[sector]);
  const seats=useMemo(()=>seatsWithChairs(all),[all]);
  const bays=useMemo(()=>all.filter(seat=>seat.kind==='wheelchair_bay'),[all]);
+ const highlightPaths=useMemo(()=>focusRow?rowHighlightPaths(all,row,eneaLayout.seatSpacing):[],[all,focusRow,row]);
  const [hovered,setHovered]=useState<Seat|null>(null);
  const hover=interactive?hovered:null;
  const rowStart=all.find(s=>s.row===row);
@@ -53,7 +55,8 @@ function DemoSeats({sector,onSeat,selected,interactive,row,focusRow,overview,onS
   onPointerMove={interactive?e=>{e.stopPropagation();const seat=e.instanceId===undefined?null:seats[e.instanceId];setHovered(seat);document.body.style.cursor=seat?'pointer':'auto';}:undefined}
   onPointerOut={interactive?()=>{setHovered(null);document.body.style.cursor='auto';}:undefined}
  ><instancedMesh ref={ref} args={[undefined,undefined,seats.length]}><boxGeometry args={[1,layout.seatThickness,eneaLayout.seatDepth]}/><meshStandardMaterial roughness={.5}/></instancedMesh><instancedMesh ref={backs} args={[undefined,undefined,seats.length]}><boxGeometry args={[1,.56,.09]}/><meshStandardMaterial roughness={.5}/></instancedMesh>
- {bays.map(bay=>{const live=inventory?.get(bay.id)??bay;const color=selected?.id===bay.id?'#ffd268':chosen.has(bay.id)?'#199b7a':live.available?'#7857c7':'#9aa7b7';return <mesh key={bay.id} position={[bay.position[0],bay.position[1]-.02,bay.position[2]]} rotation={[0,bay.heading??0,0]} receiveShadow onClick={interactive?event=>{event.stopPropagation();if(overview)onSector(bay.sectorId,bay.row);else onSeat(live);}:undefined} onPointerMove={interactive?event=>{event.stopPropagation();setHovered(bay);document.body.style.cursor='pointer';}:undefined}><boxGeometry args={[.78,.08,.72]}/><meshStandardMaterial color={color} roughness={.7}/></mesh>;})}
+ {bays.map(bay=>{const live=inventory?.get(bay.id)??bay;const color=selected?.id===bay.id?'#ffd268':chosen.has(bay.id)?'#199b7a':live.available?'#7857c7':'#9aa7b7';const rowEmphasized=focusRow&&bay.row===row;return <mesh key={bay.id} position={[bay.position[0],bay.position[1]-.02,bay.position[2]]} rotation={[0,bay.heading??0,0]} receiveShadow onClick={interactive?event=>{event.stopPropagation();if(overview)onSector(bay.sectorId,bay.row);else onSeat(live);}:undefined} onPointerMove={interactive?event=>{event.stopPropagation();setHovered(bay);document.body.style.cursor='pointer';}:undefined}><boxGeometry args={[.78,.08,.72]}/><meshStandardMaterial color={color} emissive={rowEmphasized?'#65caff':'#000000'} emissiveIntensity={rowEmphasized?.45:0} roughness={.7}/></mesh>;})}
+ {highlightPaths.map((points,index)=><Line key={`${row}-${index}`} points={points} color="#39bfff" lineWidth={3} raycast={()=>null}/>) }
  {focusRow&&rowStart&&<Html position={[rowStart.position[0],rowStart.position[1]+1.5,rowStart.position[2]]} center style={{pointerEvents:'none'}} zIndexRange={[6,0]}><span className="row-marker">RZĄD {row}</span></Html>}{hoverInfo&&<Html position={[hoverInfo.position[0],hoverInfo.position[1]+2.5,hoverInfo.position[2]]} center style={{pointerEvents:'none'}} zIndexRange={[7,0]}><div className="seat-tooltip"><strong>Sektor {hoverInfo.sectorId} · Rząd {hoverInfo.row}</strong><span>Miejsce {hoverInfo.number}<b>{hoverInfo.available?`${hoverInfo.price} zł`:'Zajęte'}</b></span><small>{seatKindLabel(hoverInfo.kind)} · {hoverInfo.available?'kliknij, aby zobaczyć perspektywę':'zajęte, perspektywę możesz obejrzeć'}</small></div></Html>}</group>
 }
 function Scene(p:Props){const {gl}=useThree();
