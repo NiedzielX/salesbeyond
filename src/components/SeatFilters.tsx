@@ -1,15 +1,16 @@
 import {SlidersHorizontal,RotateCcw} from 'lucide-react';
 import {defaultSeatFilters,type SeatFilters as Filters} from '../domain/seatSearch';
-type Props={liveScope?:boolean;filters:Filters;matching:number;total:number;scope:string;onChange:(filters:Filters)=>void;avoidSingles:boolean;onAvoidSingles:(value:boolean)=>void};
-const count=new Intl.NumberFormat('pl-PL');
-export default function SeatFilters({filters,matching,total,scope,onChange,avoidSingles,onAvoidSingles,liveScope=false}:Props){
- return <section className="seat-filters" aria-label="Filtry wyszukiwania miejsc">
-  <div className="filter-heading"><SlidersHorizontal size={18}/><div><strong>Znajdź swoje miejsce</strong><span>{scope} · {liveScope?'ceny i dostępność z usługi demo':'ceny i dostępność katalogu demo'}</span></div></div>
-  <label className="price-filter">Cena za osobę<select value={filters.maxPrice} onChange={e=>onChange({...filters,maxPrice:Number(e.target.value)})}><option value={0}>Każda cena</option>{[65,75,85,95].map(price=><option key={price} value={price}>Do {price} zł</option>)}</select></label>
-  <label className="available-filter"><input type="checkbox" checked={filters.availableOnly} onChange={e=>onChange({...filters,availableOnly:e.target.checked})}/>Tylko wolne w wynikach</label>
-  <label className="available-filter"><input type="checkbox" checked={filters.accessibleOnly} onChange={e=>onChange({...filters,accessibleOnly:e.target.checked})}/>Miejsca dostępne</label>
-  <label className="available-filter" title="Preferencja dla nowych dodań do wyboru; usuwanie miejsc pozostaje dostępne."><input type="checkbox" checked={avoidSingles} onChange={e=>onAvoidSingles(e.target.checked)}/>Nie zostawiaj pojedynczych miejsc</label>
-  <div className="filter-count" role="status"><strong>{count.format(matching)}</strong><span>pasujących z {count.format(total)} miejsc</span></div>
-  <button className="filter-reset" aria-label="Wyczyść filtry ceny i dostępności" disabled={filters.maxPrice===defaultSeatFilters.maxPrice&&filters.availableOnly===defaultSeatFilters.availableOnly&&filters.accessibleOnly===defaultSeatFilters.accessibleOnly} onClick={()=>onChange({...defaultSeatFilters})}><RotateCcw size={15}/><span>Wyczyść</span></button>
+import {useI18n} from './I18nProvider';
+type Props={liveScope?:boolean;filters:Filters;matching:number;total:number;scope:string;currency?:string;onChange:(filters:Filters)=>void;avoidSingles:boolean;onAvoidSingles:(value:boolean)=>void};
+export default function SeatFilters({filters,matching,total,scope,currency='PLN',onChange,avoidSingles,onAvoidSingles,liveScope=false}:Props){
+ const {t,money,count}=useI18n();
+ return <section className="seat-filters" aria-label={t('filters.ariaLabel')}>
+  <div className="filter-heading"><SlidersHorizontal size={18}/><div><strong>{t('filters.heading')}</strong><span>{t(liveScope?'filters.scopeLive':'filters.scopeCatalog',{scope})}</span></div></div>
+  <label className="price-filter">{t('filters.pricePerPerson')}<select value={filters.maxPrice} onChange={e=>onChange({...filters,maxPrice:Number(e.target.value)})}><option value={0}>{t('filters.anyPrice')}</option>{[65,75,85,95].map(price=><option key={price} value={price}>{t('filters.upTo',{amount:money(price*100,currency)})}</option>)}</select></label>
+  <label className="available-filter"><input type="checkbox" checked={filters.availableOnly} onChange={e=>onChange({...filters,availableOnly:e.target.checked})}/>{t('filters.availableOnly')}</label>
+  <label className="available-filter"><input type="checkbox" checked={filters.accessibleOnly} onChange={e=>onChange({...filters,accessibleOnly:e.target.checked})}/>{t('filters.accessibleOnly')}</label>
+  <label className="available-filter" title={t('filters.avoidSinglesTitle')}><input type="checkbox" checked={avoidSingles} onChange={e=>onAvoidSingles(e.target.checked)}/>{t('filters.avoidSingles')}</label>
+  <div className="filter-count" role="status"><strong>{count(matching)}</strong><span>{t('filters.matchingDescription',{total:count(total)})}</span></div>
+  <button className="filter-reset" aria-label={t('filters.resetAria')} disabled={filters.maxPrice===defaultSeatFilters.maxPrice&&filters.availableOnly===defaultSeatFilters.availableOnly&&filters.accessibleOnly===defaultSeatFilters.accessibleOnly} onClick={()=>onChange({...defaultSeatFilters})}><RotateCcw size={15}/><span>{t('filters.reset')}</span></button>
  </section>;
 }
