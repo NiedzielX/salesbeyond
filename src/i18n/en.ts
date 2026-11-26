@@ -3,6 +3,7 @@ import {seatPreviewEn} from './seatPreview.ts';
 import {sceneControlsEn} from './sceneControls.ts';
 import {seatBrowserEn} from './seatBrowser.ts';
 import {experienceEn} from './experience.ts';
+import {mapLabelsEn} from './mapLabels.ts';
 
 type TranslationKey = keyof typeof pl;
 const en: Record<TranslationKey, string> = {
@@ -10,6 +11,7 @@ const en: Record<TranslationKey, string> = {
   ...seatBrowserEn,
   ...seatPreviewEn,
   ...sceneControlsEn,
+  ...mapLabelsEn,
   'row.navigation':'Row navigation',
   'row.back':'Back to row {row}',
   'row.first':'Show first row',

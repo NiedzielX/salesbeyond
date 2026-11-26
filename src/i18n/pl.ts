@@ -2,11 +2,13 @@ import {seatPreviewPl} from './seatPreview.ts';
 import {sceneControlsPl} from './sceneControls.ts';
 import {seatBrowserPl} from './seatBrowser.ts';
 import {experiencePl} from './experience.ts';
+import {mapLabelsPl} from './mapLabels.ts';
 const pl = {
   ...experiencePl,
   ...seatBrowserPl,
   ...seatPreviewPl,
   ...sceneControlsPl,
+  ...mapLabelsPl,
   'row.navigation':'Nawigacja rzędów',
   'row.back':'Wróć do rzędu {row}',
   'row.first':'Pokaż pierwszy rząd',
