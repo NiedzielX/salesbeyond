@@ -9,9 +9,13 @@
 3. **Nawigacja B3 — odebrana**: commit `1d97188` działa na production. Desktop WebGL2 i mobile 390×844 potwierdzają sąsiadów, recenter, kontrolki 44 px, brak overflow/błędów; fallback bez WebGL również przeszedł. Specyfikacja jest w `implemented/`.
 4. **Mały ekran i dostępność A3**: podstawowe touch/keyboard/fokus/overflow oraz komunikaty holda mają automatyczne i browser dowody. Pozostają fizyczny telefon i fizyczny czytnik ekranu jako jawne ograniczenia, nie blokada prototypu.
 5. **Odebrane demo klubowe**: po A2 przygotować krótki, powtarzalny scenariusz demonstracyjny i końcową macierz V1–V5 na stałym linku.
-6. **B2 — kod gotowy, odbiór częściowy**: miejsca dostępne, atomowe pary i backendowa
-   konfiguracja są w `60c7a09`; produkcyjna migracja/deploy pozostają osobno
-   zastrzeżone. Następny proponowany buyer feature to B5b: marka klubu + PL/EN.
+6. **B2 — opublikowane, odbiór WebGL częściowy**: migracja i deploy wykonane
+   po zgodzie właściciela; desktop/mobile 2D pair/quote/hold/recovery/release
+   pass. Picking zatoki w WebGL nadal otwarty.
+7. **B5b — zatwierdzone, w toku**: provider PL/EN, nagłówek, filtry i share
+   działają lokalnie; route/link zachowuje lang/club. Kolejność: koszyk i grupy
+   → panel fotela/komunikaty domenowe → hold UI → scena/mapa → profile kolorów
+   → kompletny odbiór PL/EN z aktywną blokadą. Bez nowej zależności lub migracji.
 
 **Dostarczone**: 38 078 ID / 19 bloków; model/2D/3D; koszyk/grupy/filtry; Supabase/Vercel i atomowe holdy; current recovery; aktualizowany wybrany blok 2D/3D/panel; B3; 190+1 testów, prawdziwe PG/HTTP i publiczny browser QA. Nie planować ponownej budowy już połączonego backendu.
 

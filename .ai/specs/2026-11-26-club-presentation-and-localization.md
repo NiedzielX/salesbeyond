@@ -201,3 +201,10 @@ progi kontrastu oraz dowody zachowania holda, waluty i geometrii.
 
 Właściciel zatwierdził specyfikację 2026-11-26. Rozpoczęto implementację
 formatowania jako pierwszego niezależnego modułu.
+
+Pierwszy przyrost UI: provider, nagłówek, filtry, share, koszyk i propozycje grup
+są zlokalizowane. Route/link zachowuje lang/club; podstawowe przyciski/fokus
+korzystają z profilu. Full gates: 237+1 testów, lint/typecheck/build pass.
+Browser desktop/mobile 2D potwierdził zachowanie fotela/koszyka i historii oraz
+zmianę komunikatu propozycji w locale. Pozostałe AC nadal otwarte; pełny pakiet
+i przełączenie z aktywnym holdem nie są jeszcze odebrane.
