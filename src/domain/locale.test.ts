@@ -36,3 +36,26 @@ test('katalogi pl/en mają te same klucze i nazwane placeholdery', async () => {
     assert.deepEqual(placeholders(pl[key]), placeholders(en[key]), `${key} placeholders`);
   }
 });
+
+test('katalogi obejmują bezpieczne komunikaty serwera i stany holda', async () => {
+  const [{default: pl}, {default: en}] = await Promise.all([
+    import('../i18n/pl.ts'),
+    import('../i18n/en.ts'),
+  ]);
+  const keys = [
+    'hold.loadingService', 'hold.serviceUnavailable', 'hold.pendingQuote', 'hold.pendingCreate',
+    'hold.pendingRelease', 'hold.pendingRefresh', 'hold.ambiguous', 'hold.quotedReady',
+    'hold.released', 'hold.expired', 'hold.error.generic', 'hold.error.held', 'hold.error.unavailable',
+    'hold.error.catalog_changed', 'hold.error.event_closed', 'hold.error.single_seat_gap',
+    'hold.error.seat_limit', 'hold.error.below_minimum', 'hold.error.invalid_ticket_type',
+    'hold.error.quote_expired', 'hold.error.quote_consumed', 'hold.error.rate_limited',
+    'hold.error.not_found', 'hold.error.active_hold_exists', 'hold.error.invalid_request',
+    'hold.error.idempotency_key_reused', 'hold.error.origin_not_allowed', 'hold.error.invalid_response',
+    'hold.error.network_error', 'hold.error.backend_not_configured', 'hold.error.backend_unavailable',
+    'hold.error.session_required', 'hold.error.companion_requires_bay', 'hold.error.invalid_price',
+  ] as const;
+  for (const key of keys) {
+    assert.ok(pl[key], `Polish message for ${key}`);
+    assert.ok(en[key], `English message for ${key}`);
+  }
+});
