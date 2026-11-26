@@ -1,6 +1,8 @@
 import {seatPreviewPl} from './seatPreview.ts';
+import {sceneControlsPl} from './sceneControls.ts';
 const pl = {
   ...seatPreviewPl,
+  ...sceneControlsPl,
   'row.navigation':'Nawigacja rzędów',
   'row.back':'Wróć do rzędu {row}',
   'row.first':'Pokaż pierwszy rząd',
