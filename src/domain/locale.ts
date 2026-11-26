@@ -4,6 +4,11 @@ export function isLocale(value: unknown): value is Locale {
   return value === 'pl' || value === 'en';
 }
 
+/** Error codes select only explicitly configured keys, never inherited names. */
+export function errorMessageKey<K extends string>(messages:Readonly<Record<string,K>>,code:string,fallback:K):K{
+ return Object.hasOwn(messages,code)?messages[code]:fallback;
+}
+
 export function resolveLocale(urlLocale: string | null, storedLocale: string | null): Locale {
   if (urlLocale !== null) return isLocale(urlLocale) ? urlLocale : 'pl';
   return isLocale(storedLocale) ? storedLocale : 'pl';

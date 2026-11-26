@@ -1,6 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {canonicalizeLocaleParams, interpolate, isLocale, resolveLocale} from './locale.ts';
+import {canonicalizeLocaleParams, errorMessageKey, interpolate, isLocale, resolveLocale} from './locale.ts';
+
+test('error presentation rejects inherited object keys and unknown codes',()=>{
+ const messages={held:'hold.error.held'};
+ assert.equal(errorMessageKey(messages,'held','generic'),'hold.error.held');
+ for(const code of ['constructor','toString','__proto__','unknown'])assert.equal(errorMessageKey(messages,code,'generic'),'generic');
+});
 
 test('locale jest zamknięte do pl/en; URL ma pierwszeństwo, a błędny jawny wybór daje pl', () => {
   assert.equal(isLocale('pl'), true);

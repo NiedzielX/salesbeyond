@@ -1,4 +1,4 @@
-import {seatPreviewPl} from './seatPreview';
+import {seatPreviewPl} from './seatPreview.ts';
 const pl = {
   ...seatPreviewPl,
   'row.navigation':'Nawigacja rzędów',

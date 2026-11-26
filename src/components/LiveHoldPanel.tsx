@@ -5,6 +5,7 @@ import type {useLiveHold} from './useLiveHold';
 import type {DemoEvent} from '../data/event';
 import {ticketSelectionItems,type TicketTypeBySeat} from '../domain/ticketTypes';
 import {useI18n} from './I18nProvider';
+import {errorMessageKey} from '../domain/locale';
 type Props={service:ReturnType<typeof useLiveHold>;event:DemoEvent;seats:readonly Seat[];ticketTypeBySeat:TicketTypeBySeat;avoidSingle:boolean;onPreview:(seat:Seat)=>void;resolve:(id:string)=>Seat|null};
 type TranslationKey = Parameters<ReturnType<typeof useI18n>['t']>[0];
 const errorMessages: Readonly<Record<string,TranslationKey>> = {
@@ -45,12 +46,12 @@ export default function LiveHoldPanel({service,event,seats,ticketTypeBySeat,avoi
   {rows&&<ul className="hold-items">{rows.map(item=>{
     const seat=resolve(item.seatId);
     const type=item.ticketTypeId?event.ticketTypes.find(ticketType=>ticketType.id===item.ticketTypeId)??null:null;
-    const typeName=!item.ticketTypeId?t('hold.legacySeat'):item.ticketTypeId==='standard'?t('ticket.standard'):item.ticketTypeId==='reduced'?t('ticket.reduced'):item.ticketTypeId==='child'?t('ticket.child'):type?.label??item.ticketTypeId;
+    const typeName=!item.ticketTypeId?t('hold.legacySeat'):item.ticketTypeId==='standard'&&type?.label==='Normalny'?t('ticket.standard'):item.ticketTypeId==='reduced'&&type?.label==='Ulgowy'?t('ticket.reduced'):item.ticketTypeId==='child'&&type?.label==='Dziecko'?t('ticket.child'):type?.label??item.ticketTypeId;
     const seatName=seat?t('hold.seatDetails',{sector:seat.sectorId,row:seat.row,seat:seat.number}):item.seatId;
     return <li key={item.seatId}><span>{seatName} · {typeName}</span><b>{money(item.priceMinor,currency)}</b>{seat&&<button aria-label={t('hold.previewSeat',{sector:seat.sectorId,row:seat.row,seat:seat.number})} onClick={()=>onPreview(seat)}>{t('hold.preview')}</button>}</li>;
   })}</ul>}
   {(hold||currentQuote)&&<div className="hold-total">{t('hold.totalLabel')} <strong>{money(hold?.subtotalMinor??quote!.subtotalMinor,currency)}</strong></div>}
-  <div className="hold-status" role="status" aria-live="polite">{pending?(state.phase==='quoting'?t('hold.pendingQuote'):state.phase==='creating'?t('hold.pendingCreate'):state.phase==='active'&&state.operation==='releasing'?t('hold.pendingRelease'):t('hold.pendingRefresh')):ambiguous?t('hold.ambiguous'):error?t(errorMessages[error.code]??'hold.error.generic'):state.phase==='quoted'&&currentQuote?t('hold.quotedReady'):terminalMessage}</div>
+  <div className="hold-status" role="status" aria-live="polite">{pending?(state.phase==='quoting'?t('hold.pendingQuote'):state.phase==='creating'?t('hold.pendingCreate'):state.phase==='active'&&state.operation==='releasing'?t('hold.pendingRelease'):t('hold.pendingRefresh')):ambiguous?t('hold.ambiguous'):error?t(errorMessageKey(errorMessages,error.code,'hold.error.generic')):state.phase==='quoted'&&currentQuote?t('hold.quotedReady'):terminalMessage}</div>
   <div className="hold-actions">
    {ambiguous?<button className="primary-button" onClick={()=>void service.retry()}><RefreshCw size={16}/> {t('hold.retryOperation')}</button>:state.phase==='active'?<><button disabled={!!state.operation} onClick={()=>void service.refresh()}>{t('hold.refresh')}</button><button disabled={!!state.operation} onClick={()=>void service.release()}>{t('hold.release')}</button></>:<><button disabled={pending||!seats.length||seats.length<event.selectionPolicy.minSeats} onClick={()=>void service.quote(selection,avoidSingle)}>{currentQuote?t('hold.checkAgain'):t('hold.checkAvailability')}</button>{seats.length>0&&seats.length<event.selectionPolicy.minSeats&&<span className="hold-policy-note">{t('hold.policyMinimum',{count:event.selectionPolicy.minSeats})}</span>}{state.phase==='quoted'&&currentQuote&&<button className="primary-button" onClick={()=>void service.create()}>{t('hold.confirm')}</button>}</>}
   </div>

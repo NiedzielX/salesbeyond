@@ -1,5 +1,5 @@
 import type pl from './pl.ts';
-import {seatPreviewEn} from './seatPreview';
+import {seatPreviewEn} from './seatPreview.ts';
 
 type TranslationKey = keyof typeof pl;
 const en: Record<TranslationKey, string> = {
