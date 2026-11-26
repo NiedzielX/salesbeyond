@@ -1,5 +1,5 @@
 ---
-status: approved
+status: in-progress
 created: 2026-11-26
 owner: product-owner
 related:
@@ -130,4 +130,13 @@ Zakres:
 
 ## Realizacja
 
-Zatwierdzona przez właściciela 2026-11-26. Implementacja rozpoczęta.
+Zatwierdzona przez właściciela 2026-11-26. Implementacja `60c7a09` dodała
+osiem demonstracyjnych pozycji, atomowe pary zatoka–opiekun, wspólny filtr,
+oznaczenia 2D/3D, eventową konfigurację inventory oraz addytywną migrację SQL.
+
+Dowody: lint, typecheck, build, 225 testów źródłowych + 1 test wyemitowanego API,
+izolowany PostgreSQL 17.6 i browser QA filtra oraz dodania pary. WebGL środowiska
+QA przeszedł do fallbacku 2D; osobna platforma zatoki 3D jest pokryta testem
+integracyjnym sceny. Migracji produkcyjnej i deployu nie wykonano. AC3/AC4
+pozostają częściowe: rzeczywisty picking zatoki w WebGL i mobilny odbiór
+390×844 nie zostały potwierdzone. Status nie oznacza pełnego odbioru B2.
