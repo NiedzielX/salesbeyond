@@ -20,15 +20,15 @@ export const clubPresentationIds: readonly ClubPresentationId[] = ['poznan-demo'
 const presentations: Readonly<Record<ClubPresentationId, ClubPresentation>> = {
   'poznan-demo': {
     id: 'poznan-demo',
-    name: 'Scenariusz stadionu w Poznaniu',
+    name: 'Enea Stadion',
     locationLabel: 'Poznań · demo',
     colors: {
-      primary: '#102f50',
+      primary: '#2363db',
       primaryContrast: '#ffffff',
-      seat: '#66809a',
+      seat: '#2363b3',
       selected: '#c27b12',
       surface: '#ffffff',
-      focus: '#9466c8',
+      focus: '#111827',
     },
   },
   'club-demo': {

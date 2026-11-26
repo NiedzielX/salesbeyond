@@ -137,6 +137,9 @@ oznaczenia 2D/3D, eventową konfigurację inventory oraz addytywną migrację SQ
 Dowody: lint, typecheck, build, 225 testów źródłowych + 1 test wyemitowanego API,
 izolowany PostgreSQL 17.6 i browser QA filtra oraz dodania pary. WebGL środowiska
 QA przeszedł do fallbacku 2D; osobna platforma zatoki 3D jest pokryta testem
-integracyjnym sceny. Migracji produkcyjnej i deployu nie wykonano. AC3/AC4
+integracyjnym sceny. Po osobnej zgodzie właściciela zastosowano migrację
+produkcyjną i opublikowano `dpl_3akfbkDRBAoN1jCMEc9gWWcBRyZB` na
+salesbeyond.vercel.app. Browser desktop/mobile 2D potwierdził parę, wycenę,
+hold, reload/recovery i release bez overflow/pageerror. AC3/AC4
 pozostają częściowe: rzeczywisty picking zatoki w WebGL i mobilny odbiór
-390×844 nie zostały potwierdzone. Status nie oznacza pełnego odbioru B2.
+WebGL nie zostały potwierdzone. Status nie oznacza pełnego odbioru B2.

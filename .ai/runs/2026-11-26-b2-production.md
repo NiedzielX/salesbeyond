@@ -1,6 +1,6 @@
 ---
 started: 2026-11-26
-ended:
+ended: 2026-11-26
 agent: root
 spec: .ai/specs/2026-11-26-accessible-seating-and-event-config.md
 outcome: partial
@@ -30,4 +30,9 @@ dpl_5XwC5qZpyLB5qQDoDFT2dhSjVngz. Addytywną migrację zachować przy rollbacku 
 - Runtime Vercel error/fatal dla wdrożenia: brak wpisów w oknie 15 minut.
 - Lokalny pełny zestaw po formatterze B5b: lint/typecheck/build pass,
   229 testów źródłowych + 1 wyemitowanego API pass.
-- Browser desktop/mobile: trwa. Nie zamykać AC3/AC4 przed obserwacją.
+- Browser 1440×900 i 390×844: pair/quote 170 PLN/hold/reload/release pass,
+  cztery dostępne nazwy w II-2, zero pageerror, scrollWidth=clientWidth.
+  Obejrzano /tmp/b2-production-1440.png i /tmp/b2-production-390.png.
+- Pierwszy przebieg z WebGL przekroczył czas po kliknięciu sektora; ponowny
+  przebieg świadomie testował fallback 2D. Picking platformy WebGL nadal otwarty.
+  Publikacja zakończona; outcome partial oznacza wyłącznie tę lukę odbioru.
