@@ -5,8 +5,8 @@ import {mapBounds,seatBounds} from '../domain/map';
 import {accessiblePlatformForSeat} from '../data/accessiblePlatforms';
 import {useI18n} from './I18nProvider';
 
-type Props={sector:SectorId|null;seat:Seat|null;row:number;chosenIds:readonly string[];inventory?:ReadonlyMap<string,Seat>;legacyOnly?:boolean;onSector:(id:SectorId)=>void;onSeat:(seat:Seat)=>void};
-export default function FallbackMap({sector,seat,row,chosenIds,inventory,legacyOnly=false,onSector,onSeat}:Props){
+type Props={sector:SectorId|null;seat:Seat|null;row:number;chosenIds:readonly string[];inventory?:ReadonlyMap<string,Seat>;legacyOnly?:boolean;currency?:string;onSector:(id:SectorId)=>void;onSeat:(seat:Seat)=>void};
+export default function FallbackMap({sector,seat,row,chosenIds,inventory,legacyOnly=false,currency='PLN',onSector,onSeat}:Props){
  const {t,money}=useI18n();
  const chosen=useMemo(()=>new Set(chosenIds),[chosenIds]);
  const svg=useRef<SVGSVGElement>(null);const drag=useRef<{id:number;x:number;y:number}|null>(null);const moved=useRef(false);
@@ -35,7 +35,7 @@ export default function FallbackMap({sector,seat,row,chosenIds,inventory,legacyO
   const w=platform?(Math.abs(Math.cos(platform.heading))*platform.width+Math.abs(Math.sin(platform.heading))*platform.depth):accessible?.72:.48;
   const d=platform?(Math.abs(Math.sin(platform.heading))*platform.width+Math.abs(Math.cos(platform.heading))*platform.depth):accessible?.68:.44;
   const accessibleName=t('map.seat',{sector:s.sectorId,row:s.row,seat:s.number,kind:t(`seatKind.${s.kind}`)});
-  const priceLabel=money(Math.round(displayed.price*100),'PLN');
+  const priceLabel=money(Math.round(displayed.price*100),currency);
   const availability=displayed.available?priceLabel:t('map.unavailable');
   const chosenLabel=chosen.has(s.id)?t('map.chosen'):'';
   const title=displayed.available?priceLabel:t('map.unavailableTitle');

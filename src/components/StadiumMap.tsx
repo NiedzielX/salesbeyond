@@ -4,11 +4,13 @@ import type {Seat,SectorId} from '../data/stadium';
 import type {mountNativeMap} from '../integrations/nativeMap';
 import {useI18n} from './I18nProvider';
 import FallbackMap from './FallbackMap';
-type Props={sector:SectorId|null;seat:Seat|null;row:number;focusRequest?:number;chosenIds:readonly string[];inventory?:ReadonlyMap<string,Seat>;legacyOnly?:boolean;onSector:(id:SectorId)=>void;onSeat:(seat:Seat)=>void;onOverview:()=>void};
+type Props={sector:SectorId|null;seat:Seat|null;row:number;focusRequest?:number;chosenIds:readonly string[];inventory?:ReadonlyMap<string,Seat>;legacyOnly?:boolean;currency?:string;onSector:(id:SectorId)=>void;onSeat:(seat:Seat)=>void;onOverview:()=>void};
 export default function StadiumMap(props:Props){
- const {locale,t}=useI18n();
+ const {locale,t,money}=useI18n();
  const container=useRef<HTMLDivElement>(null),latest=useRef(props);latest.current=props;
  const latestLocale=useRef(locale);latestLocale.current=locale;
+ const latestPriceLabel=useRef<(seat:Seat)=>string>(()=>'');
+ latestPriceLabel.current=seat=>`${seat.kind==='seat'?'':t(`seatKind.${seat.kind}`)+' · '}${money(Math.round(seat.price*100),props.currency??'PLN')} · demo`;
  const map=useRef<ReturnType<typeof mountNativeMap>|null>(null);
  const [failed,setFailed]=useState(false),[loading,setLoading]=useState(true);
  useEffect(()=>{
@@ -19,7 +21,7 @@ export default function StadiumMap(props:Props){
   try{await core.loadLocale(latestLocale.current);}catch{/* Map interaction remains available with the built-in dictionary. */}
   if(cancelled)return;core.setLocale(latestLocale.current);
   const chart=createFullChart(props.legacyOnly);
-  current=mountNativeMap(element,chart,{onSeat:seat=>latest.current.onSeat(seat),onSector:id=>latest.current.onSector(id),onOverview:()=>latest.current.onOverview()},core.createRenderer);
+  current=mountNativeMap(element,chart,{onSeat:seat=>latest.current.onSeat(seat),onSector:id=>latest.current.onSector(id),onOverview:()=>latest.current.onOverview(),priceLabel:seat=>latestPriceLabel.current(seat)},core.createRenderer);
   map.current=current;current.update(latest.current);setLoading(false);
  }).catch(reason=>{if(cancelled)return;cancelled=true;current?.dispose();map.current=null;element.replaceChildren();console.warn('Map could not initialize; using the simplified plan.',reason);setLoading(false);setFailed(true);});
  return()=>{cancelled=true;if(map.current===current)map.current=null;current?.dispose();element.replaceChildren();};

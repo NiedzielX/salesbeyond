@@ -3,7 +3,7 @@ import {basketLimit} from '../domain/basket.ts';
 import type {FullChart} from '../data/fullChart.ts';
 import {seatsInRow,type Seat,type SectorId} from '../data/stadium.ts';
 import {seatKindLabel} from '../domain/seatAccessibility.ts';
-type Host={onSeat:(seat:Seat)=>void;onSector:(id:SectorId)=>void;onOverview:()=>void};
+type Host={onSeat:(seat:Seat)=>void;onSector:(id:SectorId)=>void;onOverview:()=>void;priceLabel?:(seat:Seat)=>string};
 type Selection={sector:SectorId|null;seat:Seat|null;row:number;focusRequest?:number;chosenIds?:readonly string[];inventory?:ReadonlyMap<string,Seat&{ownedHold?:boolean}>};
 export function mountNativeMap(container:HTMLDivElement,chart:FullChart,host:Host,create:(container:HTMLDivElement,opts:RendererOptions)=>ISeatmapRenderer){
  let live=true,commands=1;let renderer:ISeatmapRenderer|null=null;let previous:Selection|null=null;
@@ -22,6 +22,9 @@ export function mountNativeMap(container:HTMLDivElement,chart:FullChart,host:Hos
  const command=<T>(fn:()=>T)=>{commands++;try{return fn();}finally{commands--;}};
  const restore=(selection:Selection)=>{
  renderer?.clearSelection();const id=selection.seat?chart.nativeByDomain.get(selection.seat.id):null;
+ // Native selection creates persistent full-size markers, even at overview scale.
+ // Keep basket IDs in the host; restore their markers after entering a sector.
+ if(!selection.sector&&!selection.seat){renderer?.setSelectionFocus?.(null);return;}
  const ids=(selection.chosenIds??[]).filter(domainId=>inventory.get(domainId)?.ownedHold||statusOf(domainId,inventory)).map(domainId=>chart.nativeByDomain.get(domainId)).filter((nativeId):nativeId is string=>!!nativeId);
  if(id)ids.push(id);
  if(ids.length)renderer?.select?.([...new Set(ids)]);
@@ -34,7 +37,7 @@ export function mountNativeMap(container:HTMLDivElement,chart:FullChart,host:Hos
  onSelect:seat=>pick(seat.id),onDeselect:seat=>pick(seat.id),
  onSectionTap:id=>{if(live&&!commands&&chart.doc.objects.some(o=>o.type==='section'&&o.id===id))host.onSector(id);},
  onBackdropTap:()=>{if(live&&!commands)host.onOverview();},
- seatPriceLabel:seat=>{const s=chart.domainByNative.get(seat.id);return s?`${s.kind==='seat'?'':seatKindLabel(s.kind)+' · '}${inventory.get(s.id)?.price??s.price} zł · demo`:null;},
+ seatPriceLabel:seat=>{const canonical=chart.domainByNative.get(seat.id);if(!canonical)return null;const s=inventory.get(canonical.id)??canonical;return host.priceLabel?host.priceLabel(s):`${s.kind==='seat'?'':seatKindLabel(s.kind)+' · '}${s.price} zł · demo`;},
  });
  renderer.setChart(chart.doc);
  const occupied=[...chart.domainByNative].filter(([,seat])=>!seat.available).map(([id])=>id);

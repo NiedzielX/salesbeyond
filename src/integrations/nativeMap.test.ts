@@ -4,6 +4,31 @@ import type {ISeatmapRenderer,RendererOptions} from '@seatlayer/core';
 import {createFullChart} from '../data/fullChart.ts';
 import {mountNativeMap} from './nativeMap.ts';
 import {getSeat} from '../data/stadium.ts';
+test('overview clears persistent seat markers while retaining basket highlights for the next sector',()=>{
+ const chart=createFullChart(true),entry=[...chart.domainByNative].find(([,seat])=>seat.available)!;
+ let options:RendererOptions={},selected:string[]=[];
+ const mock={setChart(){},setStatus(){},clearSelection(){selected=[];},select(ids:string[]){selected=[...ids];return [];},setSelectionFocus(){},focusSection(){},overview(){},destroy(){}} as unknown as ISeatmapRenderer;
+ const map=mountNativeMap({} as HTMLDivElement,chart,{onSeat(){},onSector(){},onOverview(){}},(_el,opts)=>{options=opts;return mock;});
+ const selection={sector:entry[1].sectorId,seat:null,row:1,chosenIds:[entry[1].id]};
+ map.update(selection);assert.deepEqual(selected,[entry[0]]);
+ map.update({...selection,sector:null});assert.deepEqual(selected,[]);
+ options.onSeatsRevealed?.();assert.deepEqual(selected,[],'late reveal cannot restore overview markers');
+ assert.deepEqual(selection.chosenIds,[entry[1].id],'basket IDs stay in application state');
+ map.update(selection);assert.deepEqual(selected,[entry[0]]);
+ map.dispose();
+});
+test('host price presentation follows current locale and inventory without recreating the chart',()=>{
+ const chart=createFullChart(true),entry=[...chart.domainByNative][0];let options:RendererOptions={},locale='pl',creates=0;
+ const mock={setChart(){},setStatus(){},clearSelection(){},setSelectionFocus(){},destroy(){}} as unknown as ISeatmapRenderer;
+ const map=mountNativeMap({} as HTMLDivElement,chart,{onSeat(){},onSector(){},onOverview(){},priceLabel:seat=>`${locale}:${seat.price}`},(_el,opts)=>{options=opts;creates++;return mock;});
+ const nativeSeat={id:entry[0]} as Parameters<NonNullable<RendererOptions['seatPriceLabel']>>[0];
+ assert.equal(options.seatPriceLabel?.(nativeSeat),`pl:${entry[1].price}`);
+ locale='en';
+ map.update({sector:null,seat:null,row:1,inventory:new Map([[entry[1].id,{...entry[1],price:91.25}]])});
+ assert.equal(options.seatPriceLabel?.(nativeSeat),'en:91.25');
+ assert.equal(options.seatPriceLabel?.({...nativeSeat,id:'missing'}),null);
+ assert.equal(creates,1);map.dispose();
+});
 test('natywna mapa blokuje echa poleceń, pozwala obejrzeć zajęty fotel i sprząta raz',()=>{
  const chart=createFullChart(true),calls:string[]=[],picks:string[]=[];let options:RendererOptions={};
  const free=[...chart.domainByNative].find(([,s])=>s.available)!,occupied=[...chart.domainByNative].find(([,s])=>!s.available)!;
@@ -49,7 +74,8 @@ test('pełny koszyk i osobny podgląd są odtwarzane razem bez ech ani utraty za
  assert.equal(callbacks,0);
  selected=[];options.onSeatsRevealed?.();assert.equal(selected.length,12);assert.equal(callbacks,0);
  map.update({sector:'102',row:2,seat:free[12][1],chosenIds});assert.equal(selected.length,11);assert.equal(callbacks,0);
- map.update({sector:null,row:6,seat:null,chosenIds:chosenIds.slice(1)});assert.equal(selected.length,9);assert.equal(callbacks,0);
+ map.update({sector:null,row:6,seat:null,chosenIds:chosenIds.slice(1)});assert.equal(selected.length,0);assert.equal(callbacks,0);
+ map.update({sector:'101',row:6,seat:null,chosenIds:chosenIds.slice(1)});assert.equal(selected.length,9);assert.equal(callbacks,0);
  map.dispose();
 });
 test('inventory changes update only changed native statuses, restore canonical status, and do not echo selections',()=>{
