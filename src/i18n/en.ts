@@ -2,6 +2,12 @@ import type pl from './pl.ts';
 
 type TranslationKey = keyof typeof pl;
 const en: Record<TranslationKey, string> = {
+  'row.navigation':'Row navigation',
+  'row.back':'Back to row {row}',
+  'row.first':'Show first row',
+  'row.previous':'Previous row',
+  'row.next':'Next row',
+  'row.label':'Row {row}',
   homeLabel: 'SalesBeyond — home',
   footballClubs: 'FOR FOOTBALL CLUBS',
   aboutProject: 'About the project',

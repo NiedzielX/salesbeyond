@@ -73,6 +73,16 @@ Przeprowadzony 2026-11-17 przez osobną sesję gpt-6-luna (świeży kontekst, re
 - Integrator sam sprawdził dokument i wskazane miejsca kodu. Status pozostaje draft; akceptacja należy do właściciela.
 
 ## Realizacja
+
+### Korekta UX rzędów zlecona 2026-11-26
+
+Właściciel wskazał trudny pierwszy rząd, ukryty powrót po kliknięciu fotela,
+niepełny highlight i nierealistyczny fixture zatok. Przyrost istniejącej
+nawigacji: jawny przycisk pierwszego rzędu oraz poprzedni/następny rząd;
+powrót do zachowanego rzędu nad kartą i klawiszem Escape; obrys całego rzędu
+uwzględniający zatoki/zajęte miejsca bez kasowania ich statusu. Informacja
+o przekroju dachu przestaje zasłaniać dolną część widoku. Zmiana położenia
+zatok jest opisana osobno w draftcie accessible-platform-layout.
 ### Korekta właściciela: reklama i dostęp do niskich rzędów — 2026-11-21
 Beyond ma być na widocznym szarym prostokącie przy bramce oraz pionowych szarych bokach przy murawie; wcześniejsze malowanie ziemi wycofane. Screenshot II-2 pokazuje brak możliwości skierowania zbliżonej kamery na niższe rzędy. Odtworzyć ograniczenia rzeczywistego kontrolera i zapewnić dostęp manualny/wybór rzędu, zachowując bezpieczną wysokość, stały punkt oczu w POV i zachowanie przy polling/resize. Root integruje, bez ponownego otwierania zamkniętego zakresu MVP lub proszenia o zgodę na rutynowe poprawki.
 

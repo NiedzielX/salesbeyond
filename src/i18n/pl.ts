@@ -1,4 +1,10 @@
 const pl = {
+  'row.navigation':'Nawigacja rzędów',
+  'row.back':'Wróć do rzędu {row}',
+  'row.first':'Pokaż pierwszy rząd',
+  'row.previous':'Poprzedni rząd',
+  'row.next':'Następny rząd',
+  'row.label':'Rząd {row}',
   homeLabel: 'SalesBeyond — strona główna',
   footballClubs: 'DLA KLUBÓW PIŁKARSKICH',
   aboutProject: 'O projekcie',

@@ -1,4 +1,8 @@
 .experience-intro{margin:0 4.3%}
+.row-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;border-bottom:1px solid #dce5f0;background:#f6f9ff;position:sticky;top:0;z-index:14}
+.row-actions button{min-height:44px;border:1px solid #b9cceb;border-radius:6px;background:#fff;color:#23466e;font-size:11px;padding:8px 10px;display:flex;align-items:center;gap:6px}
+.row-stepper{display:flex;align-items:center;gap:7px;white-space:nowrap}.row-stepper strong{font-size:11px}.row-stepper button{min-width:32px;padding:6px}.row-actions button:disabled{opacity:.4}
+.viewport .control-message{bottom:auto;top:60px;left:16px;right:auto;max-width:calc(100% - 32px);width:max-content;padding:5px 8px;pointer-events:none;font-size:9px}
 .language-control select{min-width:48px;min-height:44px;border:1px solid #c8d7ee;border-radius:6px;background:#fff;color:#203b60;font:inherit;font-size:12px;padding:7px;cursor:pointer}
 .language-control select:focus-visible{outline:2px solid #111827;outline-offset:3px}
 .app .primary-button,.app .brand-symbol,.app .group-search button,.app .proposal-actions button:last-child,.app .basket-bottom button{background:var(--club-primary);color:var(--club-primary-contrast)}

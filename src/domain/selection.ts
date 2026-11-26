@@ -7,8 +7,8 @@ export function selectionReducer(state:Selection,action:Action):Selection{
  switch(action.type){
  case 'sector':{const available=sectorRows(action.id);if(!available.length)return state;const explicit=action.row!==undefined&&available.includes(action.row);return {...state,sector:action.id,row:explicit?action.row!:available[0],rowFocused:explicit,seat:null,view:'sector'};}
  case 'seat': {const s=action.canonical?.id===action.seat.id?action.canonical:resolveSeat(action.seat.id);return s?{sector:s.sectorId,seat:s,row:s.row,rowFocused:true,view:'seat'}:state;}
- case 'row':return Number.isInteger(action.row)&&(state.sector?sectorRows(state.sector).includes(action.row):action.row>=1&&action.row<=rows)?{...state,row:action.row,rowFocused:true,seat:null}:state;
- case 'back':return {...state,view:state.sector?'sector':'overview'};
+ case 'row':return Number.isInteger(action.row)&&(state.sector?sectorRows(state.sector).includes(action.row):action.row>=1&&action.row<=rows)?{...state,row:action.row,rowFocused:true,seat:null,view:state.sector?'sector':state.view}:state;
+ case 'back':return {...state,seat:null,rowFocused:!!state.sector,view:state.sector?'sector':'overview'};
  case 'reset':return {...initialSelection};
  }
 }
