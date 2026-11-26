@@ -2,6 +2,7 @@ import type {ISeatmapRenderer,RendererOptions} from '@seatlayer/core';
 import {basketLimit} from '../domain/basket.ts';
 import type {FullChart} from '../data/fullChart.ts';
 import {seatsInRow,type Seat,type SectorId} from '../data/stadium.ts';
+import {seatKindLabel} from '../domain/seatAccessibility.ts';
 type Host={onSeat:(seat:Seat)=>void;onSector:(id:SectorId)=>void;onOverview:()=>void};
 type Selection={sector:SectorId|null;seat:Seat|null;row:number;focusRequest?:number;chosenIds?:readonly string[];inventory?:ReadonlyMap<string,Seat&{ownedHold?:boolean}>};
 export function mountNativeMap(container:HTMLDivElement,chart:FullChart,host:Host,create:(container:HTMLDivElement,opts:RendererOptions)=>ISeatmapRenderer){
@@ -33,7 +34,7 @@ export function mountNativeMap(container:HTMLDivElement,chart:FullChart,host:Hos
  onSelect:seat=>pick(seat.id),onDeselect:seat=>pick(seat.id),
  onSectionTap:id=>{if(live&&!commands&&chart.doc.objects.some(o=>o.type==='section'&&o.id===id))host.onSector(id);},
  onBackdropTap:()=>{if(live&&!commands)host.onOverview();},
- seatPriceLabel:seat=>{const s=chart.domainByNative.get(seat.id);return s?`${inventory.get(s.id)?.price??s.price} zł · demo`:null;},
+ seatPriceLabel:seat=>{const s=chart.domainByNative.get(seat.id);return s?`${s.kind==='seat'?'':seatKindLabel(s.kind)+' · '}${inventory.get(s.id)?.price??s.price} zł · demo`:null;},
  });
  renderer.setChart(chart.doc);
  const occupied=[...chart.domainByNative].filter(([,seat])=>!seat.available).map(([id])=>id);

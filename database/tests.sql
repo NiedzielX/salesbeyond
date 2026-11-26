@@ -200,6 +200,20 @@ begin
     select count(*)=6 from sb_hold.ticket_types where event_id in ('enea-demo','enea-demo-alt')
   ), 'demo event policies and ticket types are isolated');
 
+  r := public.sb_inventory('enea-demo','II-2');
+  perform pg_temp.assert_true(
+    r#>>'{selectionPolicy,companionPolicy}'='requires_pair'
+      and r->>'defaultTicketTypeId'='standard'
+      and jsonb_array_length(r->'ticketTypes')=3
+      and (select item @> '{"kind":"wheelchair_bay","pairId":"II-2-r1-p1","pairedSeatId":"II-2-1-2"}'
+        from jsonb_array_elements(r->'seats') item where item->>'seatId'='II-2-1-1'),
+    'inventory exposes validated event config and accessible relations');
+  perform pg_temp.assert_true(
+    sb_hold.lock_quote_seats('enea-demo',array['II-2-1-2'],false)->>'code'='companion_requires_bay'
+      and sb_hold.lock_quote_seats('enea-demo',array['II-2-1-1','II-2-1-2'],false) is null
+      and sb_hold.lock_quote_seats('enea-demo',array['II-2-1-1'],false) is null,
+    'required companion policy rejects only an orphan companion and accepts a bay alone or a full pair');
+
   perform pg_temp.assert_true(
     public.sb_quote_v2('quote-a',s1,'[{"seatId":"a","ticketTypeId":"event-only"}]',1,false)->>'code' = 'invalid_ticket_type'
       and public.sb_quote_v2('quote-a',s1,'[{"seatId":"a","ticketTypeId":"missing"}]',1,false)->>'code' = 'invalid_ticket_type'

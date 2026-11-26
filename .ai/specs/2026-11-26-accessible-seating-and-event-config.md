@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 created: 2026-11-26
 owner: product-owner
 related:
@@ -130,4 +130,4 @@ Zakres:
 
 ## Realizacja
 
-Oczekuje na zatwierdzenie właściciela.
+Zatwierdzona przez właściciela 2026-11-26. Implementacja rozpoczęta.

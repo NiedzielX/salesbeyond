@@ -8,8 +8,8 @@ const seat = stadiumSeats().find(candidate => candidate.available)!;
 
 test('eventy mają odseparowane polityki i całkowitoliczbowe cenniki typów demo', () => {
   const [eventA,eventB] = eventCatalog;
-  assert.deepEqual(eventA.selectionPolicy,{minSeats:1,maxSeats:10});
-  assert.deepEqual(eventB.selectionPolicy,{minSeats:2,maxSeats:6});
+  assert.deepEqual(eventA.selectionPolicy,{minSeats:1,maxSeats:10,companionPolicy:'requires_pair'});
+  assert.deepEqual(eventB.selectionPolicy,{minSeats:2,maxSeats:6,companionPolicy:'optional'});
   assert.deepEqual(eventA.ticketTypes.map(({id})=>id),['standard','reduced','child']);
   assert.equal(ticketPriceMinor(eventA,seat,'standard')-ticketPriceMinor(eventA,seat,'child'),2000);
   assert.equal(ticketPriceMinor(eventB,seat,'standard')-ticketPriceMinor(eventB,seat,'child'),3000);

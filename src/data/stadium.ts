@@ -1,6 +1,7 @@
 import {eneaLayout,standProfiles,standRow,straightPoint,corners,cornerRow,cornerSeats} from './eneaLayout.ts';
 export type SectorId=string;
-export type Seat={id:string;sectorId:SectorId;standId:string;row:number;number:number;price:number;available:boolean;position:[number,number,number];side?:number;heading?:number;tier?:number;accent?:boolean};
+export type SeatKind='seat'|'wheelchair_bay'|'companion_seat';
+export type Seat={id:string;sectorId:SectorId;standId:string;row:number;number:number;price:number;available:boolean;position:[number,number,number];kind:SeatKind;pairId?:string;pairedSeatId?:string;side?:number;heading?:number;tier?:number;accent?:boolean};
 export type SectorDefinition={id:SectorId;name:string;description:string;price:number;center:number;side:number};
 export const sectors=[
  {id:'101' as const,name:'Bliżej bramki',description:'Szeroka perspektywa na całe boisko',price:65,center:-36},
@@ -21,7 +22,18 @@ function cityLetter(side:number,row:number,column:number,total:number){
  const x=Math.floor((column-(total-72)/2)/2);if(x<0||x>=36)return false;
  const letter=Math.floor(x/6),pixel=x%6;return pixel<5&&glyphs[letter][(row-26)*5+pixel]==='1';
 }
-function append(seat:Seat){
+const accessibleFixture=new Map<string,Pick<Seat,'kind'|'pairId'|'pairedSeatId'>>([
+ ['II-2-1-1',{kind:'wheelchair_bay',pairId:'II-2-r1-p1',pairedSeatId:'II-2-1-2'}],
+ ['II-2-1-2',{kind:'companion_seat',pairId:'II-2-r1-p1',pairedSeatId:'II-2-1-1'}],
+ ['II-2-1-3',{kind:'wheelchair_bay',pairId:'II-2-r1-p2',pairedSeatId:'II-2-1-4'}],
+ ['II-2-1-4',{kind:'companion_seat',pairId:'II-2-r1-p2',pairedSeatId:'II-2-1-3'}],
+ ['III-2-1-1',{kind:'wheelchair_bay',pairId:'III-2-r1-p1',pairedSeatId:'III-2-1-2'}],
+ ['III-2-1-2',{kind:'companion_seat',pairId:'III-2-r1-p1',pairedSeatId:'III-2-1-1'}],
+ ['III-2-1-3',{kind:'wheelchair_bay',pairId:'III-2-r1-p2',pairedSeatId:'III-2-1-4'}],
+ ['III-2-1-4',{kind:'companion_seat',pairId:'III-2-r1-p2',pairedSeatId:'III-2-1-3'}],
+]);
+function append(raw:Omit<Seat,'kind'> & {kind?:SeatKind}){
+ const seat:Seat={...raw,kind:'seat',...accessibleFixture.get(raw.id)};
  inventory.push(seat);byId.set(seat.id,seat);
  if(!bySector.has(seat.sectorId)){bySector.set(seat.sectorId,[]);byRow.set(seat.sectorId,new Map());}
  bySector.get(seat.sectorId)!.push(seat);

@@ -114,6 +114,9 @@ export function createSeatInventoryOverlay(canonicalSeats: readonly Seat[], even
       if (canonical.sectorId !== incoming.sectionId || canonical.row !== incoming.row || canonical.number !== incoming.number) {
         fail('coordinate_mismatch', `Inventory coordinates do not match canonical seat ${incoming.seatId}.`);
       }
+      if (incoming.kind !== undefined && (incoming.kind !== canonical.kind || incoming.pairId !== canonical.pairId || incoming.pairedSeatId !== canonical.pairedSeatId)) {
+        fail('coordinate_mismatch', `Inventory accessibility does not match canonical seat ${incoming.seatId}.`);
+      }
       incomingById.set(incoming.seatId, incoming);
     }
     if (incomingById.size !== canonicalSection.length || canonicalSection.some(seat => !incomingById.has(seat.id))) {

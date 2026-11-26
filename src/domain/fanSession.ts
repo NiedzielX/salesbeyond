@@ -31,7 +31,7 @@ export function decodeFanSession(raw:string|null,legacyOnly=false,resolve:SeatRe
  const seat=resolve(doc.seatId);if(seat)selection=selectionReducer(selection,{type:'seat',seat,canonical:seat});
  }
  }
- const filters={maxPrice:[0,65,75,85,95].includes(doc.filters?.maxPrice)?doc.filters.maxPrice:0,availableOnly:typeof doc.filters?.availableOnly==='boolean'?doc.filters.availableOnly:true};
+ const filters={maxPrice:[0,65,75,85,95].includes(doc.filters?.maxPrice)?doc.filters.maxPrice:0,availableOnly:typeof doc.filters?.availableOnly==='boolean'?doc.filters.availableOnly:true,accessibleOnly:typeof doc.filters?.accessibleOnly==='boolean'?doc.filters.accessibleOnly:false};
  const stand=[-1,0,1,2,3].includes(doc.stand)&&(!legacyOnly||doc.stand===0||doc.stand===-1)?doc.stand:-1;
  const ticketTypeBySeat=normalizeTicketTypeAssignments(resolveEvent(eventId),cart.seats,doc.ticketTypeBySeat);
  const state:FanState={basket:cart.seats,ticketTypeBySeat,selection,filters,stand,surface:doc.surface==='map'?'map':'3d',...(typeof doc.avoidSingles==='boolean'?{avoidSingles:doc.avoidSingles}:{})};

@@ -10,7 +10,7 @@ const all=stadiumSeats(),free=all.filter(s=>s.available),taken=all.find(s=>!s.av
 function memoryStorage(){const data=new Map<string,string>();return {getItem:(key:string)=>data.get(key)??null,setItem:(key:string,value:string)=>{data.set(key,value);}} satisfies FanStorage;}
 
 test('powrót odtwarza kanoniczny koszyk, filtry i podgląd, zapis zawiera wyłącznie ID/preferencje',()=>{
- const state=freshFanState();state.basket=free.slice(0,10);state.ticketTypeBySeat=Object.fromEntries(state.basket.map((seat,index)=>[seat.id,index===0?'child':'standard']));state.selection=selectionReducer(initialSelection,{type:'seat',seat:taken});state.filters={maxPrice:75,availableOnly:false};state.stand=2;state.surface='map';
+ const state=freshFanState();state.basket=free.slice(0,10);state.ticketTypeBySeat=Object.fromEntries(state.basket.map((seat,index)=>[seat.id,index===0?'child':'standard']));state.selection=selectionReducer(initialSelection,{type:'seat',seat:taken});state.filters={maxPrice:75,availableOnly:false,accessibleOnly:true};state.stand=2;state.surface='map';
  const raw=encodeFanSession(state),doc=JSON.parse(raw),restored=decodeFanSession(raw);
  assert.deepEqual(restored.state,state);assert.equal(restored.restored,true);assert.equal(restored.discarded,0);
  assert.deepEqual(doc.cart,state.basket.map(s=>s.id));assert.ok(!raw.includes('position'));assert.ok(!raw.includes('available"'));assert.ok(!raw.includes('price"'));assert.ok(!raw.includes('image'));

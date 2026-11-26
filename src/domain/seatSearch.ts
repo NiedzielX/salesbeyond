@@ -1,8 +1,8 @@
 import {allSectors,sectors,sectorSeats,type Seat,type SectorDefinition,type SectorId} from '../data/stadium.ts';
-export type SeatFilters={maxPrice:number;availableOnly:boolean};
-export const defaultSeatFilters:SeatFilters={maxPrice:0,availableOnly:true};
+export type SeatFilters={maxPrice:number;availableOnly:boolean;accessibleOnly:boolean};
+export const defaultSeatFilters:SeatFilters={maxPrice:0,availableOnly:true,accessibleOnly:false};
 export function matchesSeat(seat:Seat,filters:SeatFilters,canSelect=true){
- return Number.isFinite(filters.maxPrice)&&filters.maxPrice>=0&&(!filters.maxPrice||seat.price<=filters.maxPrice)&&(!filters.availableOnly||seat.available&&canSelect);
+ return Number.isFinite(filters.maxPrice)&&filters.maxPrice>=0&&(!filters.maxPrice||seat.price<=filters.maxPrice)&&(!filters.availableOnly||seat.available&&canSelect)&&(!filters.accessibleOnly||seat.kind!=='seat');
 }
 export function searchSectors(stand:number,legacyOnly=false):SectorDefinition[]{
  return allSectors.filter(s=>(stand===-1||s.side===stand)&&(!legacyOnly||sectors.some(legacy=>legacy.id===s.id)));

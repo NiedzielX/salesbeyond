@@ -1,6 +1,7 @@
 import type {EventStatus} from '../domain/seatRules.ts';
 import type {Seat} from './stadium.ts';
 import {sectors, stadiumSeats} from './stadium.ts';
+import type {CompanionPolicy} from '../domain/seatAccessibility.ts';
 
 /** A local, explicitly fictional event fixture. Prices are display-only catalogue amounts. */
 export type DemoEvent = {
@@ -11,13 +12,13 @@ export type DemoEvent = {
   currency: 'PLN';
   preventSingleSeats: boolean;
   catalogPriceMultiplier: number;
-  selectionPolicy: Readonly<{minSeats: number; maxSeats: number}>;
+  selectionPolicy: Readonly<{minSeats: number; maxSeats: number; companionPolicy: CompanionPolicy}>;
   ticketTypes: readonly DemoTicketType[];
   defaultTicketTypeId: string;
 };
 
 export type DemoTicketType = Readonly<{
-  id: 'standard' | 'reduced' | 'child';
+  id: string;
   label: string;
   adjustmentMinor: number;
 }>;
@@ -43,7 +44,7 @@ export const eventCatalog: readonly DemoEvent[] = [
     currency: 'PLN',
     preventSingleSeats: false,
     catalogPriceMultiplier: 1,
-    selectionPolicy: {minSeats: 1, maxSeats: 10},
+    selectionPolicy: {minSeats: 1, maxSeats: 10, companionPolicy: 'requires_pair'},
     ticketTypes: ticketTypesA,
     defaultTicketTypeId: 'standard',
   },
@@ -55,7 +56,7 @@ export const eventCatalog: readonly DemoEvent[] = [
     currency: 'PLN',
     preventSingleSeats: false,
     catalogPriceMultiplier: 1.2,
-    selectionPolicy: {minSeats: 2, maxSeats: 6},
+    selectionPolicy: {minSeats: 2, maxSeats: 6, companionPolicy: 'optional'},
     ticketTypes: ticketTypesB,
     defaultTicketTypeId: 'standard',
   },

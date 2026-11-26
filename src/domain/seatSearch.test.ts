@@ -61,3 +61,12 @@ test('zamknięty lub wyprzedany wybór nie pokazuje wolnych wyników, ale pozost
  const preview=summarizeSeats(ids,{maxPrice:0,availableOnly:false},false);
  assert.equal(preview.reduce((sum,s)=>sum+s.matching,0),stadiumSeats().length);assert.equal(preview.reduce((sum,s)=>sum+s.available,0),0);
 });
+test('filtr miejsc dostępnych używa tego samego predykatu dla wyników i liczników',()=>{
+ const filters={...defaultSeatFilters,accessibleOnly:true};
+ const results=summarizeSeats(searchSectors(-1).map(s=>s.id),filters);
+ const expected=stadiumSeats().filter(seat=>seat.kind!=='seat'&&seat.available);
+ assert.equal(results.reduce((sum,item)=>sum+item.matching,0),expected.length);
+ assert.ok(expected.length>0);
+ assert.ok(expected.every(seat=>matchesSeat(seat,filters)));
+ assert.equal(matchesSeat(stadiumSeats().find(seat=>seat.kind==='seat')!,filters),false);
+});

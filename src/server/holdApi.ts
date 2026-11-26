@@ -2,12 +2,13 @@ import type {CreateQuote,HoldStore,TicketSelection} from './holdStore.ts';
 const cookieName='__Host-salesbeyond_fan';
 const id=/^[A-Za-z0-9_-]{1,128}$/,uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,hash=/^[0-9a-f]{64}$/;
 const legacyErrorCodes=new Set(['invalid_request','not_found','event_closed','catalog_changed','seat_limit','active_hold_exists','held','unavailable','single_seat_gap','idempotency_key_reused']);
-const v2BadRequestCodes=new Set(['below_minimum','invalid_ticket_type','invalid_price']);
+const v2BadRequestCodes=new Set(['below_minimum','invalid_ticket_type','invalid_price','companion_requires_bay']);
 const v2ErrorCodes=new Set([...legacyErrorCodes,...v2BadRequestCodes,'quote_consumed','quote_expired']);
 type Obj=Record<string,unknown>;
 const object=(value:unknown):value is Obj=>!!value&&typeof value==='object'&&!Array.isArray(value);
 const integer=(value:unknown)=>Number.isSafeInteger(value)&&Number(value)>=0;
 const safeId=(value:unknown):value is string=>typeof value==='string'&&id.test(value);
+const seatKinds=new Set(['seat','wheelchair_bay','companion_seat']);
 const idempotencyKey=(value:unknown):value is string=>typeof value==='string'&&/^[A-Za-z0-9_-]{8,128}$/.test(value);
 const uuidId=(value:unknown):value is string=>typeof value==='string'&&uuid.test(value);
 const hex=(value:ArrayBuffer)=>Array.from(new Uint8Array(value),byte=>byte.toString(16).padStart(2,'0')).join('');
@@ -22,6 +23,15 @@ function sessionCookie(request:Request){
  for(const item of (request.headers.get('cookie')??'').split(';')){const part=item.trim();if(part.startsWith(`${cookieName}=`)){const value=part.slice(cookieName.length+1);return hash.test(value)?value:null;}}
  return null;
 }
+function accessibilityRecord(value:Obj){
+ if(typeof value.kind!=='string'||!seatKinds.has(value.kind))throw new Error('Invalid backend seat kind');
+ if(value.kind==='seat'){
+  if(value.pairId!==undefined||value.pairedSeatId!==undefined)throw new Error('Invalid backend seat relation');
+  return {kind:'seat' as const};
+ }
+ if(!safeId(value.pairId)||!safeId(value.pairedSeatId))throw new Error('Invalid backend accessible relation');
+ return {kind:value.kind as 'wheelchair_bay'|'companion_seat',pairId:value.pairId,pairedSeatId:value.pairedSeatId};
+}
 function pricedRecord(value:Obj,version:1|2,requireTicketType=false){
  if(!safeId(value.eventId)||typeof value.expiresAt!=='string'||!Number.isFinite(Date.parse(value.expiresAt))
   ||!integer(value.version)||version===2&&value.version===0||!integer(value.subtotalMinor)
@@ -29,7 +39,7 @@ function pricedRecord(value:Obj,version:1|2,requireTicketType=false){
   ||!Array.isArray(value.items)||value.items.length<1||value.items.length>10)throw new Error('Invalid backend result');
  const items=value.items.map(item=>{
   if(!object(item)||!safeId(item.seatId)||!integer(item.priceMinor))throw new Error('Invalid backend item');
-  const base={seatId:item.seatId,priceMinor:Number(item.priceMinor)};
+  const base={seatId:item.seatId,priceMinor:Number(item.priceMinor),...(item.kind===undefined?{}:accessibilityRecord(item))};
   if(version===1||item.ticketTypeId===undefined&&!requireTicketType)return base;
   if(!safeId(item.ticketTypeId))throw new Error('Invalid backend ticket type');
   return {...base,ticketTypeId:item.ticketTypeId};
@@ -60,15 +70,25 @@ function quoteItems(value:unknown):TicketSelection[]|null{
  }
  return new Set(items.map(item=>item.seatId)).size===items.length?items:null;
 }
+function inventoryConfig(value:Obj){
+ const fields=[value.selectionPolicy,value.ticketTypes,value.defaultTicketTypeId];
+ if(fields.every(field=>field===undefined))return {};
+ if(fields.some(field=>field===undefined)||!object(value.selectionPolicy)||!Array.isArray(value.ticketTypes)||value.ticketTypes.length<1||value.ticketTypes.length>20||!safeId(value.defaultTicketTypeId))throw new Error('Invalid inventory config');
+ const policy=value.selectionPolicy;
+ if(!integer(policy.minSeats)||Number(policy.minSeats)<1||!integer(policy.maxSeats)||Number(policy.maxSeats)<Number(policy.minSeats)||Number(policy.maxSeats)!==Number(value.maxSeats)||Number(policy.maxSeats)>10||!['optional','requires_pair'].includes(String(policy.companionPolicy)))throw new Error('Invalid inventory policy');
+ const ticketTypes=value.ticketTypes.map(ticket=>{if(!object(ticket)||!safeId(ticket.id)||typeof ticket.label!=='string'||ticket.label.length<1||ticket.label.length>80||!Number.isSafeInteger(ticket.adjustmentMinor))throw new Error('Invalid inventory ticket type');return {id:ticket.id,label:ticket.label,adjustmentMinor:ticket.adjustmentMinor};});
+ if(new Set(ticketTypes.map(ticket=>ticket.id)).size!==ticketTypes.length||!ticketTypes.some(ticket=>ticket.id===value.defaultTicketTypeId))throw new Error('Invalid inventory pricebook');
+ return {selectionPolicy:{minSeats:policy.minSeats,maxSeats:policy.maxSeats,companionPolicy:policy.companionPolicy},ticketTypes,defaultTicketTypeId:value.defaultTicketTypeId};
+}
 function inventoryRecord(value:Obj){
  if(!safeId(value.eventId)||(typeof value.status!=='string'||!['open','paused','closed','cancelled'].includes(value.status))||!integer(value.version)||typeof value.currency!=='string'||!/^[A-Z]{3}$/.test(value.currency)||!integer(value.maxSeats)||Number(value.maxSeats)>10||!integer(value.holdSeconds)||typeof value.preventSingle!=='boolean')throw new Error('Invalid inventory');
- const base={ok:true,eventId:value.eventId,status:value.status,version:value.version,currency:value.currency,maxSeats:value.maxSeats,holdSeconds:value.holdSeconds,preventSingle:value.preventSingle};
+ const base={ok:true,eventId:value.eventId,status:value.status,version:value.version,currency:value.currency,maxSeats:value.maxSeats,holdSeconds:value.holdSeconds,preventSingle:value.preventSingle,...inventoryConfig(value)};
  if(Array.isArray(value.sections)){
  if(value.sections.length>1000)throw new Error('Inventory too large');
  return {...base,sections:value.sections.map(section=>{if(!object(section)||!safeId(section.sectionId)||!integer(section.total)||!integer(section.available)||Number(section.available)>Number(section.total)||section.minPriceMinor!==null&&!integer(section.minPriceMinor))throw new Error('Invalid inventory section');return {sectionId:section.sectionId,total:section.total,available:section.available,minPriceMinor:section.minPriceMinor};})};
  }
  if(!Array.isArray(value.seats)||value.seats.length>10000)throw new Error('Invalid inventory seats');
- return {...base,seats:value.seats.map(seat=>{if(!object(seat)||!safeId(seat.seatId)||!safeId(seat.sectionId)||!integer(seat.row)||!integer(seat.number)||!integer(seat.priceMinor)||(typeof seat.status!=='string'||!['available','blocked','sold','closed','held'].includes(seat.status)))throw new Error('Invalid inventory seat');return {seatId:seat.seatId,sectionId:seat.sectionId,row:seat.row,number:seat.number,priceMinor:seat.priceMinor,status:seat.status};})};
+ return {...base,seats:value.seats.map(seat=>{if(!object(seat)||!safeId(seat.seatId)||!safeId(seat.sectionId)||!integer(seat.row)||!integer(seat.number)||!integer(seat.priceMinor)||(typeof seat.status!=='string'||!['available','blocked','sold','closed','held'].includes(seat.status)))throw new Error('Invalid inventory seat');return {seatId:seat.seatId,sectionId:seat.sectionId,row:seat.row,number:seat.number,priceMinor:seat.priceMinor,status:seat.status,...(seat.kind===undefined?{}:accessibilityRecord(seat))};})};
 }
 async function jsonBody(request:Request){
  if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')??''))throw new Error('unsupported_media');

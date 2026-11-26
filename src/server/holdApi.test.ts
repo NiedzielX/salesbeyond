@@ -7,7 +7,7 @@ const hold={id:holdId,eventId:'enea-demo',status:'active',expiresAt:'2030-01-01T
 function fixture(){
  const creates:CreateHold[]=[],quotes:CreateQuote[]=[],createsV2:CreateHoldV2[]=[],lookups:string[]=[],rates:string[]=[];
  const rateOperations:(string|undefined)[]=[];
- const store:HoldStore={inventory:async()=>({ok:true,eventId:'enea-demo',status:'open',version:1,currency:'PLN',maxSeats:10,holdSeconds:600,preventSingle:false,sections:[{sectionId:'101',total:200,available:150,minPriceMinor:6500}]}),create:async input=>{creates.push(input);return {ok:true,hold:{...hold,sessionHash:'must-not-leak'}}},quote:async input=>{quotes.push(input);return {ok:true,quote:{...quote,requestHash:'private-hash'}}},createV2:async input=>{createsV2.push(input);return {ok:true,hold:{...hold,items:typedItems}}},current:async()=>({ok:false,code:'not_found'}),get:async(id,owner)=>{lookups.push(id,owner);return {ok:true,hold}},release:async()=>({ok:true,hold:{...hold,status:'released'}}),consumeRate:async(key,operation)=>{rates.push(key);rateOperations.push(operation);return {ok:true,allowed:true}}};
+ const store:HoldStore={inventory:async()=>({ok:true,eventId:'enea-demo',status:'open',version:1,currency:'PLN',maxSeats:10,holdSeconds:600,preventSingle:false,selectionPolicy:{minSeats:1,maxSeats:10,companionPolicy:'requires_pair'},ticketTypes:[{id:'standard',label:'Normalny',adjustmentMinor:0}],defaultTicketTypeId:'standard',sections:[{sectionId:'101',total:200,available:150,minPriceMinor:6500}]}),create:async input=>{creates.push(input);return {ok:true,hold:{...hold,sessionHash:'must-not-leak'}}},quote:async input=>{quotes.push(input);return {ok:true,quote:{...quote,requestHash:'private-hash'}}},createV2:async input=>{createsV2.push(input);return {ok:true,hold:{...hold,items:typedItems}}},current:async()=>({ok:false,code:'not_found'}),get:async(id,owner)=>{lookups.push(id,owner);return {ok:true,hold}},release:async()=>({ok:true,hold:{...hold,status:'released'}}),consumeRate:async(key,operation)=>{rates.push(key);rateOperations.push(operation);return {ok:true,allowed:true}}};
  return {store,creates,quotes,createsV2,lookups,rates,rateOperations};
 }
 function request(path:string,method='GET',body?:unknown,extra:Record<string,string>={}){
@@ -70,12 +70,20 @@ test('błąd bazy, nieprawidłowa suma lub błąd loggera nie ujawniają sekret�
  store.create=async()=>({ok:true,hold,replayed:'true'});assert.equal((await api(request('/api/events/enea-demo/holds','POST',payload))).status,502);
  store.create=async()=>({ok:true,hold:{...hold,status:['active']}});assert.equal((await api(request('/api/events/enea-demo/holds','POST',payload))).status,502);
 });
-test('inventory zwraca tylko publiczne metadane, a własny hold pozostaje związany z sesją',async()=>{
+test('inventory zwraca tylko publiczne metadane i konfigurację wydarzenia, a własny hold pozostaje związany z sesją',async()=>{
  const {store,lookups}=fixture(),api=createHoldApi({store,origin,rateKey});
- const inventory=await api(request('/api/events/enea-demo/inventory'));assert.equal(inventory.status,200);assert.equal((await inventory.json()).sections[0].available,150);
+ const inventory=await api(request('/api/events/enea-demo/inventory'));assert.equal(inventory.status,200);const inventoryBody=await inventory.json();assert.equal(inventoryBody.sections[0].available,150);assert.equal(inventoryBody.selectionPolicy.companionPolicy,'requires_pair');assert.equal(inventoryBody.defaultTicketTypeId,'standard');
  const own=await api(request('/api/holds/'+holdId));assert.equal(own.status,200);assert.deepEqual(lookups,[holdId,await sessionHash(secret)]);
  const released=await api(request('/api/holds/'+holdId,'DELETE'));assert.equal((await released.json()).hold.status,'released');
  assert.equal((await api(request('/api/events/enea-demo/inventory','POST',{}))).status,405);
+});
+test('inventory odrzuca częściową lub niespójną konfigurację backendu',async()=>{
+ const {store}=fixture(),api=createHoldApi({store,origin,rateKey});
+ for(const patch of [{ticketTypes:undefined},{defaultTicketTypeId:'missing'},{selectionPolicy:{minSeats:10,maxSeats:1,companionPolicy:'requires_pair'}}]){
+  const original=store.inventory;store.inventory=async(eventId,section)=>({...await original(eventId,section) as Record<string,unknown>,...patch});
+  assert.equal((await api(request('/api/events/enea-demo/inventory'))).status,502);
+  store.inventory=original;
+ }
 });
 test('current hold reads only the cookie owner without bootstrapping a session',async()=>{
  const {store}=fixture(),calls:{eventId:string;owner:string}[]=[];

@@ -40,3 +40,4 @@
 - [2026-11-17] [Przywracanie raycast w R3F](lessons/2026-11-17-r3f-raycast-reset.md) — przy resetowaniu interakcji podawaj konkretną funkcję zamiast undefined.
 - [2026-11-17] [Granica browser QA przy awarii relay](lessons/2026-11-17-preview-qa-limit.md) — brak podglądu oznacza niewykonane kryteria wizualne.
 - [2026-11-17] [Zakres funkcjonalnego MVP i delegacja](lessons/2026-11-17-mvp-scope-delegation.md) — utrzymuj uproszczone 3D i pełną ścieżkę miejsca; ograniczone zadania deleguj tańszemu modelowi.
+- [2026-11-26] [Miejsce dostępne jest typem inventory, nie wariantem koloru](lessons/2026-11-26-accessible-inventory.md) — zatoka nie jest krzesłem; relacja z opiekunem jest atomowa, a polityka i pricebook przechodzą z walidowanego inventory.

@@ -80,6 +80,8 @@ try:
     print('Second event migration: copied 38,078 seats with rounded +20% prices; rerun preserved both events’ holds',flush=True)
     b5a_migration=(root/'database/20261125105833_ticket_types_and_quotes.sql').read_text()
     sql(b5a_migration)
+    b2_migration=(root/'database/20261126120000_accessible_seating_and_event_config.sql').read_text()
+    sql(b2_migration)
     sql((root/'database/tests.sql').read_text())
     print('SQL behavior, snapshots, expiry, policy and RLS fixtures: passed (rolled back)',flush=True)
     active_v2=json.loads(sql("""
@@ -87,16 +89,17 @@ try:
       select public.sb_quote_v2('enea-demo',repeat('d',64),jsonb_build_array(
         jsonb_build_object('seatId',(select seat_id from sb_hold.seats where event_id='enea-demo'
           and state='available' and active_hold is null order by seat_id limit 1),'ticketTypeId','reduced')
-      ),2,false) as result
+      ),3,false) as result
     )
     select public.sb_create_hold_v2('enea-demo',repeat('d',64),(result#>>'{quote,quoteToken}')::uuid,'b5a-proof') from quoted;
     """).stdout.strip())['hold']
     sql(b5a_migration)
+    sql(b2_migration)
     assert json.loads(sql("select public.sb_current_hold('enea-demo',repeat('d',64));").stdout)['hold']==active_v2
     assert sql("""
       select (select count(*)=6 from sb_hold.ticket_types)
         and (select count(*)=1 and bool_and(consumed_hold_id is not null) from sb_hold.quotes)
-        and (select count(*)=2 and bool_and(version=2) from sb_hold.events
+        and (select count(*)=2 and bool_and(version=3) from sb_hold.events
           where id in ('enea-demo','enea-demo-alt'))
         and (select count(*)=2 from sb_hold.holds where idempotency_key in ('seed-proof','alt-proof') and version=1
           and status='active' and not (items->0 ? 'ticketTypeId'))
@@ -110,8 +113,8 @@ try:
     sql(b5a_migration)
     sql(b5a_migration)
     assert sql("""
-      select (select version=2 from sb_hold.events where id='enea-demo')
-        and (select version=3 and min_seats=2 from sb_hold.events where id='enea-demo-alt')
+      select (select version=3 from sb_hold.events where id='enea-demo')
+        and (select version=4 and min_seats=2 from sb_hold.events where id='enea-demo-alt')
         and (select adjustment_minor=-1500 from sb_hold.ticket_types where event_id='enea-demo-alt' and id='reduced');
     """).stdout.strip()=='t', 'Version must change once per actual event catalog change'
     print('B5a migration: six event-scoped types; reruns preserved snapshots and bumped only a changed event once',flush=True)

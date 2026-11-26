@@ -2,6 +2,7 @@ import {Color,InstancedMesh,Object3D} from 'three';
 import {eneaLayout} from '../data/eneaLayout.ts';
 import type {Seat} from '../data/stadium.ts';
 import {seatColor} from '../components/seatFeedback.ts';
+export const seatsWithChairs=(seats:readonly Seat[])=>seats.filter(seat=>seat.kind!=='wheelchair_bay');
 type Feedback={selectedId:string|null;hoveredId:string|null;row:number|null;emphasized:boolean;chosen:ReadonlySet<string>;inventory?:ReadonlyMap<string,Seat&{ownedHold?:boolean}>};
 function markColorUpdates(mesh:InstancedMesh,indices:readonly number[]){
  const attribute=mesh.instanceColor;if(!attribute||!indices.length)return;

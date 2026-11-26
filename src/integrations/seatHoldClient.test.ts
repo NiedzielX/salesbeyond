@@ -19,6 +19,34 @@ test('status and inventory use same-origin, uncached gateway requests',async()=>
  for(const call of calls){assert.equal(call.init.credentials,'same-origin');assert.equal(call.init.cache,'no-store');}
 });
 
+test('inventory validates and exposes backend selection policy and pricebook',async()=>{
+ const payload={ok:true,eventId,status:'open',version:8,currency:'PLN',maxSeats:6,minSeats:2,holdSeconds:600,preventSingle:false,
+  selectionPolicy:{minSeats:2,maxSeats:6,companionPolicy:'requires_pair'},
+  ticketTypes:[{id:'standard',label:'Normalny',adjustmentMinor:0},{id:'reduced',label:'Ulgowy',adjustmentMinor:-1500}],defaultTicketTypeId:'standard',
+  sections:[{sectionId:'II-2',total:100,available:90,minPriceMinor:6500}]};
+ const client=createSeatHoldClient({fetcher:fetcherFor(()=>json(payload))});
+ const inventory=await client.inventory(eventId);
+ assert.deepEqual(inventory.selectionPolicy,payload.selectionPolicy);
+ assert.deepEqual(inventory.ticketTypes,payload.ticketTypes);
+ assert.equal(inventory.defaultTicketTypeId,'standard');
+ for(const bad of [
+  {...payload,defaultTicketTypeId:'missing'},
+  {...payload,ticketTypes:[payload.ticketTypes[0],payload.ticketTypes[0]]},
+  {...payload,selectionPolicy:{...payload.selectionPolicy,minSeats:7}},
+ ]){
+  const invalid=createSeatHoldClient({fetcher:fetcherFor(()=>json(bad))});
+  await assert.rejects(invalid.inventory(eventId),{code:'invalid_response'});
+ }
+});
+test('inventory and hold preserve validated accessible relations and reject partial metadata',async()=>{
+ const accessible={kind:'wheelchair_bay',pairId:'II-2-r1-p1',pairedSeatId:'II-2-1-2'} as const;
+ const inventory={ok:true,eventId,status:'open',version:7,currency:'PLN',maxSeats:10,holdSeconds:600,preventSingle:false,seats:[{seatId:'II-2-1-1',sectionId:'II-2',row:1,number:1,priceMinor:8500,status:'available',...accessible}]};
+ const client=createSeatHoldClient({fetcher:fetcherFor(()=>json(inventory))});
+ assert.deepEqual((await client.inventory(eventId,'II-2')).seats?.[0],inventory.seats[0]);
+ const invalid=createSeatHoldClient({fetcher:fetcherFor(()=>json({...inventory,seats:[{...inventory.seats[0],pairedSeatId:undefined}]}))});
+ await assert.rejects(invalid.inventory(eventId,'II-2'),{code:'invalid_response'});
+});
+
 test('parallel creates share a single session bootstrap and preserve the caller idempotency keys',async()=>{
  const calls:{url:URL;init:RequestInit}[]=[];let releaseSession!:()=>void;
  const gate=new Promise<void>(resolve=>{releaseSession=resolve;});
