@@ -3,13 +3,14 @@ import {Plus,Minus,LocateFixed} from 'lucide-react';
 import {allSectors,sectors,sectorSeats,type Seat,type SectorId} from '../data/stadium';
 import {mapBounds,seatBounds} from '../domain/map';
 import {seatAccessibleName} from '../domain/seatAccessibility';
+import {accessiblePlatformForSeat} from '../data/accessiblePlatforms';
 
 type Props={sector:SectorId|null;seat:Seat|null;row:number;chosenIds:readonly string[];inventory?:ReadonlyMap<string,Seat>;legacyOnly?:boolean;onSector:(id:SectorId)=>void;onSeat:(seat:Seat)=>void};
 export default function FallbackMap({sector,seat,row,chosenIds,inventory,legacyOnly=false,onSector,onSeat}:Props){
  const chosen=useMemo(()=>new Set(chosenIds),[chosenIds]);
  const svg=useRef<SVGSVGElement>(null);const drag=useRef<{id:number;x:number;y:number}|null>(null);const moved=useRef(false);
  const [zoom,setZoom]=useState(1),[pan,setPan]=useState({x:0,y:0});
- const bounds=useMemo(()=>mapBounds(sector),[sector]);
+ const bounds=useMemo(()=>seat?.kind==='wheelchair_bay'?{x:seat.position[0]-3,y:seat.position[2]-3,width:6,height:6}:mapBounds(sector),[sector,seat?.id]);
  const blocks=useMemo(()=>[...allSectors].sort((a,b)=>Number(sectors.some(s=>s.id===a.id))-Number(sectors.some(s=>s.id===b.id))).filter(s=>!legacyOnly||sectors.some(legacy=>legacy.id===s.id)).map(s=>({...s,bounds:seatBounds(sectorSeats(s.id),.8)})),[legacyOnly]);
  const seats=useMemo(()=>sector?sectorSeats(sector):[],[sector]);
  const width=bounds.width/zoom,height=bounds.height/zoom;
@@ -29,7 +30,10 @@ export default function FallbackMap({sector,seat,row,chosenIds,inventory,legacyO
  {blocks.map(block=><g key={block.id} opacity={sector&&sector!==block.id? .2:1}><rect x={block.bounds.x} y={block.bounds.y} width={block.bounds.width} height={block.bounds.height} rx={.6} fill={sector===block.id?'#d1e5ff':'#8db1e0'} stroke="#f3f7fb" strokeWidth={.5} role="button" tabIndex={sector?-1:0} aria-label={`${block.name}, blok ${block.id}`} onClick={e=>{e.stopPropagation();pick(()=>onSector(block.id))}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onSector(block.id)}}}/>{!sector&&<text x={block.bounds.x+block.bounds.width/2} y={block.bounds.y+block.bounds.height/2} textAnchor="middle" dominantBaseline="middle" fontSize={2.6} fill="#173d70" fontWeight={650} pointerEvents="none">{block.id}</text>}</g>)}
  {seats.map(s=>{
   const displayed=inventory?.get(s.id)??s,accessible=s.kind!=='seat';
-  return <rect key={s.id} x={s.position[0]-(accessible?.36:.24)} y={s.position[2]-(accessible?.34:.22)} width={accessible?.72:.48} height={accessible?.68:.44} rx={s.kind==='wheelchair_bay'?.05:.18} fill={seat?.id===s.id?'#ffd268':chosen.has(s.id)&&(displayed.available||'ownedHold'in displayed&&displayed.ownedHold===true)?'#199b7a':!displayed.available?'#9aa7b7':accessible?'#7857c7':s.row===row?'#397bd4':'#82b2ec'} stroke={seat?.id===s.id?'#926615':'#fff'} strokeWidth={.12} role="button" tabIndex={s.row===row?0:-1} aria-label={`${seatAccessibleName(s)}, ${displayed.available?displayed.price+' zł':'zajęte, podgląd dostępny'}`} onClick={e=>{e.stopPropagation();pick(()=>onSeat(displayed))}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onSeat(displayed)}}}><title>{`${seatAccessibleName(s)} · ${displayed.available?displayed.price+' zł':'Zajęte · możesz obejrzeć widok'}`}</title></rect>;
+  const platform=s.kind==='wheelchair_bay'?accessiblePlatformForSeat(s.id):undefined;
+  const w=platform?(Math.abs(Math.cos(platform.heading))*platform.width+Math.abs(Math.sin(platform.heading))*platform.depth):accessible?.72:.48;
+  const d=platform?(Math.abs(Math.sin(platform.heading))*platform.width+Math.abs(Math.cos(platform.heading))*platform.depth):accessible?.68:.44;
+  return <g key={s.id}><rect x={s.position[0]-w/2} y={s.position[2]-d/2} width={w} height={d} rx={s.kind==='wheelchair_bay'?.05:.18} fill={seat?.id===s.id?'#ffd268':chosen.has(s.id)&&(displayed.available||'ownedHold'in displayed&&displayed.ownedHold===true)?'#199b7a':!displayed.available?'#9aa7b7':accessible?'#7857c7':s.row===row?'#397bd4':'#82b2ec'} stroke={seat?.id===s.id?'#926615':'#fff'} strokeWidth={.12} role="button" tabIndex={s.row===row?0:-1} aria-label={`${seatAccessibleName(s)}, ${displayed.available?displayed.price+' zł':'zajęte, podgląd dostępny'}`} onClick={e=>{e.stopPropagation();pick(()=>onSeat(displayed))}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onSeat(displayed)}}}><title>{`${seatAccessibleName(s)} · ${displayed.available?displayed.price+' zł':'Zajęte · możesz obejrzeć widok'}`}</title></rect>{platform&&<text x={s.position[0]} y={s.position[2]} textAnchor="middle" dominantBaseline="middle" fontSize={.7} fill="#fff" pointerEvents="none" aria-hidden="true">♿</text>}</g>;
  })}
  </svg>
  <div className="map-caption">{sector?`Sektor ${sector} · rząd ${row} · kliknij fotel`:'Wybierz blok na planie lub trybunę w panelu'}</div>

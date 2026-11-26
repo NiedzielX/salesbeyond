@@ -4,6 +4,14 @@ import {expandChart} from '@seatlayer/core/core/layout';
 import {createFullChart} from './fullChart.ts';
 import {chartUnitsPerMetre} from './venueChart.ts';
 import {stadiumSeats} from './stadium.ts';
+test('native map distinguishes empty wheelchair bays from companion chairs',()=>{
+ const chart=createFullChart();
+ const seats=expandChart(chart.doc);
+ const bay=seats.find(s=>chart.domainByNative.get(s.id)?.kind==='wheelchair_bay')!;
+ const companion=seats.find(s=>chart.domainByNative.get(s.id)?.kind==='companion_seat')!;
+ assert.deepEqual(bay.accessibility,['wheelchair']);assert.equal(bay.wheelchairSpaceType,'no-seat');
+ assert.deepEqual(companion.accessibility,['companion']);assert.notEqual(companion.wheelchairSpaceType,'no-seat');
+});
 test('natywny kompilator mapy zachowuje każde ID, sektor i pozycję rekonstrukcji 3D',()=>{
  const chart=createFullChart(),seats=expandChart(chart.doc);
  assert.equal(seats.length,stadiumSeats().length);assert.equal(chart.nativeByDomain.size,seats.length);

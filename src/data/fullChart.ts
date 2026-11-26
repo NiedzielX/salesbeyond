@@ -1,6 +1,7 @@
 import type {ChartDoc,ChartObject,RowObject,Point,SectionObject} from '@seatlayer/core';
 import {allSectors,sectors,sectorSeats,sectorRows,seatsInRow,layout,type Seat} from './stadium.ts';
 import {chartUnitsPerMetre} from './venueChart.ts';
+import {accessiblePlatforms} from './accessiblePlatforms.ts';
 const unit=(n:number)=>n*chartUnitsPerMetre;
 function hull(points:Point[]):Point[]{
  const sorted=points.sort((a,b)=>a.x-b.x||a.y-b.y);
@@ -12,6 +13,16 @@ export function createFullChart(legacyOnly=false){
  const selected=allSectors.filter(s=>!legacyOnly||sectors.some(legacy=>legacy.id===s.id));
  const domainByNative=new Map<string,Seat>(),nativeByDomain=new Map<string,string>();
  const objects:ChartObject[]=[{type:'shape',id:'pitch',kind:'rect',role:'stage',stageKind:'pitch-football',x:unit(-52.5),y:unit(-34),width:unit(105),height:unit(68),fill:'#5e966b',heightM:0}];
+ const platformShapes=new Set<string>();
+ for(const platform of accessiblePlatforms.filter(p=>selected.some(s=>s.id===p.sectorId))){
+  for(const [part,surface] of [['deck',platform.deck],['access',platform.access]] as const){
+   const key=`${part}:${surface.center.join(':')}`;if(platformShapes.has(key))continue;platformShapes.add(key);
+   const heading=part==='deck'?platform.heading:platform.access.heading;
+   const width=Math.abs(Math.cos(heading))*surface.width+Math.abs(Math.sin(heading))*surface.depth;
+   const depth=Math.abs(Math.sin(heading))*surface.width+Math.abs(Math.cos(heading))*surface.depth;
+   objects.push({type:'shape',id:`accessible:${platform.id}:${part}`,kind:'rect',x:unit(surface.center[0]-width/2),y:unit(surface.center[2]-depth/2),width:unit(width),height:unit(depth),fill:part==='deck'?'#dae3ed':'#cbd7e2',label:''});
+  }
+ }
  for(const sector of selected){
  const seats=sectorSeats(sector.id),padding=unit(.32);
  const outline=hull(seats.flatMap(s=>[-1,1].flatMap(dx=>[-1,1].map(dz=>({x:unit(s.position[0])+dx*padding,y:unit(s.position[2])+dz*padding})))));
@@ -32,7 +43,7 @@ export function createFullChart(legacyOnly=false){
  segmentedRow:{kind:'segmented-row-v1',groupId:`fan:${sector.id}:r${row}`,componentIndex:part,componentCount:segments.length,boundaryBefore:part===0?'start':'break',displayLabel:String(row)},
  overrides:segment.map((seat,index)=>{
  const id=`${rowId}:${index}`;domainByNative.set(id,seat);nativeByDomain.set(seat.id,id);
- return {index,dx:unit(seat.position[0]-first.position[0]-index*layout.seatSpacing*Math.cos(angle)),dy:unit(seat.position[2]-first.position[2]-index*layout.seatSpacing*Math.sin(angle)),displayLabel:String(seat.number)};
+ return {index,dx:unit(seat.position[0]-first.position[0]-index*layout.seatSpacing*Math.cos(angle)),dy:unit(seat.position[2]-first.position[2]-index*layout.seatSpacing*Math.sin(angle)),displayLabel:String(seat.number),...(seat.kind==='wheelchair_bay'?{accessibility:['wheelchair' as const],wheelchairSpaceType:'no-seat' as const}:seat.kind==='companion_seat'?{accessibility:['companion' as const]}:{})};
  })};
  objects.push(authored);
  }

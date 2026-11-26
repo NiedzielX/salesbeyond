@@ -1,5 +1,6 @@
 import {BufferGeometry,Float32BufferAttribute,Vector3} from 'three';
 import {standProfiles,standRow,corners,cornerRow,cornerPoint,roofPoint,type Vec3} from '../data/eneaLayout.ts';
+import {accessiblePlatforms} from '../data/accessiblePlatforms.ts';
 export type ModelLayer='bowl'|'roof'|'frame';
 export type ModelPart={name:string;layer:ModelLayer;color:string;geometry:BufferGeometry;castShadow?:boolean};
 class Surface{
@@ -49,6 +50,16 @@ export function createEneaModel():ModelPart[]{
  if(r===count-1){const ba=edge(r,a,true),bb=edge(r,b,true);facade.quad(withY(ba,0),ba,bb,withY(bb,0));}
  }
  }
+ // Accessible demo landings share the same authored surfaces as the bowl.
+ const landings=new Set<string>();
+ const landing=(center:readonly [number,number,number],width:number,depth:number,heading:number)=>{
+  const key=`${center.join(':')}:${width}:${depth}:${heading}`;if(landings.has(key))return;landings.add(key);
+  const point=(x:number,z:number,y=center[1]):Vec3=>[center[0]+Math.cos(heading)*x+Math.sin(heading)*z,y,center[2]-Math.sin(heading)*x+Math.cos(heading)*z];
+  const corners=[point(-width/2,-depth/2),point(width/2,-depth/2),point(width/2,depth/2),point(-width/2,depth/2)];
+  concrete.quad(corners[0],corners[1],corners[2],corners[3]);
+  for(let i=0;i<4;i++){const a=corners[i],b=corners[(i+1)%4];riser.quad(withY(a,0),withY(b,0),b,a);}
+ };
+ for(const platform of accessiblePlatforms){landing(platform.deck.center,platform.deck.width,platform.deck.depth,platform.heading);landing(platform.access.center,platform.access.width,platform.access.depth,platform.access.heading);}
  const segments=384,rings=12;
  for(let i=0;i<segments;i++){
  const u=i/segments*8,next=(i+1)/segments*8;

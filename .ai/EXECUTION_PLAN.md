@@ -16,6 +16,10 @@
    działają lokalnie; route/link zachowuje lang/club. Kolejność: koszyk i grupy
    → panel fotela/komunikaty domenowe → hold UI → scena/mapa → profile kolorów
    → kompletny odbiór PL/EN z aktywną blokadą. Bez nowej zależności lub migracji.
+8. **Platformy i UX rzędów — gotowe lokalnie**: jawny pierwszy rząd, powrót
+   nad kartą/Escape, pełny obrys rzędu i platformy przy dojściach. WebGL
+   desktop/mobile, 2D, touch/keyboard oraz PostgreSQL pass. Publikacja wymaga
+   migracji runId tylko ośmiu rekordów II-2 obu eventów. Nie wdrożono na cloud.
 
 **Dostarczone**: 38 078 ID / 19 bloków; model/2D/3D; koszyk/grupy/filtry; Supabase/Vercel i atomowe holdy; current recovery; aktualizowany wybrany blok 2D/3D/panel; B3; 190+1 testów, prawdziwe PG/HTTP i publiczny browser QA. Nie planować ponownej budowy już połączonego backendu.
 

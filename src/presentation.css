@@ -1,4 +1,6 @@
 .experience-intro{margin:0 4.3%}
+.accessible-seat-notice{display:flex;align-items:center;gap:8px;padding:8px 16px;background:#f2edfc;color:#513481;border-bottom:1px solid #d9cbef;font-size:12px}.accessible-seat-notice>span{display:grid;place-items:center;min-width:34px;min-height:34px;font-size:24px}
+.platform-symbol{display:grid;place-items:center;width:34px;height:34px;min-width:34px;min-height:34px;font-size:24px;line-height:1;color:#fff;background:#224f8c;border:2px solid #fff;border-radius:5px;box-shadow:0 1px 5px #102a4d66}
 .row-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;border-bottom:1px solid #dce5f0;background:#f6f9ff;position:sticky;top:0;z-index:14}
 .row-actions button{min-height:44px;border:1px solid #b9cceb;border-radius:6px;background:#fff;color:#23466e;font-size:11px;padding:8px 10px;display:flex;align-items:center;gap:6px}
 .row-stepper{display:flex;align-items:center;gap:7px;white-space:nowrap}.row-stepper strong{font-size:11px}.row-stepper button{min-width:32px;padding:6px}.row-actions button:disabled{opacity:.4}

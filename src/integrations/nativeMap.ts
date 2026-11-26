@@ -44,7 +44,7 @@ export function mountNativeMap(container:HTMLDivElement,chart:FullChart,host:Hos
  return {
  update(selection:Selection){if(!live)return;command(()=>{
  updateInventory(selection.inventory??new Map());
- const requestedSeat=selection.seat&&(selection.focusRequest??0)>0&&(previous?.focusRequest??0)!==selection.focusRequest?chart.nativeByDomain.get(selection.seat.id):null;
+ const requestedSeat=selection.seat&&(previous?.seat?.id!==selection.seat.id||(selection.focusRequest??0)>0&&(previous?.focusRequest??0)!==selection.focusRequest)?chart.nativeByDomain.get(selection.seat.id):null;
  if(requestedSeat)current.focusSeats?.([requestedSeat]);
  else if(previous?.sector!==selection.sector){if(selection.sector)current.focusSection?.(selection.sector);else current.overview?.();}
  else if(selection.sector&&previous?.row!==selection.row)current.focusSeats?.(seatsInRow(selection.sector,selection.row).map(s=>chart.nativeByDomain.get(s.id)!).filter(Boolean));

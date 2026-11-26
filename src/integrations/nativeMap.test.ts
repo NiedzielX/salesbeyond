@@ -11,7 +11,7 @@ test('natywna mapa blokuje echa poleceń, pozwala obejrzeć zajęty fotel i sprz
  const mock={setChart(){emit(free[0]);},setStatus(ids:string[],status:string){assert.equal(status,'booked');assert.ok(ids.includes(occupied[0]));},clearSelection(){options.onDeselect?.({id:free[0]} as Parameters<NonNullable<RendererOptions['onDeselect']>>[0]);},select(){emit(free[0]);return [];},setSelectionFocus(){},focusSection(id:string){calls.push(id);options.onSectionTap?.(id);},focusSeats(ids:string[]){calls.push(`row:${ids.length}`);return true;},overview(){calls.push('overview');},zoomIn(){},zoomOut(){},zoomToFit(){},destroy(){calls.push('destroy');}} as unknown as ISeatmapRenderer;
  const map=mountNativeMap({} as HTMLDivElement,chart,{onSeat:s=>picks.push(s.id),onSector:id=>calls.push(`pick:${id}`),onOverview:()=>calls.push('pick:overview')},(_host,opts)=>{options=opts;emit(free[0]);return mock;});
  assert.deepEqual(picks,[]);assert.deepEqual(options.selectableStatuses,['free','booked']);
- map.update({sector:'101',row:6,seat:getSeat('101',6,1)});assert.deepEqual(calls,['101']);assert.deepEqual(picks,[]);
+ map.update({sector:'101',row:6,seat:getSeat('101',6,1)});assert.deepEqual(calls,['row:1']);assert.deepEqual(picks,[]);
  options.onSeatsRevealed?.();assert.deepEqual(picks,[]);
  emit(occupied[0]);assert.deepEqual(picks,[occupied[1].id]);assert.equal(occupied[1].available,false);
  map.update({sector:'101',row:7,seat:null});assert.ok(calls.includes('row:18'));
@@ -22,11 +22,11 @@ test('błąd ustawienia chartu niszczy utworzony renderer przed przekazaniem bł
  assert.throws(()=>mountNativeMap({} as HTMLDivElement,createFullChart(true),{onSeat(){},onSector(){},onOverview(){}},()=>({setChart(){throw new Error('chart failed')},destroy(){disposed++;}} as unknown as ISeatmapRenderer)),/chart failed/);
  assert.equal(disposed,1);
 });
-test('jawny powtórny podgląd centruje ten sam fotel, a odświeżenie danych nie rusza kadru',()=>{
+test('wybór fotela centruje go również bez jawnego requestu, a polling nie rusza kadru',()=>{
  const chart=createFullChart(true),seat=getSeat('101',6,1),focuses:string[][]=[];
  const mock={setChart(){},setStatus(){},clearSelection(){},select(){return [];},setSelectionFocus(){},focusSeats(ids:string[]){focuses.push(ids);return true;},focusSection(){},overview(){},destroy(){}} as unknown as ISeatmapRenderer;
  const map=mountNativeMap({} as HTMLDivElement,chart,{onSeat(){},onSector(){},onOverview(){}},()=>mock);
- const selection={sector:seat.sectorId,row:seat.row,seat,focusRequest:1};
+ const selection={sector:seat.sectorId,row:seat.row,seat,focusRequest:0};
  map.update(selection);assert.deepEqual(focuses,[[chart.nativeByDomain.get(seat.id)]]);
  map.update({...selection,inventory:new Map([[seat.id,{...seat,price:seat.price+5}]])});
  assert.equal(focuses.length,1);

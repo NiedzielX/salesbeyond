@@ -2,7 +2,7 @@ import { layout, type Seat } from '../data/stadium.ts';
 export type Point = [number,number,number];
 export const flightDuration = 2.4;
 export const seatThickness = layout.seatThickness;
-export function eyePosition(seat:Seat):Point {return [seat.position[0],seat.position[1]+seatThickness/2+1.1,seat.position[2]];}
+export function eyePosition(seat:Seat):Point {return [seat.position[0],seat.kind==='wheelchair_bay'?seat.position[1]-seatThickness/2+1.15:seat.position[1]+seatThickness/2+1.1,seat.position[2]];}
 export function flightProgress(elapsed:number,reduced=false){
  const p=reduced?1:Math.max(0,Math.min(1,elapsed/flightDuration));return p*p*(3-2*p);
 }

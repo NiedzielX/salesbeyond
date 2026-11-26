@@ -1,5 +1,5 @@
 ---
-status: draft
+status: implemented
 created: 2026-11-26
 owner: NiedzielX
 related:
@@ -67,9 +67,20 @@ liczby miejsc, zmiana realnych rezerwacji, samodzielny deploy/migracja.
 
 Rekomendacja: generyczny układ bocznych platform przy dojściu, bez udawania
 oficjalnego odwzorowania Enei. Zmiana topologii musi zostać oceniona przed
-migracją. Draft nie upoważnia do zmiany produkcyjnych danych.
+migracją. Publikacja i zmiana produkcyjnych danych pozostają osobnymi krokami.
 
 ## Realizacja
 
 Niezależny read-only review Luny: brak must-fix; doprecyzowano granicę fixture
 i osobne przypadki geometrii/migracji. Draft gotowy do decyzji właściciela.
+Właściciel zatwierdził 2026-11-26. Implementacja rozpoczęta.
+Geometria `3532018` zachowuje 38 078 ID i osiem pozycji dostępnych na event.
+Root zintegrował bryłę podestów/dojść, natywne oznaczenia 2D, symbole 3D,
+notice rodzaju miejsca oraz osobną wysokość oczu zatoki. II-2 pozycje 1–4
+wymagają nowego runId; przygotowana addytywna migracja obejmuje osiem rekordów
+obu eventów, bez zmiany cen/statusów/aktywnych holdów. Nie zastosowano cloud SQL.
+
+Weryfikacja: lint/typecheck/build, 246+1 testów, PostgreSQL 17.6 wraz z migracją,
+rerunem, aktywną parą i legacy holdem pass. Obejrzano 2D/3D desktop oraz mobilny
+WebGL; symbole mają 34×34 px i nie nakładają się. Mobile touch + keyboard
+potwierdził wybór zatoki/opiekuna i atomową parę bez overflow/pageerror.

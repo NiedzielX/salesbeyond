@@ -118,6 +118,31 @@ try:
         and (select adjustment_minor=-1500 from sb_hold.ticket_types where event_id='enea-demo-alt' and id='reduced');
     """).stdout.strip()=='t', 'Version must change once per actual event catalog change'
     print('B5a migration: six event-scoped types; reruns preserved snapshots and bumped only a changed event once',flush=True)
+    platform_migration=(root/'database/20261126130000_accessible_platform_topology.sql').read_text()
+    # Reproduce the production topology before relocation, rather than relying
+    # on the newly authored geometry used by this run's generated seed.
+    sql("""update sb_hold.seats set run_id='platform-legacy-II-2-r1',run_order=number-1
+      where event_id in ('enea-demo','enea-demo-alt') and section_id='II-2' and row=1 and number<=26;""")
+    session="encode(sha256('platform-topology-test'::bytea),'hex')"
+    version=sql("select version from sb_hold.events where id='enea-demo';").stdout.strip()
+    quote=json.loads(sql(f"select public.sb_quote_v2('enea-demo',{session},'[{{\"seatId\":\"II-2-1-1\",\"ticketTypeId\":\"standard\"}},{{\"seatId\":\"II-2-1-2\",\"ticketTypeId\":\"standard\"}}]'::jsonb,{version},false);").stdout)
+    assert quote['ok'], quote
+    platform_hold=json.loads(sql(f"select public.sb_create_hold_v2('enea-demo',{session},'{quote['quote']['quoteToken']}'::uuid,'platform-topology-proof');").stdout)
+    assert platform_hold['ok'], platform_hold
+    versions=json.loads(sql("select jsonb_object_agg(id,version) from sb_hold.events where id in ('enea-demo','enea-demo-alt');").stdout)
+    sql(platform_migration)
+    sql(platform_migration)
+    assert sql("""select count(*)=2 from (
+      select event_id from sb_hold.seats where event_id in ('enea-demo','enea-demo-alt')
+        and section_id='II-2' and row=1 and number<=26
+      group by event_id having count(distinct run_id)=2
+    ) repaired;""").stdout.strip()=='t'
+    for event_id,previous_version in versions.items():
+        assert int(sql(f"select version from sb_hold.events where id='{event_id}';").stdout)==previous_version+1
+    assert json.loads(sql(f"select public.sb_current_hold('enea-demo',{session});").stdout)['hold']==platform_hold['hold']
+    assert json.loads(sql("select public.sb_current_hold('enea-demo',repeat('d',64));").stdout)['hold']==active_v2
+    assert json.loads(sql(f"select public.sb_release_hold('{platform_hold['hold']['id']}'::uuid,{session});").stdout)['hold']['status']=='released'
+    print('Accessible platform topology: idempotent, versioned, active pair hold and legacy hold preserved',flush=True)
     command(['python3',str(root/'scripts/test-holds-concurrency.py'),name,'hold_test'])
     print(json.dumps({'result':'passed','database':'local ephemeral PostgreSQL 17.6','cloudApplied':False}),flush=True)
 except subprocess.CalledProcessError as error:
