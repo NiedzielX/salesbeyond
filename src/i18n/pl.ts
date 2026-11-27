@@ -6,6 +6,8 @@ import {experiencePl} from './experience.ts';
 import {mapLabelsPl} from './mapLabels.ts';
 import {noticesPl} from './notices.ts';
 const pl = {
+  pageTitle: 'SalesBeyond — Twój widok na stadion',
+  pageDescription: 'Odkryj stadion w 3D. Wybierz sektor, usiądź na trybunie i zobacz widok z miejsca. Koncepcyjne demo SalesBeyond.',
   ...noticesPl,
   ...experiencePl,
   ...seatBrowserPl,

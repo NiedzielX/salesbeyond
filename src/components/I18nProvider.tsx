@@ -47,6 +47,9 @@ export function I18nProvider({children, initialLocale: override}: {children: Rea
 
   const persist = useCallback((next: Locale) => {
     document.documentElement.lang = next;
+    document.title = catalogs[next].pageTitle;
+    const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (description) description.content = catalogs[next].pageDescription;
     try { window.localStorage.setItem('salesbeyond:locale', next); } catch { /* storage can be unavailable */ }
   }, []);
 

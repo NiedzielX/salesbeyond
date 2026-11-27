@@ -260,3 +260,8 @@ przeszedł z pojedynczymi operacjami i kwotą 8500 minor units; transport
 kontrolowany w przeglądarce, bez transakcji produkcyjnych.
 Log `.ai/runs/2026-11-27-b5b-native-presentation.md`. Bez publikacji ani operacji
 na cloud DB. Końcowy odbiór całej macierzy AC pozostaje osobnym krokiem.
+
+Końcowy przegląd wykrył polski tytuł karty w EN; poprawiono title i description
+przy inicjalizacji, przełączeniu locale i popstate. Regresja browser najpierw
+odtworzyła błąd, następnie przeszła na desktop/mobile. Domyślny HTML przed
+hydratacją pozostaje PL. Log `.ai/runs/2026-11-27-b5b-page-metadata.md`.

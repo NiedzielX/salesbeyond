@@ -9,6 +9,8 @@ import {noticesEn} from './notices.ts';
 
 type TranslationKey = keyof typeof pl;
 const en: Record<TranslationKey, string> = {
+  pageTitle: 'SalesBeyond — Your stadium perspective',
+  pageDescription: 'Explore the stadium in 3D. Choose a section, take a seat and preview your view. A SalesBeyond concept demo.',
   ...noticesEn,
   ...experienceEn,
   ...seatBrowserEn,
