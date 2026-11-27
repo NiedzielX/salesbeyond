@@ -7,13 +7,13 @@ const StadiumMap=lazy(()=>import('./components/StadiumMap'));
 import {defaultEvent,eventCatalog,resolveEvent,seatsForEvent,ticketPriceMinor,type DemoEvent} from './data/event';
 import {canonicalEventSearch,parseEventRoute,presentationRoute} from './domain/eventRoute';
 import {createSeatRuleCatalog} from './domain/seatRules';
-import {seatRuleMessage} from './domain/eventSelection';
+import {uiMessage,renderUiMessage,ruleNotice,routeNotice,type UiMessage} from './i18n/uiMessage';
 import ExperienceHeader from './components/ExperienceHeader';
 import RowActions from './components/RowActions';
 import AccessibleSeatNotice from './components/AccessibleSeatNotice';
 import SeatPreviewCard from './components/SeatPreviewCard';
 import {useI18n} from './components/I18nProvider';
-import {resolveClubPresentation} from './data/clubPresentation';
+import {useClubPresentation} from './components/useClubPresentation';
 const localRenderer=new URLSearchParams(window.location.search).get('renderer')==='local';
 import Basket from './components/Basket';
 import SeatFilters from './components/SeatFilters';
@@ -50,7 +50,7 @@ function EventExperience({event,routeSeatId,routeRevision,routeNotice,onEventCha
  const appliedRouteRevision=useRef(routeRevision);
  const suppressRouteEcho=useRef(false);
  const [roof,setRoof]=useState(true);const [reset,setReset]=useState(0);const [tour,setTour]=useState(false);const [info,setInfo]=useState(false);const [full,setFull]=useState(false);const [flying,setFlying]=useState(initial.surface==='3d'&&initial.selection.view!=='overview');const container=useRef<HTMLDivElement>(null);const panel=useRef<HTMLDivElement>(null);const modal=useRef<HTMLElement>(null);const viewport=useRef<HTMLDivElement>(null);const seatHeading=useRef<HTMLHeadingElement>(null);const previousSeatButton=useRef<HTMLButtonElement>(null);const nextSeatButton=useRef<HTMLButtonElement>(null);const navigationIntent=useRef<'previous'|'next'|null>(null);
- const [controlMessage,setControlMessage]=useState('');
+ const [controlNotice,setControlMessage]=useState<UiMessage|null>(null);const controlMessage=renderUiMessage(controlNotice,t);
  const [stand,setStand]=useState(initial.stand);
  const [filters,setFilters]=useState(initial.filters);
  const [avoidSingles,setAvoidSingles]=useState(initial.avoidSingles??false);
@@ -78,7 +78,7 @@ function EventExperience({event,routeSeatId,routeRevision,routeNotice,onEventCha
  const previousHoldSelectionKey=useRef(holdSelectionKey);
  useEffect(()=>{if(previousHoldSelectionKey.current===holdSelectionKey)return;previousHoldSelectionKey.current=holdSelectionKey;liveHold.invalidateQuote();},[holdSelectionKey]);
  const chosenIds=useMemo(()=>[...new Set([...basket.map(s=>s.id),...ownedIds])],[basket,ownedIds]);
- const chosen=useMemo(()=>new Set(chosenIds),[chosenIds]);const [basketMessage,setBasketMessage]=useState('');
+ const chosen=useMemo(()=>new Set(chosenIds),[chosenIds]);const [basketNotice,setBasketMessage]=useState<UiMessage|null>(null);const basketMessage=renderUiMessage(basketNotice,t);
  const [review,setReview]=useState(false);
  const [unavailable,setUnavailable]=useState(false);
  const [seatPreview,setSeatPreview]=useState<{seatId:string;image:string}|null>(null);
@@ -110,13 +110,13 @@ function EventExperience({event,routeSeatId,routeRevision,routeNotice,onEventCha
  const failScene=useCallback(()=>{advanceNavigation();setUnavailable(true);setSurface('map');setFlying(false);setArrived(false);setTour(false)},[advanceNavigation]);
  const ready=useCallback((generation:number)=>{if(generation!==navigationGenerationRef.current)return;setFlying(false);setArrived(true)},[]);
  const localReady=useCallback((atSeat:boolean)=>{setFlying(false);setArrived(atSeat)},[]);
- const selectSector=(id:SectorId,clickedRow?:number)=>{advanceNavigation();setControlMessage('');setStand(allSectors.find(s=>s.id===id)?.side??0);setTour(false);setFlying(surface==='3d');dispatch({type:'sector',id,row:clickedRow});setReset(r=>r+1);};
+ const selectSector=(id:SectorId,clickedRow?:number)=>{advanceNavigation();setControlMessage(null);setStand(allSectors.find(s=>s.id===id)?.side??0);setTour(false);setFlying(surface==='3d');dispatch({type:'sector',id,row:clickedRow});setReset(r=>r+1);};
  const focusRow=(nextRow:number,force=false)=>{if(nextRow===row&&rowFocused&&!force)return;advanceNavigation();setTour(false);if(surface==='3d'&&!localRenderer)setFlying(true);dispatch({type:'row',row:nextRow});if(force)setReset(value=>value+1);};
- const selectSeat=(s:Seat)=>{advanceNavigation();setControlMessage('');setStand(s.side??0);setTour(false);setFlying(surface==='3d');setArrived(false);dispatch({type:'seat',seat:s,canonical:resolveCatalog(s.id)??undefined});};
+ const selectSeat=(s:Seat)=>{advanceNavigation();setControlMessage(null);setStand(s.side??0);setTour(false);setFlying(surface==='3d');setArrived(false);dispatch({type:'seat',seat:s,canonical:resolveCatalog(s.id)??undefined});};
  const navigateSeat=(direction:'previous'|'next')=>{if(!seat)return;const target=seatNavigation.neighborsOf(seat.id)[direction];if(!target)return;navigationIntent.current=direction;selectSeat(overlays.get(target.id)??target);};
  const previewFromList=(s:Seat)=>{selectSeat(s);setReset(r=>r+1);setPreviewRequest(r=>r+1);};
- const overview=()=>{advanceNavigation();setControlMessage('');setTour(false);setFlying(surface==='3d');dispatch({type:'reset'});setReset(v=>v+1);};
- const backToRow=useCallback(()=>{advanceNavigation();setControlMessage('');setTour(false);setArrived(false);setFlying(surface==='3d');dispatch({type:'back'});setPreviewRequest(v=>v+1);},[advanceNavigation,surface]);
+ const overview=()=>{advanceNavigation();setControlMessage(null);setTour(false);setFlying(surface==='3d');dispatch({type:'reset'});setReset(v=>v+1);};
+ const backToRow=useCallback(()=>{advanceNavigation();setControlMessage(null);setTour(false);setArrived(false);setFlying(surface==='3d');dispatch({type:'back'});setPreviewRequest(v=>v+1);},[advanceNavigation,surface]);
  const neighbors=seat?seatNavigation.neighborsOf(seat.id):{previous:null,next:null};
  useEffect(()=>{
  const previous=lastFocus.current,explicitPreview=previous.previewRequest!==previewRequest;
@@ -161,34 +161,34 @@ function EventExperience({event,routeSeatId,routeRevision,routeNotice,onEventCha
 
  const ruleCatalog=useMemo(()=>createSeatRuleCatalog(ruleInventory),[ruleInventory]);
  const checkAddition=useMemo(()=>ruleCatalog.forBasket(chosenIds,rulePolicy),[ruleCatalog,chosenIds,rulePolicy]);
- const eventMessage=eventStatus==='open'?'':seatRuleMessage(eventStatus);
- function reportRule(reason:Parameters<typeof seatRuleMessage>[0]){const message=seatRuleMessage(reason);setBasketMessage(message);setControlMessage(message);}
+ const eventMessage=renderUiMessage(eventStatus==='open'?null:ruleNotice(eventStatus,event.selectionPolicy.maxSeats),t);
+ function reportRule(reason:Parameters<typeof ruleNotice>[0]){const message=ruleNotice(reason,event.selectionPolicy.maxSeats);setBasketMessage(message);setControlMessage(message);}
  function addSeat(){
- if(holdLocked){setBasketMessage('Zwolnij obecną grupę lub wyjaśnij wynik blokady przed zmianą wyboru.');return;}
+ if(holdLocked){setBasketMessage(uiMessage('notice.holdLocked'));return;}
  if(!seat)return;
- if(basket.some(s=>s.id===seat.id)){for(const id of pairedRemovalIds(seat,event.selectionPolicy.companionPolicy))cart({type:'remove',id});setBasketMessage('Usunięto powiązaną pozycję z wyboru.');setControlMessage('');return;}
+ if(basket.some(s=>s.id===seat.id)){for(const id of pairedRemovalIds(seat,event.selectionPolicy.companionPolicy))cart({type:'remove',id});setBasketMessage(uiMessage('notice.removedPair'));setControlMessage(null);return;}
  const addition=accessibleAddition(seat,resolveCurrent,event.selectionPolicy.companionPolicy);
- if(!addition.length){setBasketMessage('Nie udało się potwierdzić powiązania miejsca dostępnego.');return;}
+ if(!addition.length){setBasketMessage(uiMessage('notice.pairMissing'));return;}
  const result=checkAddition(addition.map(item=>item.id));if(!result.ok){reportRule(result.reason);return;}
- cart({type:'add',ids:addition.map(item=>item.id)});setControlMessage('');setBasketMessage(addition.length===2?`Dodano zatokę i miejsce opiekuna · sektor ${seat.sectorId}.`:`Dodano miejsce ${seat.number}, sektor ${seat.sectorId}.`);
+ cart({type:'add',ids:addition.map(item=>item.id)});setControlMessage(null);setBasketMessage(addition.length===2?uiMessage('notice.addedPair',{sector:seat.sectorId}):uiMessage('notice.addedSeat',{seat:seat.number,sector:seat.sectorId}));
  }
  function addGroup(group:Seat[]){
- if(holdLocked){setBasketMessage('Zwolnij obecną grupę przed zmianą wyboru.');return false;}
+ if(holdLocked){setBasketMessage(uiMessage('notice.holdLocked'));return false;}
  const result=checkAddition(group.map(s=>s.id));if(!result.ok){reportRule(result.reason);return false;}
  const action={type:'add' as const,ids:group.map(s=>s.id)};
  if(basketReducer(basket,action,resolveCurrent)===basket)return false;
- cart(action);setControlMessage('');setBasketMessage(`Dodano grupę: ${group.length} miejsc · blok ${group[0].sectorId}, rząd ${group[0].row}.`);return true;
+ cart(action);setControlMessage(null);setBasketMessage(uiMessage('notice.addedGroup',{count:group.length,sector:group[0].sectorId,row:group[0].row}));return true;
  }
  function reviewBasket(){
  if(holdLocked){holdArea.current?.scrollIntoView({block:'start',behavior:'auto'});return;}
  const checked=reconcileBasket(basket,resolveCurrent);
- if(checked.changed){cart({type:'replace',ids:checked.seats.map(s=>s.id)});setBasketMessage(checked.discarded?'Część miejsc nie jest już dostępna w katalogu demo. Zaktualizowano wybór — sprawdź go ponownie.':'Cena w katalogu demo uległa zmianie. Sprawdź nową sumę przed podsumowaniem.');return;}
+ if(checked.changed){cart({type:'replace',ids:checked.seats.map(s=>s.id)});setBasketMessage(checked.discarded?uiMessage('notice.catalogDiscarded'):uiMessage('notice.catalogPrice'));return;}
  const allowed=checkAddition([]);if(!allowed.ok){reportRule(allowed.reason);return;}
- const policyIssue=selectionPolicyIssue(event,basket.length);if(policyIssue==='below_minimum'){const message=`To wydarzenie wymaga co najmniej ${event.selectionPolicy.minSeats} miejsc.`;setBasketMessage(message);setControlMessage(message);return;}
+ const policyIssue=selectionPolicyIssue(event,basket.length);if(policyIssue==='below_minimum'){const message=uiMessage('notice.minimum',{min:event.selectionPolicy.minSeats});setBasketMessage(message);setControlMessage(message);return;}
  setTour(false);setInfo(false);setReview(true);
  }
  function enter3d(){if(unavailable||surface==='3d')return;advanceNavigation();setSurface('3d');setArrived(false);setFlying(true);setReset(v=>v+1);}
- async function fullscreen(){setTour(false);const success=await toggleFullscreen(document,container.current);setControlMessage(success?'':'Pełny ekran jest niedostępny w tej przeglądarce.');}
+ async function fullscreen(){setTour(false);const success=await toggleFullscreen(document,container.current);setControlMessage(success?null:uiMessage('notice.fullscreen'));}
  const selectedSector=allSectors.find(s=>s.id===sector);
  const activeStand=selectedSector?.side??stand;
  const standName=activeStand===-1?t('browse.allStands'):t('browse.standName',{stand:(stands.find(s=>s.side===activeStand)?.name??'').replace(/^Trybuna /,'')});
@@ -206,20 +206,20 @@ function EventExperience({event,routeSeatId,routeRevision,routeNotice,onEventCha
  const seatGridTabId=visibleSeats.some(candidate=>candidate.id===seat?.id)?seat!.id:visibleSeats[0]?.id;
  const touchControl=sceneTouchControl(sceneTouchMode);
  const demoTotalMinor=basket.reduce((sum,item)=>sum+ticketPriceMinor(event,item,ticketTypeBySeat[item.id]),0);
- const presentation=resolveClubPresentation(new URLSearchParams(window.location.search).get('club'));
- return <div className="app" data-club={presentation.id} ref={container} style={{'--club-primary':presentation.colors.primary,'--club-primary-contrast':presentation.colors.primaryContrast,'--club-focus':presentation.colors.focus} as CSSProperties}>
+ const presentation=useClubPresentation();
+ return <div className="app" data-club={presentation.id} ref={container} style={{'--club-primary':presentation.colors.primary,'--club-primary-contrast':presentation.colors.primaryContrast,'--club-focus':presentation.colors.focus,'--club-seat':presentation.colors.seat,'--club-selected':presentation.colors.selected,'--club-surface':presentation.colors.surface} as CSSProperties}>
  <ExperienceHeader onAbout={()=>{setTour(false);setInfo(true)}}/>
  <main>
- {(sessionNotice||routeNotice)&&<div className="session-notice" role="status"><span>{routeNotice||sessionNotice}</span>{sessionNotice&&!routeNotice&&<button aria-label="Zamknij informację o zapisanym wyborze" onClick={dismissSessionNotice}><X size={14}/></button>}</div>}
+ {(sessionNotice||routeNotice)&&<div className="session-notice" role="status"><span>{routeNotice||sessionNotice}</span>{sessionNotice&&!routeNotice&&<button aria-label={t('session.dismiss')} onClick={dismissSessionNotice}><X size={14}/></button>}</div>}
  <EventChooser event={event} status={eventStatus} locked={eventSwitchLocked} holdLocked={holdLocked} legacyOnly={localRenderer} onChange={onEventChange}/>
  {eventMessage&&<p className="search-empty" role="status">{eventMessage}</p>}
- <SeatFilters liveScope={scopeLive} avoidSingles={avoidSingles} onAvoidSingles={setAvoidSingles} filters={filters} matching={filterTotals.matching} total={filterTotals.total} scope={sector?`Blok ${sector}`:standName} onChange={setFilters}/>
+ <SeatFilters liveScope={scopeLive} avoidSingles={avoidSingles} onAvoidSingles={setAvoidSingles} filters={filters} matching={filterTotals.matching} total={filterTotals.total} scope={sector?t('browse.block',{sector}):standName} onChange={setFilters}/>
  {liveHold.mode==='service'&&sector&&<div className="inventory-status" role="status"><span>{sectionInventory.error?t('inventory.error'):sectionInventory.loading?t('inventory.loading'):sectionInventory.updatedAt?t('inventory.updated',{sector}):t('inventory.waiting')}</span><button disabled={sectionInventory.loading} onClick={sectionInventory.refresh}>{t('inventory.refresh')}</button></div>}
  <CrowdControls crowd={crowd} onChange={value=>{setTour(false);setCrowd(value)}} surface={surface} unavailable={unavailable} localRenderer={localRenderer}/>
  <section className="experience" aria-label={t('scene.region')}>
  <div className="viewport" ref={viewport}><div className="viewport-heading"><span className="live-dot"/>{surface==='map'?t('scene.planHeading'):view==='overview'?t('scene.overviewHeading'):view==='sector'?`${standName.toUpperCase()} / ${sector}`:unavailable?t('scene.unavailableHeading'):flying?t('scene.flightHeading'):localRenderer&&!arrived?t('scene.selectedHeading'):t('scene.viewHeading')}<span className="render-badge">{surface==='map'?t('scene.planBadge'):unavailable?t('scene.no3d'):t('scene.live3d')}</span></div>
  <div className={`scene ${touchControl.className}`} onPointerDown={()=>setTour(false)} onWheel={()=>setTour(false)}><>{surface==='map'?<Suspense fallback={<div className="scene-loading" role="status">{t('scene.loadingPlan')}</div>}><StadiumMap currency={event.currency} focusRequest={previewRequest} inventory={overlays} chosenIds={chosenIds} sector={sector} seat={seat} row={row} legacyOnly={localRenderer} onSector={selectSector} onSeat={selectSeat} onOverview={overview}/></Suspense>:unavailable?<div className="webgl-error" role="alert">{t('scene.unavailable')}</div>:<Suspense fallback={<div className="scene-loading" role="status">{t('scene.loadingView')}</div>}>{localRenderer?<LocalVenue sector={sector} seat={seat} row={row} view={view} roof={roof} reset={reset} onSector={selectSector} onSeat={selectSeat} onOverview={overview} onReady={localReady} onUnavailable={failScene} onPreview={preview}/>:<Stadium crowd={crowd} inventory={overlays} rowFocused={rowFocused??false} chosenIds={chosenIds} sector={sector} seat={seat} row={row} flying={flying} navigationGeneration={navigationGeneration} view={view} roof={roof} reset={reset} recenterRequest={recenterRequest} onSector={selectSector} onSeat={selectSeat} onReady={ready} onUnavailable={failScene} onPreview={preview}/>}</Suspense>}</></div>
- <button className="mobile-touch-mode" aria-pressed={touchControl.pressed} onClick={()=>{const next=sceneTouchMode==='page'?'scene':'page';setSceneTouchMode(next);setControlMessage(next==='scene'?'Gesty sterują teraz stadionem. Naciśnij ponownie „Sterowanie sceną”, aby wrócić do przewijania.':'Pionowy gest przewija teraz stronę.');}}>{t('scene.sceneControl')}</button>
+ <button className="mobile-touch-mode" aria-pressed={touchControl.pressed} onClick={()=>{const next=sceneTouchMode==='page'?'scene':'page';setSceneTouchMode(next);setControlMessage(next==='scene'?uiMessage('notice.sceneGestures'):uiMessage('notice.pageGestures'));}}>{t('scene.sceneControl')}</button>
  <div className="scene-top-right"><button title={roof?t('scene.hideRoof'):t('scene.showRoof')} aria-label={roof?t('scene.hideRoof'):t('scene.showRoof')} aria-pressed={roof} disabled={unavailable||surface==='map'} onClick={()=>{setTour(false);setRoof(v=>!v)}}><Layers3 size={17}/></button><button title={t('scene.fullscreen')} aria-pressed={full} onClick={fullscreen}><Maximize2 size={17}/></button></div>
  <div className="surface-switch" aria-label={t('scene.surface')}><button aria-pressed={surface==='map'} onClick={()=>{advanceNavigation();setTour(false);setFlying(false);setArrived(false);setSurface('map')}}>{t('scene.plan2d')}</button><button aria-pressed={surface==='3d'} disabled={unavailable} title={unavailable?t('scene.disabled3d'):t('scene.open3d')} onClick={()=>{setTour(false);enter3d()}}>{t('scene.stadium3d')}</button></div>{unavailable&&<div className="map-fallback" role="status">{t('scene.mapFallback')}</div>}
  <div className="control-message" role="status">{controlMessage||(roof&&view!=='overview'&&surface==='3d'&&!localRenderer?t('scene.cutaway'):'')}</div><div className="scene-bottom"><div className="scene-controls"><button onClick={overview} title={t('scene.reset')}><RotateCcw size={16}/></button><div className="controls-divider"/><MousePointer2 size={14}/><span>{surface==='map'?t('scene.dragPlan'):unavailable?t('preview.unavailable3d'):view==='seat'?t('scene.dragLook'):t('scene.dragRotate')}</span><span hidden={unavailable||surface==='map'} className="scroll-hint">{view==='seat'?t('scene.fixedPov'):view==='sector'&&!localRenderer?t('scene.panZoom'):t('scene.zoom')}</span></div><div className="compass"><span>{surface==='map'?'2D':'3D'}</span><MoveUpRight size={20}/></div></div>
@@ -238,8 +238,8 @@ function EventExperience({event,routeSeatId,routeRevision,routeNotice,onEventCha
  onStand={next=>{overview();setStand(next)}} onSector={selectSector} onOverview={overview} onRow={focusRow} onSeat={selectSeat}/>
  </>}</div><div className="panel-footer"><ShieldCheck size={14}/><span>{t('browse.footer')}</span></div></aside>
  </section>
- <GroupFinder currency={event.currency} resolve={resolveCurrent} accept={candidate=>checkAddition(candidate.map(s=>s.id)).ok} ruleKey={`${rulePolicy.eventStatus}:${rulePolicy.preventSingleSeats}`} eventMessage={holdLocked?'Najpierw zwolnij obecną blokadę lub sprawdź jej wynik.':eventMessage} scope={searchScope} scopeLabel={sector?`blok ${sector}`:standName} maxPrice={filters.maxPrice} basket={basket} onPreview={previewFromList} onAdd={addGroup}/>
- <Basket event={event} live={liveHold.mode==='service'} locked={holdLocked} seats={basket} ticketTypeBySeat={ticketTypeBySeat} message={basketMessage} onTicketType={(seatId,ticketTypeId)=>{if(holdLocked)return;setTicketTypeDraft(current=>({...current,[seatId]:ticketTypeId}));setBasketMessage('Zmieniono rodzaj biletu. Sprawdź cenę ponownie.')}} onRemove={id=>{if(holdLocked)return;cart({type:'remove',id});setBasketMessage('Usunięto miejsce z wyboru.')}} onClear={()=>{if(holdLocked)return;cart({type:'clear'});setBasketMessage('Wyczyszczono wybór.')}} onPreview={previewFromList} onReview={reviewBasket}/>
+ <GroupFinder currency={event.currency} resolve={resolveCurrent} accept={candidate=>checkAddition(candidate.map(s=>s.id)).ok} ruleKey={`${rulePolicy.eventStatus}:${rulePolicy.preventSingleSeats}`} eventMessage={holdLocked?t('notice.releaseFirst'):eventMessage} scope={searchScope} scopeLabel={sector?t('browse.block',{sector}):standName} maxPrice={filters.maxPrice} basket={basket} onPreview={previewFromList} onAdd={addGroup}/>
+ <Basket event={event} live={liveHold.mode==='service'} locked={holdLocked} seats={basket} ticketTypeBySeat={ticketTypeBySeat} message={basketMessage} onTicketType={(seatId,ticketTypeId)=>{if(holdLocked)return;setTicketTypeDraft(current=>({...current,[seatId]:ticketTypeId}));setBasketMessage(uiMessage('notice.ticketChanged'))}} onRemove={id=>{if(holdLocked)return;cart({type:'remove',id});setBasketMessage(uiMessage('notice.removedSeat'))}} onClear={()=>{if(holdLocked)return;cart({type:'clear'});setBasketMessage(uiMessage('notice.cleared'))}} onPreview={previewFromList} onReview={reviewBasket}/>
  <div ref={holdArea} tabIndex={-1}><LiveHoldPanel service={liveHold} event={event} seats={basket} ticketTypeBySeat={ticketTypeBySeat} avoidSingle={avoidSingles} onPreview={previewFromList} resolve={resolveCurrent}/></div>
  <div className="bottom-bar"><div className="bottom-caption"><span className="mini-plus">+</span><div><b>{t('experience.tagline')}</b><span>{t('experience.taglineDescription')}</span></div></div><button disabled={unavailable} className={`tour-button ${tour?'playing':''}`} onClick={()=>{enter3d();setTour(v=>!v)}}>{tour?<Pause size={13}/>:<Play size={13} fill="currentColor"/>}{tour?t('experience.stopTour'):t('experience.startTour')}<span>24 S</span></button></div>
  </main><footer><span>© 2026 SALESBEYOND</span><span>{t('experience.footer')} <span className="footer-dot">·</span> {t('experience.footerEmotion')}</span><span>{t('experience.location')} <ArrowUpRight size={11}/></span></footer>
@@ -247,7 +247,6 @@ function EventExperience({event,routeSeatId,routeRevision,routeNotice,onEventCha
  </div>
 }
 
-const routeNoticeMessage=(notice:ReturnType<typeof parseEventRoute>['notice'])=>notice==='unknown-event'?'Nie znaleźliśmy tego wydarzenia. Otwieramy domyślne demo.':notice==='invalid-seat'?'Link wskazuje nieznane miejsce. Możesz wybrać dowolny fotel.':notice==='legacy-event'?'Historyczny widok działa tylko dla domyślnego wydarzenia. Otwieramy bezpieczny katalog demo.':'';
 
 function readEventRoute(){
  const parsed=parseEventRoute(window.location.search,{
@@ -267,9 +266,10 @@ function readEventRoute(){
 }
 
 export default function App(){
+ const {t}=useI18n();
  const [route,setRoute]=useState(readEventRoute);
  const [routeRevision,setRouteRevision]=useState(0);
- const [notice,setNotice]=useState(()=>('storedHoldRedirect'in route)?'Wróciliśmy do wydarzenia z zapisaną blokadą. Sprawdzamy jej aktualny stan.':routeNoticeMessage(route.notice));
+ const [notice,setNotice]=useState<UiMessage|null>(()=>('storedHoldRedirect'in route)?uiMessage('route.storedHold'):routeNotice(route.notice));
  const [switchLocked,setSwitchLocked]=useState(false);
  const acceptedSeatRef=useRef(route.seatId);
  const catalogEvent=resolveEvent(route.eventId);
@@ -282,14 +282,14 @@ export default function App(){
 
  const changeEvent=useCallback((eventId:string)=>{
   if(eventId===route.eventId)return;
-  if(localRenderer){setNotice('Historyczny renderer obsługuje wyłącznie domyślne wydarzenie.');return;}
-  if(switchLocked){setNotice('Najpierw zwolnij lub zakończ aktywną blokadę miejsc.');return;}
+  if(localRenderer){setNotice(uiMessage('route.legacyOnly'));return;}
+  if(switchLocked){setNotice(uiMessage('route.releaseFirst'));return;}
   const next=readEventRoute();
   const nextSearch=canonicalFor(eventId);
   window.history.pushState(null,'',nextSearch);
   acceptedSeatRef.current=null;
   setRoute({...next,eventId,seatId:null,notice:null,canonicalSearch:nextSearch});
-  setNotice('');
+  setNotice(null);
  },[route.eventId,switchLocked]);
 
  useEffect(()=>{
@@ -298,12 +298,12 @@ export default function App(){
    if(switchLocked&&next.eventId!==route.eventId){
     const restored=canonicalFor(route.eventId,acceptedSeatRef.current);
     window.history.replaceState(null,'',restored);
-    setNotice('Aktywna blokada miejsc pozostaje przy bieżącym wydarzeniu. Zwolnij ją przed zmianą.');
+    setNotice(uiMessage('route.holdStayed'));
     return;
    }
    if(next.canonicalSearch!==window.location.search)window.history.replaceState(null,'',next.canonicalSearch);
    acceptedSeatRef.current=next.seatId;
-   setRoute(next);setRouteRevision(value=>value+1);setNotice(routeNoticeMessage(next.notice));
+   setRoute(next);setRouteRevision(value=>value+1);setNotice(routeNotice(next.notice));
   };
   window.addEventListener('popstate',onPopState);
   return()=>window.removeEventListener('popstate',onPopState);
@@ -311,5 +311,5 @@ export default function App(){
 
  const updateHoldLock=useCallback((locked:boolean)=>setSwitchLocked(locked),[]);
  const updateAcceptedSeat=useCallback((seatId:string|null)=>{acceptedSeatRef.current=seatId;},[]);
- return <EventExperience key={event.id} event={event} routeSeatId={route.seatId} routeRevision={routeRevision} routeNotice={notice} onEventChange={changeEvent} onHoldLock={updateHoldLock} onRouteSeatChange={updateAcceptedSeat}/>;
+ return <EventExperience key={event.id} event={event} routeSeatId={route.seatId} routeRevision={routeRevision} routeNotice={renderUiMessage(notice,t)} onEventChange={changeEvent} onHoldLock={updateHoldLock} onRouteSeatChange={updateAcceptedSeat}/>;
 }

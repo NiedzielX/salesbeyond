@@ -1,10 +1,10 @@
 import {ArrowUpRight,MapPin} from 'lucide-react';
 import {useI18n} from './I18nProvider';
-import {resolveClubPresentation} from '../data/clubPresentation';
+import {useClubPresentation} from './useClubPresentation';
 
 export default function ExperienceHeader({onAbout}:{onAbout:()=>void}){
  const {locale,setLocale,t}=useI18n();
- const profile=resolveClubPresentation(new URLSearchParams(window.location.search).get('club'));
+ const profile=useClubPresentation();
  const location=t(profile.id==='poznan-demo'?'profile.poznanLocation':'profile.neutralLocation');
  const name=profile.id==='poznan-demo'?profile.name:t('profile.neutralName');
  return <>

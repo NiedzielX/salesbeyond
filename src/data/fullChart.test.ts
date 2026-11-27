@@ -4,6 +4,18 @@ import {expandChart} from '@seatlayer/core/core/layout';
 import {createFullChart} from './fullChart.ts';
 import {chartUnitsPerMetre} from './venueChart.ts';
 import {stadiumSeats} from './stadium.ts';
+import {resolveClubPresentation} from './clubPresentation.ts';
+test('profile presentation changes chart colors while preserving all seat identities and positions',()=>{
+ const a=resolveClubPresentation('poznan-demo'),b=resolveClubPresentation('club-demo');
+ const chartA=createFullChart(true,a.colors),chartB=createFullChart(true,b.colors);
+ assert.notDeepEqual(chartA.doc.theme,chartB.doc.theme);
+ assert.equal(chartB.doc.theme?.accent,b.colors.primary);assert.equal(chartB.doc.theme?.selectionColor,b.colors.selected);
+ assert.ok(chartB.doc.categories?.every(category=>category.color===b.colors.seat));
+ assert.deepEqual([...chartA.nativeByDomain],[...chartB.nativeByDomain]);
+ for(const [id,seat] of chartA.domainByNative)assert.equal(chartB.domainByNative.get(id),seat,'presentation reuses canonical seat records');
+ const positions=(chart:ReturnType<typeof createFullChart>)=>expandChart(chart.doc).map(seat=>[seat.id,seat.x,seat.y]);
+ assert.deepEqual(positions(chartA),positions(chartB));
+});
 test('native map distinguishes empty wheelchair bays from companion chairs',()=>{
  const chart=createFullChart();
  const seats=expandChart(chart.doc);

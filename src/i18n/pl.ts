@@ -3,7 +3,9 @@ import {sceneControlsPl} from './sceneControls.ts';
 import {seatBrowserPl} from './seatBrowser.ts';
 import {experiencePl} from './experience.ts';
 import {mapLabelsPl} from './mapLabels.ts';
+import {noticesPl} from './notices.ts';
 const pl = {
+  ...noticesPl,
   ...experiencePl,
   ...seatBrowserPl,
   ...seatPreviewPl,

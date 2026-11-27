@@ -4,10 +4,12 @@ import {allSectors,sectors,sectorSeats,type Seat,type SectorId} from '../data/st
 import {mapBounds,seatBounds} from '../domain/map';
 import {accessiblePlatformForSeat} from '../data/accessiblePlatforms';
 import {useI18n} from './I18nProvider';
+import {useClubPresentation} from './useClubPresentation';
 
 type Props={sector:SectorId|null;seat:Seat|null;row:number;chosenIds:readonly string[];inventory?:ReadonlyMap<string,Seat>;legacyOnly?:boolean;currency?:string;onSector:(id:SectorId)=>void;onSeat:(seat:Seat)=>void};
 export default function FallbackMap({sector,seat,row,chosenIds,inventory,legacyOnly=false,currency='PLN',onSector,onSeat}:Props){
  const {t,money}=useI18n();
+ const profile=useClubPresentation();
  const chosen=useMemo(()=>new Set(chosenIds),[chosenIds]);
  const svg=useRef<SVGSVGElement>(null);const drag=useRef<{id:number;x:number;y:number}|null>(null);const moved=useRef(false);
  const [zoom,setZoom]=useState(1),[pan,setPan]=useState({x:0,y:0});
@@ -28,7 +30,7 @@ export default function FallbackMap({sector,seat,row,chosenIds,inventory,legacyO
  <rect x={-58} y={-40} width={116} height={80} rx={2} fill="#42845c"/>
  <rect x={-52.5} y={-34} width={105} height={68} fill="#629e70" stroke="#eef6ec" strokeWidth={.35}/>
  <path d="M0 -34V34M-52.5 -20.16H-36V20.16H-52.5M52.5 -20.16H36V20.16H52.5" fill="none" stroke="#eef6ec" strokeWidth={.35}/><circle r={9.15} fill="none" stroke="#eef6ec" strokeWidth={.35}/>
- {blocks.map(block=><g key={block.id} opacity={sector&&sector!==block.id? .2:1}><rect x={block.bounds.x} y={block.bounds.y} width={block.bounds.width} height={block.bounds.height} rx={.6} fill={sector===block.id?'#d1e5ff':'#8db1e0'} stroke="#f3f7fb" strokeWidth={.5} role="button" tabIndex={sector?-1:0} aria-label={t('map.block',{sector:block.id})} onClick={e=>{e.stopPropagation();pick(()=>onSector(block.id))}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onSector(block.id)}}}/>{!sector&&<text x={block.bounds.x+block.bounds.width/2} y={block.bounds.y+block.bounds.height/2} textAnchor="middle" dominantBaseline="middle" fontSize={2.6} fill="#173d70" fontWeight={650} pointerEvents="none">{block.id}</text>}</g>)}
+ {blocks.map(block=><g key={block.id} opacity={sector&&sector!==block.id? .2:1}><rect x={block.bounds.x} y={block.bounds.y} width={block.bounds.width} height={block.bounds.height} rx={.6} fill={sector===block.id?profile.colors.selected:profile.colors.seat} fillOpacity={.2} stroke={profile.colors.seat} strokeWidth={.5} role="button" tabIndex={sector?-1:0} aria-label={t('map.block',{sector:block.id})} onClick={e=>{e.stopPropagation();pick(()=>onSector(block.id))}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onSector(block.id)}}}/>{!sector&&<text x={block.bounds.x+block.bounds.width/2} y={block.bounds.y+block.bounds.height/2} textAnchor="middle" dominantBaseline="middle" fontSize={2.6} fill="#173d70" fontWeight={650} pointerEvents="none">{block.id}</text>}</g>)}
  {seats.map(s=>{
   const displayed=inventory?.get(s.id)??s,accessible=s.kind!=='seat';
   const platform=s.kind==='wheelchair_bay'?accessiblePlatformForSeat(s.id):undefined;
@@ -39,7 +41,7 @@ export default function FallbackMap({sector,seat,row,chosenIds,inventory,legacyO
   const availability=displayed.available?priceLabel:t('map.unavailable');
   const chosenLabel=chosen.has(s.id)?t('map.chosen'):'';
   const title=displayed.available?priceLabel:t('map.unavailableTitle');
-  return <g key={s.id}><rect x={s.position[0]-w/2} y={s.position[2]-d/2} width={w} height={d} rx={s.kind==='wheelchair_bay'?.05:.18} fill={seat?.id===s.id?'#ffd268':chosen.has(s.id)&&(displayed.available||'ownedHold'in displayed&&displayed.ownedHold===true)?'#199b7a':!displayed.available?'#9aa7b7':accessible?'#7857c7':s.row===row?'#397bd4':'#82b2ec'} stroke={seat?.id===s.id?'#926615':'#fff'} strokeWidth={.12} role="button" tabIndex={s.row===row?0:-1} aria-label={`${accessibleName}, ${availability}${chosenLabel}`} onClick={e=>{e.stopPropagation();pick(()=>onSeat(displayed))}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onSeat(displayed)}}}><title>{`${accessibleName} · ${title}`}</title></rect>{platform&&<text x={s.position[0]} y={s.position[2]} textAnchor="middle" dominantBaseline="middle" fontSize={.7} fill="#fff" pointerEvents="none" aria-hidden="true">♿</text>}</g>;
+  return <g key={s.id}><rect x={s.position[0]-w/2} y={s.position[2]-d/2} width={w} height={d} rx={s.kind==='wheelchair_bay'?.05:.18} fill={seat?.id===s.id?profile.colors.selected:chosen.has(s.id)&&(displayed.available||'ownedHold'in displayed&&displayed.ownedHold===true)?'#199b7a':!displayed.available?'#9aa7b7':accessible?'#7857c7':s.row===row?profile.colors.primary:profile.colors.seat} stroke={seat?.id===s.id?profile.colors.focus:'#fff'} strokeWidth={.12} role="button" tabIndex={s.row===row?0:-1} aria-label={`${accessibleName}, ${availability}${chosenLabel}`} onClick={e=>{e.stopPropagation();pick(()=>onSeat(displayed))}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onSeat(displayed)}}}><title>{`${accessibleName} · ${title}`}</title></rect>{platform&&<text x={s.position[0]} y={s.position[2]} textAnchor="middle" dominantBaseline="middle" fontSize={.7} fill="#fff" pointerEvents="none" aria-hidden="true">♿</text>}</g>;
  })}
  </svg>
  <div className="map-caption">{sector?t('map.fallbackCaptionRow',{sector,row}):t('map.fallbackCaptionOverview')}</div>

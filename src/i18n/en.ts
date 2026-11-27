@@ -4,9 +4,11 @@ import {sceneControlsEn} from './sceneControls.ts';
 import {seatBrowserEn} from './seatBrowser.ts';
 import {experienceEn} from './experience.ts';
 import {mapLabelsEn} from './mapLabels.ts';
+import {noticesEn} from './notices.ts';
 
 type TranslationKey = keyof typeof pl;
 const en: Record<TranslationKey, string> = {
+  ...noticesEn,
   ...experienceEn,
   ...seatBrowserEn,
   ...seatPreviewEn,

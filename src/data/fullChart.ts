@@ -2,6 +2,7 @@ import type {ChartDoc,ChartObject,RowObject,Point,SectionObject} from '@seatlaye
 import {allSectors,sectors,sectorSeats,sectorRows,seatsInRow,layout,type Seat} from './stadium.ts';
 import {chartUnitsPerMetre} from './venueChart.ts';
 import {accessiblePlatforms} from './accessiblePlatforms.ts';
+import type {ClubPresentationColors} from './clubPresentation.ts';
 const unit=(n:number)=>n*chartUnitsPerMetre;
 function hull(points:Point[]):Point[]{
  const sorted=points.sort((a,b)=>a.x-b.x||a.y-b.y);
@@ -9,7 +10,7 @@ function hull(points:Point[]):Point[]{
  const half=(list:Point[])=>{const result:Point[]=[];for(const p of list){while(result.length>1&&cross(result.at(-2)!,result.at(-1)!,p)<=0)result.pop();result.push(p);}return result;};
  return [...half(sorted).slice(0,-1),...half([...sorted].reverse()).slice(0,-1)];
 }
-export function createFullChart(legacyOnly=false){
+export function createFullChart(legacyOnly=false,colors?:ClubPresentationColors){
  const selected=allSectors.filter(s=>!legacyOnly||sectors.some(legacy=>legacy.id===s.id));
  const domainByNative=new Map<string,Seat>(),nativeByDomain=new Map<string,string>();
  const objects:ChartObject[]=[{type:'shape',id:'pitch',kind:'rect',role:'stage',stageKind:'pitch-football',x:unit(-52.5),y:unit(-34),width:unit(105),height:unit(68),fill:'#5e966b',heightM:0}];
@@ -26,7 +27,7 @@ export function createFullChart(legacyOnly=false){
  for(const sector of selected){
  const seats=sectorSeats(sector.id),padding=unit(.32);
  const outline=hull(seats.flatMap(s=>[-1,1].flatMap(dx=>[-1,1].map(dz=>({x:unit(s.position[0])+dx*padding,y:unit(s.position[2])+dz*padding})))));
- const section:SectionObject={type:'section',id:sector.id,label:sector.id,displayLabel:sector.id,outline,color:'#2865ac'};
+ const section:SectionObject={type:'section',id:sector.id,label:sector.id,displayLabel:sector.id,outline,color:colors?.seat??'#2865ac'};
  // The three small original north blocks occupy real cutouts in the wider generated bands.
  if(sector.side===0&&!sectors.some(s=>s.id===sector.id)&&!sector.id.startsWith('C'))section.holes=sectors.filter((_,i)=>sector.id===`I-${i+1}`).map(s=>{
  const first=seatsInRow(s.id,1),last=seatsInRow(s.id,12);return [{x:unit(first[0].position[0]-.3),y:unit(first[0].position[2]-.3)},{x:unit(first.at(-1)!.position[0]+.3),y:unit(first[0].position[2]-.3)},{x:unit(last.at(-1)!.position[0]+.3),y:unit(last[0].position[2]+.3)},{x:unit(last[0].position[0]-.3),y:unit(last[0].position[2]+.3)}];
@@ -49,7 +50,7 @@ export function createFullChart(legacyOnly=false){
  }
  }
  }
- const doc:ChartDoc={version:1,name:'Enea — autorska rekonstrukcja',venueType:'MIXED',focalPoint:{x:0,y:0},objects,categories:selected.map(s=>({key:s.id,label:`Blok ${s.id}`,color:'#2865ac',seatGlyph:'theatre',price:s.price})),theme:{background:'#eef1f3',accent:'#276df1',selectionColor:'#ffbf52',textColor:'#2c4666',seatLabelColor:'#ffffff',fontFamily:'system-ui, sans-serif'}};
+ const doc:ChartDoc={version:1,name:'Enea — autorska rekonstrukcja',venueType:'MIXED',focalPoint:{x:0,y:0},objects,categories:selected.map(s=>({key:s.id,label:`Blok ${s.id}`,color:colors?.seat??'#2865ac',seatGlyph:'theatre',price:s.price})),theme:{background:colors?.surface??'#eef1f3',accent:colors?.primary??'#276df1',selectionColor:colors?.selected??'#ffbf52',textColor:'#2c4666',seatLabelColor:'#ffffff',fontFamily:'system-ui, sans-serif'}};
  return {doc,domainByNative,nativeByDomain};
 }
 export type FullChart=ReturnType<typeof createFullChart>;
