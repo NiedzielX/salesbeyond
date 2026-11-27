@@ -11,6 +11,7 @@ export default function LocalVenue(props:Props){
  const {t}=useI18n();
  const translate=useRef(t);translate.current=t;
  const host=useRef<HTMLDivElement>(null);
+ useEffect(()=>{host.current?.querySelector('canvas')?.setAttribute('aria-label',t('scene3d.canvasLabel'));},[t]);
  const latest=useRef(props);latest.current=props;
  const session=useRef<ReturnType<typeof createVenueSession>|null>(null);
  useEffect(()=>{
