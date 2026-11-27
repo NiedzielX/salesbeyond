@@ -8,6 +8,7 @@ import {createEneaModel} from '../integrations/eneaModel';
 import {createBeyondAdvertising} from '../integrations/beyondAdvertising';
 import {eneaLayout} from '../data/eneaLayout';
 import {watchContextLoss} from './contextLoss';
+import {useClubPresentation} from './useClubPresentation';
 import {installSeatPicking} from '../integrations/seatPicking';
 import {writeSeatTransforms,createSeatColors,seatsWithChairs} from '../integrations/seatInstances';
 import Crowd from './Crowd';
@@ -36,6 +37,7 @@ function Pitch(){
 }
 function DemoSeats({sector,onSeat,selected,interactive,row,focusRow,overview,onSector,emphasized,chosen,inventory,currency}:{sector:SectorId;onSeat:(seat:Seat)=>void;selected:Seat|null;interactive:boolean;row:number;focusRow:boolean;overview:boolean;onSector:(id:SectorId,row?:number)=>void;emphasized:boolean;chosen:ReadonlySet<string>;inventory?:ReadonlyMap<string,Seat>;currency:string}){
  const {t,money}=useI18n();
+ const profile=useClubPresentation();
  const ref=useRef<THREE.InstancedMesh>(null);const backs=useRef<THREE.InstancedMesh>(null);const all=useMemo(()=>sectorSeats(sector),[sector]);
  const seats=useMemo(()=>seatsWithChairs(all),[all]);
  const bays=useMemo(()=>all.filter(seat=>seat.kind==='wheelchair_bay'),[all]);
@@ -51,16 +53,16 @@ function DemoSeats({sector,onSeat,selected,interactive,row,focusRow,overview,onS
  const picking=[installSeatPicking(ref.current),installSeatPicking(backs.current)];
  return()=>{picking.forEach(index=>index.dispose());colors.current=null;};
  },[seats]);
- useLayoutEffect(()=>{colors.current?.update({selectedId:selected?.id??null,hoveredId:hover?.id??null,row:focusRow?row:null,emphasized,chosen,inventory});},[seats,selected?.id,hover?.id,focusRow,row,emphasized,chosen,inventory]);
+ useLayoutEffect(()=>{colors.current?.update({selectedId:selected?.id??null,hoveredId:hover?.id??null,row:focusRow?row:null,emphasized,chosen,inventory,palette:profile.colors});},[seats,selected?.id,hover?.id,focusRow,row,emphasized,chosen,inventory,profile.colors]);
  const liveHover=hover&&inventory?.get(hover.id),hoverInfo=hover&&liveHover?{...hover,price:liveHover.price,available:liveHover.available}:hover;
  return <group
   onClick={interactive?e=>{e.stopPropagation();if(e.instanceId!==undefined){const seat=seats[e.instanceId];if(overview)onSector(seat.sectorId,seat.row);else{const live=inventory?.get(seat.id);onSeat(live?{...seat,price:live.price,available:live.available}:seat);}}}:undefined}
   onPointerMove={interactive?e=>{e.stopPropagation();const seat=e.instanceId===undefined?null:seats[e.instanceId];setHovered(seat);document.body.style.cursor=seat?'pointer':'auto';}:undefined}
   onPointerOut={interactive?()=>{setHovered(null);document.body.style.cursor='auto';}:undefined}
  ><instancedMesh ref={ref} args={[undefined,undefined,seats.length]}><boxGeometry args={[1,layout.seatThickness,eneaLayout.seatDepth]}/><meshStandardMaterial roughness={.5}/></instancedMesh><instancedMesh ref={backs} args={[undefined,undefined,seats.length]}><boxGeometry args={[1,.56,.09]}/><meshStandardMaterial roughness={.5}/></instancedMesh>
- {bays.map(bay=>{const live=inventory?.get(bay.id)??bay;const platform=accessiblePlatformForSeat(bay.id);const color=selected?.id===bay.id?'#ffd268':chosen.has(bay.id)?'#199b7a':live.available?'#7857c7':'#9aa7b7';const rowEmphasized=focusRow&&bay.row===row;return <mesh key={bay.id} position={[bay.position[0],bay.position[1]-.02,bay.position[2]]} rotation={[0,bay.heading??0,0]} receiveShadow onClick={interactive?event=>{event.stopPropagation();if(overview)onSector(bay.sectorId,bay.row);else onSeat(live);}:undefined} onPointerMove={interactive?event=>{event.stopPropagation();setHovered(bay);document.body.style.cursor='pointer';}:undefined}><boxGeometry args={[platform?.width??.9,.035,platform?.depth??1.4]}/><meshStandardMaterial color={color} emissive={rowEmphasized?'#65caff':'#000000'} emissiveIntensity={rowEmphasized?.45:0} roughness={.7}/></mesh>;})}
- {highlightPaths.map((points,index)=><Line key={`${row}-${index}`} points={points} color="#39bfff" lineWidth={3} raycast={()=>null}/>) }
- {focusRow&&rowStart&&<Html position={[rowStart.position[0],rowStart.position[1]+1.5,rowStart.position[2]]} center style={{pointerEvents:'none'}} zIndexRange={[6,0]}><span className="row-marker">{t('scene3d.rowMarker',{row})}</span></Html>}{hoverInfo&&<Html position={[hoverInfo.position[0],hoverInfo.position[1]+2.5,hoverInfo.position[2]]} center style={{pointerEvents:'none'}} zIndexRange={[7,0]}><div className="seat-tooltip"><strong>{t('scene3d.section',{sector:hoverInfo.sectorId})} · {t('scene3d.row',{row:hoverInfo.row})}</strong><span>{t('scene3d.seat',{seat:hoverInfo.number})}<b>{hoverInfo.available?money(hoverInfo.price*100,currency):t('scene3d.occupied')}</b></span><small>{t(hoverInfo.kind==='wheelchair_bay'?'seatKind.wheelchair_bay':hoverInfo.kind==='companion_seat'?'seatKind.companion_seat':'seatKind.seat')} · {t(hoverInfo.available?'scene3d.pickSeat':'scene3d.viewOccupied')}</small></div></Html>}</group>
+ {bays.map(bay=>{const live=inventory?.get(bay.id)??bay;const platform=accessiblePlatformForSeat(bay.id);const color=selected?.id===bay.id?profile.colors.selected:chosen.has(bay.id)?'#199b7a':live.available?'#7857c7':'#9aa7b7';const rowEmphasized=focusRow&&bay.row===row;return <mesh key={bay.id} position={[bay.position[0],bay.position[1]-.02,bay.position[2]]} rotation={[0,bay.heading??0,0]} receiveShadow onClick={interactive?event=>{event.stopPropagation();if(overview)onSector(bay.sectorId,bay.row);else onSeat(live);}:undefined} onPointerMove={interactive?event=>{event.stopPropagation();setHovered(bay);document.body.style.cursor='pointer';}:undefined}><boxGeometry args={[platform?.width??.9,.035,platform?.depth??1.4]}/><meshStandardMaterial color={color} emissive={rowEmphasized?profile.colors.primary:'#000000'} emissiveIntensity={rowEmphasized?.45:0} roughness={.7}/></mesh>;})}
+ {highlightPaths.map((points,index)=><Line key={`${row}-${index}`} points={points} color={profile.colors.primary} lineWidth={3} raycast={()=>null}/>) }
+ {focusRow&&rowStart&&<Html position={[rowStart.position[0],rowStart.position[1]+1.5,rowStart.position[2]]} center style={{pointerEvents:'none'}} zIndexRange={[6,0]}><span className="row-marker">{t('scene3d.rowMarker',{row})}</span></Html>}{hoverInfo&&<Html position={[hoverInfo.position[0],hoverInfo.position[1]+2.5,hoverInfo.position[2]]} center style={{pointerEvents:'none'}} zIndexRange={[7,0]}><div className="seat-tooltip"><strong>{t('scene3d.section',{sector:hoverInfo.sectorId})} · {t('scene3d.row',{row:hoverInfo.row})}</strong><span>{t('scene3d.seat',{seat:hoverInfo.number})}<b>{hoverInfo.available?money(Math.round(hoverInfo.price*100),currency):t('scene3d.occupied')}</b></span><small>{t(hoverInfo.kind==='wheelchair_bay'?'seatKind.wheelchair_bay':hoverInfo.kind==='companion_seat'?'seatKind.companion_seat':'seatKind.seat')} · {t(hoverInfo.available?'scene3d.pickSeat':'scene3d.viewOccupied')}</small></div></Html>}</group>
 }
 function Scene(p:Props){const {gl}=useThree();
 useEffect(()=>watchContextLoss(gl.domElement,p.onUnavailable),[gl,p.onUnavailable]);

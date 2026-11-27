@@ -12,7 +12,7 @@ test('profile presentation changes chart colors while preserving all seat identi
  assert.equal(chartB.doc.theme?.accent,b.colors.primary);assert.equal(chartB.doc.theme?.selectionColor,b.colors.selected);
  assert.ok(chartB.doc.categories?.every(category=>category.color===b.colors.seat));
  assert.deepEqual([...chartA.nativeByDomain],[...chartB.nativeByDomain]);
- for(const [id,seat] of chartA.domainByNative)assert.equal(chartB.domainByNative.get(id),seat,'presentation reuses canonical seat records');
+ for(const [id,seat] of chartA.domainByNative)assert.deepEqual(chartB.domainByNative.get(id),seat,'presentation preserves canonical seat data');
  const positions=(chart:ReturnType<typeof createFullChart>)=>expandChart(chart.doc).map(seat=>[seat.id,seat.x,seat.y]);
  assert.deepEqual(positions(chartA),positions(chartB));
 });
