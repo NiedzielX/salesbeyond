@@ -179,6 +179,15 @@ Historia opisana w starej macierzy parity jest nieaktualnym stanem bazowym.
 
 ## Ryzyka i otwarte pytania
 
+- Zweryfikowane 2026-11-27: przypięty renderer native nie ma publicznego
+  `setTheme`. `setChart` przebudowuje warstwy i resetuje zaznaczenia/stan,
+  a `forceDraw`/`refreshBlockPaint` nie zmieniają całej palety. Początkowe profile
+  2D są zaimplementowane; pełna live zmiana palety native w R1/AC1 pozostaje
+  otwarta. Nie osłabiamy wymagania i nie resetujemy renderera jako obejścia.
+- Hint legacy `lookAroundHint` jest tekstem przy tworzeniu sesji. Pusty string
+  wybiera angielski default. Canvas aria reaguje na locale, lecz live hint
+  wymaga publicznego API prezentacji. To otwarta część AC2/AC3 dla legacy.
+
 - `App.tsx` zawiera wiele tekstów w dużych blokach JSX. Mechaniczna migracja
   może ukryć różnice zachowania; dzielić po istniejących komponentach i po
   każdym etapie uruchamiać testy głównej ścieżki.
@@ -222,3 +231,18 @@ trwałe znaczniki foteli. Adapter ukrywa wyłącznie znaczniki panoramy; stan
 koszyka i odtworzenie podświetleń w sektorze pozostają zachowane. Test regresji
 obejmuje późny reveal. Modale i etykiety sceny/mapy oraz natywna cena/rodzaj
 miejsca korzystają z locale, bez ponownego tworzenia renderera.
+
+Przyrost 2026-11-27: deskryptory komunikatów wyboru/sesji/routingu, tooltipy
+własnej sceny 3D i aria mają PL/EN; paleta instancji reaguje bez zmiany macierzy.
+256+1 testów, lint/typecheck/build pass. Chromium 1440×900/390×844 potwierdził
+profil/locale, stały canvas, koszyk i marker rzędu. Pełny App z mockiem API
+potwierdził stały hold pointer, nieprzerwany countdown i zero nowych requestów
+przy locale/profilu; bez nowych transakcji produkcyjnych. Native początkowe
+palety obejrzane. Otwarte ograniczenia API są zapisane w ryzykach; spec nadal
+in-progress. Log `.ai/runs/2026-11-27-b5b-messages-and-profiles.md`.
+
+AC7 lifecycle ma instrumentowany browser proof: po locale i profilu ani
+generator geometrii, ani katalog nie są wywoływane ponownie, referencje są
+identyczne. Probe zapisano w scripts/build-presentation-probe.mjs oraz
+scripts/test-presentation-lifecycle.mjs. Naprawiono również walidację routingu,
+która wcześniej tworzyła pełny katalog tylko do sprawdzenia jednego ID.

@@ -17,9 +17,13 @@
    działają lokalnie; route/link zachowuje lang/club. Countdown bez resetu lub
    nowych requestów ma dowód harnessu. Etykiety sceny/mapy i modale również
    przetłumaczone; adapter panoramy 2D ukrywa trwałe znaczniki koszyka, a sektor
-   je odtwarza. Dalej: komunikaty domenowe/sesji/routingu i tooltipy 3D
-   → profile kolorów → kompletny odbiór PL/EN
-   z aktywną blokadą i zmianą profilu. Bez nowej zależności lub migracji.
+   je odtwarza. Komunikaty domenowe/sesji/routingu i tooltipy 3D są już
+   przetłumaczone; profil zmienia kolory instancji 3D bez zmiany transformacji.
+   Pełny App z mockiem API zachowuje hold/koszyk/countdown i renderer po
+   locale/profilu. Native 2D przyjmuje paletę na starcie; jej pełna live zmiana
+   oraz live hint legacy są ograniczone publicznym API silnika (bez setTheme).
+   Dalej: rozszerzenie API prezentacji silnika, następnie końcowy odbiór całego
+   B5b. Spec nadal in-progress. Bez nowej zależności lub migracji.
 8. **Platformy i UX rzędów — gotowe lokalnie**: jawny pierwszy rząd, powrót
    nad kartą/Escape, pełny obrys rzędu i platformy przy dojściach. WebGL
    desktop/mobile, 2D, touch/keyboard oraz PostgreSQL pass. Publikacja wymaga
