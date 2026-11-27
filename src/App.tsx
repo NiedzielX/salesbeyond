@@ -4,7 +4,7 @@ import './rowCamera.css';
 const Stadium=lazy(()=>import('./components/Stadium'));
 const LocalVenue=lazy(()=>import('./components/LocalVenue'));
 const StadiumMap=lazy(()=>import('./components/StadiumMap'));
-import {defaultEvent,eventCatalog,resolveEvent,seatsForEvent,ticketPriceMinor,type DemoEvent} from './data/event';
+import {defaultEvent,eventCatalog,resolveEvent,isSeatInEvent,seatsForEvent,ticketPriceMinor,type DemoEvent} from './data/event';
 import {canonicalEventSearch,parseEventRoute,presentationRoute} from './domain/eventRoute';
 import {createSeatRuleCatalog} from './domain/seatRules';
 import {uiMessage,renderUiMessage,ruleNotice,routeNotice,type UiMessage} from './i18n/uiMessage';
@@ -252,7 +252,7 @@ function readEventRoute(){
  const parsed=parseEventRoute(window.location.search,{
   defaultEventId:defaultEvent.id,
   isKnownEvent:id=>eventCatalog.some(event=>event.id===id),
-  isValidSeat:(eventId,seatId,legacyOnly)=>seatsForEvent(eventId,legacyOnly).some(seat=>seat.id===seatId),
+  isValidSeat:isSeatInEvent,
  });
  if(parsed.renderer==='local')return parsed;
  try{

@@ -1,6 +1,6 @@
 import type {EventStatus} from '../domain/seatRules.ts';
 import type {Seat} from './stadium.ts';
-import {sectors, stadiumSeats} from './stadium.ts';
+import {sectors, stadiumSeats, resolveSeat} from './stadium.ts';
 import type {CompanionPolicy} from '../domain/seatAccessibility.ts';
 
 /** A local, explicitly fictional event fixture. Prices are display-only catalogue amounts. */
@@ -69,6 +69,13 @@ const legacySectorIds = new Set<string>(sectors.map((sector) => sector.id));
 /** Resolve local ids only; unknown input always falls back to the default event. */
 export function resolveEvent(id: unknown): DemoEvent {
   return typeof id === 'string' ? eventById.get(id) ?? defaultEvent : defaultEvent;
+}
+
+/** Route validation checks membership only; never allocate the priced event catalogue. */
+export function isSeatInEvent(eventId:string,seatId:string,legacyOnly=false):boolean{
+ if(!eventById.has(eventId))return false;
+ const seat=resolveSeat(seatId);
+ return seat!==null&&(!legacyOnly||legacySectorIds.has(seat.sectorId));
 }
 
 /** A display-only whole-PLN catalogue price, independent of live inventory prices. */

@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {defaultEvent, eventCatalog, priceForEvent, resolveEvent, seatsForEvent} from './event.ts';
+import {defaultEvent, eventCatalog, isSeatInEvent, priceForEvent, resolveEvent, seatsForEvent} from './event.ts';
 import {stadiumSeats} from './stadium.ts';
+test('route membership validates one canonical place without expanding or pricing the event catalogue',()=>{
+ for(const event of eventCatalog){
+  assert.equal(isSeatInEvent(event.id,'101-1-1'),true);
+  assert.equal(isSeatInEvent(event.id,'101-1-1',true),true);
+  assert.equal(isSeatInEvent(event.id,'II-2-1-1'),true);
+  assert.equal(isSeatInEvent(event.id,'II-2-1-1',true),false);
+  for(const id of ['missing','101-0-1','constructor','__proto__'])assert.equal(isSeatInEvent(event.id,id),false);
+ }
+ assert.equal(isSeatInEvent('unknown-event','101-1-1'),false);
+});
 
 test('catalog has two open, neutral demo events with a shared seat chart', () => {
   assert.equal(eventCatalog.length, 2);
