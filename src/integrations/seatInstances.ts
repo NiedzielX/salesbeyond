@@ -1,9 +1,10 @@
 import {Color,InstancedMesh,Object3D} from 'three';
 import {eneaLayout} from '../data/eneaLayout.ts';
 import type {Seat} from '../data/stadium.ts';
+import type {ClubPresentationColors} from '../data/clubPresentation.ts';
 import {seatColor} from '../components/seatFeedback.ts';
 export const seatsWithChairs=(seats:readonly Seat[])=>seats.filter(seat=>seat.kind!=='wheelchair_bay');
-type Feedback={selectedId:string|null;hoveredId:string|null;row:number|null;emphasized:boolean;chosen:ReadonlySet<string>;inventory?:ReadonlyMap<string,Seat&{ownedHold?:boolean}>};
+type Feedback={selectedId:string|null;hoveredId:string|null;row:number|null;emphasized:boolean;chosen:ReadonlySet<string>;inventory?:ReadonlyMap<string,Seat&{ownedHold?:boolean}>;palette?:ClubPresentationColors};
 function markColorUpdates(mesh:InstancedMesh,indices:readonly number[]){
  const attribute=mesh.instanceColor;if(!attribute||!indices.length)return;
  const sorted=[...indices].sort((a,b)=>a-b);
@@ -46,7 +47,7 @@ export function createSeatColors(seats:readonly Seat[],base:InstancedMesh,backs:
  }else if(!last&&feedback.inventory){
   seats.forEach((seat,index)=>{previousAvailability[index]=feedback.inventory?.get(seat.id)?.available??seat.available;previousOwned[index]=feedback.inventory?.get(seat.id)?.ownedHold===true;});
  }
- if(!last||last.emphasized!==feedback.emphasized)seats.forEach((_,index)=>candidates.add(index));
+ if(!last||last.emphasized!==feedback.emphasized||last.palette!==feedback.palette)seats.forEach((_,index)=>candidates.add(index));
  else{
  if(last.selectedId!==feedback.selectedId){add(last.selectedId);add(feedback.selectedId);}
  if(last.hoveredId!==feedback.hoveredId){add(last.hoveredId);add(feedback.hoveredId);}
@@ -56,7 +57,7 @@ export function createSeatColors(seats:readonly Seat[],base:InstancedMesh,backs:
  }
  for(const index of candidates){const seat=seats[index];
  const live=feedback.inventory?.get(seat.id),colorSeat=live?{...seat,price:live.price,available:live.available,ownedHold:live.ownedHold}:seat;
- const value=feedback.emphasized&&!feedback.chosen.has(seat.id)&&feedback.selectedId!==seat.id?'#f6a63c':seatColor(colorSeat,feedback.selectedId,feedback.hoveredId,feedback.row,feedback.chosen.has(seat.id));
+ const value=feedback.emphasized&&!feedback.chosen.has(seat.id)&&feedback.selectedId!==seat.id?(feedback.palette?.primary??'#f6a63c'):seatColor(colorSeat,feedback.selectedId,feedback.hoveredId,feedback.row,feedback.chosen.has(seat.id),feedback.palette);
   if(previous[index]===value)continue;previous[index]=value;color.set(value);base.setColorAt(index,color);backs.setColorAt(index,color);changedIndices.push(index);
  }
  last={...feedback,chosen:new Set(feedback.chosen)};

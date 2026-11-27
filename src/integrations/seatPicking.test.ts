@@ -105,6 +105,27 @@ test('hover, selection, and basket color changes leave transform buffers untouch
  geometry.dispose();material.dispose();
 });
 
+test('palette-only feedback recolors seats without touching transforms or losing status distinctions',()=>{
+ const seats=sectorSeats('101'),geometry=new BoxGeometry(1,.16,.44),material=new MeshBasicMaterial();
+ const base=new InstancedMesh(geometry,material,seats.length),backs=new InstancedMesh(geometry,material,seats.length);
+ writeSeatTransforms(seats,base,backs);
+ const baseMatrices=Array.from(base.instanceMatrix.array),backMatrices=Array.from(backs.instanceMatrix.array);
+ const updates=createSeatColors(seats,base,backs),free=seats.find(seat=>seat.available)!,taken=seats.find(seat=>!seat.available)!,owned=seats.find(seat=>seat.available&&seat.id!==free.id)!;
+ const feedback={selectedId:free.id,hoveredId:null as string|null,row:null as number|null,emphasized:false,chosen:new Set([owned.id]),inventory:undefined as undefined|ReadonlyMap<string,typeof owned&{ownedHold?:boolean}>,palette:undefined as import('../data/clubPresentation.ts').ClubPresentationColors|undefined};
+ updates.update(feedback);base.instanceColor!.onUploadCallback();backs.instanceColor!.onUploadCallback();
+ const matrices=[Array.from(base.instanceMatrix.array),Array.from(backs.instanceMatrix.array)],attributes=[base.instanceColor,backs.instanceColor];
+ feedback.palette={primary:'#123456',primaryContrast:'#ffffff',seat:'#345678',selected:'#abcdef',surface:'#eeeeee',focus:'#654321'};
+ const recolored=updates.update(feedback);assert.ok(recolored>0&&recolored<=seats.length,'palette change refreshes only seat colors that differ');
+ const color=new Color();
+ const read=(mesh:InstancedMesh,seat:typeof free)=>{mesh.getColorAt(seats.indexOf(seat),color);return `#${color.getHexString()}`;};
+ assert.equal(read(base,free),'#abcdef');assert.equal(read(base,owned),'#199b7a');assert.equal(read(base,taken),'#88929c');
+ assert.equal(read(base,seats.find(seat=>seat.available&&seat.id!==free.id&&seat.id!==owned.id)!),'#345678');
+ assert.deepEqual(Array.from(base.instanceMatrix.array),baseMatrices);assert.deepEqual(Array.from(backs.instanceMatrix.array),backMatrices);
+ assert.deepEqual(matrices,[Array.from(base.instanceMatrix.array),Array.from(backs.instanceMatrix.array)]);
+ assert.deepEqual(attributes,[base.instanceColor,backs.instanceColor]);
+ geometry.dispose();material.dispose();
+});
+
 test('inventory availability updates only changed seat colors and keeps hover deltas bounded',()=>{
  const seats=sectorSeats('101'),geometry=new BoxGeometry(1,.16,.44),material=new MeshBasicMaterial();
  const base=new InstancedMesh(geometry,material,seats.length),backs=new InstancedMesh(geometry,material,seats.length);
