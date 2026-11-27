@@ -2,9 +2,10 @@ import type {Venue3DHandle} from '@seatlayer/core/view3d';
 import type {Selection} from '../domain/selection.ts';
 import {createVenueNavigator,type VenueHandle} from './localVenue.ts';
 import {createVenueEvents} from './venueEvents.ts';
+import {presentationPort,type VenuePresentation} from './nativePresentation.ts';
 type Cleanup=()=>void;
 type Events=ReturnType<typeof createVenueEvents>;
-export type ManagedVenue=VenueHandle&Pick<Venue3DHandle,'resize'>;
+export type ManagedVenue=VenueHandle&Pick<Venue3DHandle,'resize'>&Partial<{setPresentation:(presentation:VenuePresentation)=>void}>;
 type Dependencies={
  host:Parameters<typeof createVenueEvents>[0];
  revision:number;
@@ -23,6 +24,12 @@ export function createVenueSession(deps:Dependencies){
  let closed=false,events:Events|null=null,venue:ManagedVenue|null=null;
  let navigator:ReturnType<typeof createVenueNavigator>|null=null;
  let wanted={state:deps.host.selection(),revision:deps.revision};
+ let presentation:VenuePresentation|null=null;
+ const applyPresentation=()=>{
+  const current=venue;
+  if(!presentation||!current||typeof current.setPresentation!=='function')return;
+  presentationPort<VenuePresentation>(current).setPresentation(presentation);
+ };
  let applied:string|null=null;
  const cleanups:Cleanup[]=[];
  const release=(cleanup:Cleanup)=>{
@@ -53,6 +60,7 @@ export function createVenueSession(deps:Dependencies){
   // A host can dispose reentrantly during setup; never retain the returned handle then.
   if(closed){release(()=>mounted.dispose());return;}
   venue=mounted;
+  applyPresentation();
   navigator=createVenueNavigator(mounted,deps.onReady,deps.onPreview,()=>fail(new Error('Venue navigation failed')));
   own(deps.watchContext(mounted,()=>fail(new Error('WebGL context lost'))));if(closed)return;
   own(deps.observeResize(mounted));if(closed)return;
@@ -61,6 +69,7 @@ export function createVenueSession(deps:Dependencies){
  return {
   initialized,
   update(state:Selection,revision:number){if(closed)return;wanted={state,revision};replay();},
+  setPresentation(next:VenuePresentation){if(closed)return;presentation={...presentation,...next};applyPresentation();},
   dispose,
  };
 }

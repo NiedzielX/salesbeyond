@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createVenueSession,type ManagedVenue} from './venueSession.ts';
+import type {VenuePresentation} from './nativePresentation.ts';
 import {initialSelection,selectionReducer,type Selection} from '../domain/selection.ts';
 import {getSeat} from '../data/stadium.ts';
 import {venueSeatId} from '../data/venueChart.ts';
@@ -8,7 +9,7 @@ function deferred<T>(){let resolve!:(value:T)=>void;let reject!:(reason:unknown)
 const tick=()=>Promise.resolve();
 function fixture(){
  let state:Selection=initialSelection;
- const calls:string[]=[],failures:unknown[]=[],cleanupErrors:unknown[]=[];
+ const calls:string[]=[],failures:unknown[]=[],cleanupErrors:unknown[]=[],presentations:VenuePresentation[]=[];
  const flights:Array<ReturnType<typeof deferred<void>>>=[];
  let losses:(()=>void)|null=null;
  const venue:ManagedVenue={
@@ -16,6 +17,7 @@ function fixture(){
   setSelection:ids=>calls.push(`selection:${ids.join(',')}`),
   flyToSeat:id=>{calls.push(`flight:${id}`);const pending=deferred<void>();flights.push(pending);return pending.promise;},
   captureImage:()=>{calls.push('capture');return 'image';},seatViewStop:()=>'seat',
+  setPresentation:presentation=>{presentations.push(presentation);calls.push(`presentation:${presentation.lookAroundHint??'default'}`);},
   dispose:()=>{calls.push('dispose');},resize:()=>{calls.push('resize');},
  };
  const deps={
@@ -26,7 +28,7 @@ function fixture(){
   onReady:(arrived:boolean)=>{calls.push(`ready:${arrived}`);},onPreview:(url:string|null)=>{calls.push(`preview:${url}`);},
   onUnavailable:(reason:unknown)=>{failures.push(reason);},onCleanupError:(reason:unknown)=>{cleanupErrors.push(reason);},
  };
- return {deps,venue,calls,flights,failures,cleanupErrors,setState:(next:Selection)=>{state=next;},lose:()=>losses?.()};
+ return {deps,venue,calls,flights,failures,cleanupErrors,presentations,setState:(next:Selection)=>{state=next;},lose:()=>losses?.()};
 }
 test('StrictMode: anulowane pierwsze uruchomienie nie ładuje ani nie montuje runtime',async()=>{
  const first=fixture(),abandoned=createVenueSession(first.deps);abandoned.dispose();await abandoned.initialized;
@@ -37,8 +39,8 @@ test('StrictMode: anulowane pierwsze uruchomienie nie ładuje ani nie montuje ru
 });
 test('opóźniony import po unmount nie montuje sceny i nie zgłasza błędu',async()=>{
  const f=fixture(),load=deferred<Awaited<ReturnType<typeof f.deps.load>>>();f.deps.load=()=>load.promise;
- const session=createVenueSession(f.deps);await tick();session.dispose();load.resolve(()=>{f.calls.push('mount');return f.venue;});await session.initialized;
- assert.deepEqual(f.calls,[]);assert.deepEqual(f.failures,[]);
+ const session=createVenueSession(f.deps);session.setPresentation({lookAroundHint:'English'});await tick();session.dispose();session.setPresentation({lookAroundHint:'Polski'});load.resolve(()=>{f.calls.push('mount');return f.venue;});await session.initialized;
+ assert.deepEqual(f.calls,[]);assert.deepEqual(f.failures,[]);assert.deepEqual(f.presentations,[]);
 });
 test('najnowszy wybór podczas importu jest odtwarzany raz; revision ponawia ten sam fotel',async()=>{
  const f=fixture(),load=deferred<Awaited<ReturnType<typeof f.deps.load>>>();f.deps.load=()=>load.promise;
@@ -95,4 +97,21 @@ test('programowe mount i replay nie dispatchują synchronicznych ech native',asy
  const f=fixture();f.setState(selectionReducer(initialSelection,{type:'seat',seat:getSeat('102',6,10)}));
  f.deps.load=async()=>handlers=>{handlers.onSectionFocusChange(null);handlers.onSeatPick(venueSeatId(getSeat('101',1,1)));return f.venue;};
  const session=createVenueSession(f.deps);await session.initialized;assert.ok(!f.calls.some(c=>c.startsWith('host:')));session.dispose();
+});
+
+test('prezentacja buforuje najnowszy język podczas importu i nie zmienia nawigacji',async()=>{
+ const f=fixture(),load=deferred<Awaited<ReturnType<typeof f.deps.load>>>();f.deps.load=()=>load.promise;
+ const seat=selectionReducer(initialSelection,{type:'seat',seat:getSeat('102',6,10)});f.setState(seat);
+ const session=createVenueSession(f.deps);session.setPresentation({lookAroundHint:'English'});session.setPresentation({lookAroundHint:'Polski'});
+ await tick();load.resolve(()=>f.venue);await session.initialized;
+ assert.deepEqual(f.presentations,[{lookAroundHint:'Polski'}]);assert.equal(f.flights.length,1);
+ session.setPresentation({lookAroundHint:'English updated'});
+ assert.deepEqual(f.presentations,[{lookAroundHint:'Polski'},{lookAroundHint:'English updated'}]);assert.equal(f.flights.length,1);
+ session.dispose();f.flights[0].resolve();await tick();assert.ok(!f.calls.includes('capture'));
+});
+test('stary uchwyt bez setPresentation pozostaje zgodny',async()=>{
+ const f=fixture();delete f.venue.setPresentation;
+ const session=createVenueSession(f.deps);session.setPresentation({lookAroundHint:'Polski'});await session.initialized;
+ assert.equal(f.failures.length,0);assert.equal(f.calls.filter(c=>c==='mount').length,1);
+ session.dispose();
 });
