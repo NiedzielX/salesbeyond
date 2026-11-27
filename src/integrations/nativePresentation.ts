@@ -1,6 +1,6 @@
 export type VenuePresentation=Readonly<{lookAroundHint?:string}>;
 export type MapPresentation=Readonly<{
- theme:Readonly<{background:string;selectionColor:string;accent:string}>;
+ theme:Readonly<{background:string;selectionColor:string;accent:string;seatLabelColor:string}>;
  focusColor:string;
  categoryColours:Readonly<Record<string,string>>;
 }>;

@@ -6,6 +6,7 @@ import {createVenueSession} from '../integrations/venueSession';
 import {watchContextLoss} from './contextLoss';
 import {webGL2Available} from '../domain/webglSupport';
 import {useI18n} from './I18nProvider';
+import {presentationPort,type VenuePresentation} from '../integrations/nativePresentation';
 type Props=Selection&{roof:boolean;reset:number;onSector:(id:SectorId)=>void;onSeat:(seat:Seat)=>void;onOverview:()=>void;onReady:(arrived:boolean)=>void;onUnavailable:()=>void;onPreview:(url:string|null)=>void};
 export default function LocalVenue(props:Props){
  const {t}=useI18n();
@@ -27,7 +28,7 @@ export default function LocalVenue(props:Props){
     const [{prepareLocalScene},{mountVenue3D}]=await Promise.all([import('../integrations/localScene'),import('@seatlayer/core/view3d')]);
     return handlers=>{
      const {doc,seats,prepared}=prepareLocalScene(props.roof);
-     return mountVenue3D(element,{doc,seats,prepared,estimate:false},
+     const venue=mountVenue3D(element,{doc,seats,prepared,estimate:false},
       {arriveAtSeatEye:true,seatViewStops:false,portraitOverviewCrop:false,skipInitialOverviewAnimation:true,
        chrome:{caption:false,seatStepper:false,controlDock:false},
        lookAroundHint:translate.current('scene3d.lookAroundHint'),
@@ -35,6 +36,8 @@ export default function LocalVenue(props:Props){
        // Only explicit picks choose seats; camera notifications may arrive after cancellation.
        ...handlers,
       });
+     try{presentationPort<VenuePresentation>(venue);return venue;}
+     catch(error){try{venue.dispose();}catch{/* Preserve the compatibility error. */}throw error;}
     };
    },
    watchContext:(_venue,lost)=>{

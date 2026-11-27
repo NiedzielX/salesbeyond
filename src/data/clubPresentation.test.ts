@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {clubPresentationIds, resolveClubPresentation} from './clubPresentation.ts';
+import {clubPresentationIds, resolveClubPresentation, seatLabelColor} from './clubPresentation.ts';
 
 function luminance(hex: string): number {
   const channels = hex.slice(1).match(/.{2}/g)!.map(channel => parseInt(channel, 16) / 255);
@@ -12,6 +12,9 @@ function contrast(a: string, b: string): number {
   const [lighter, darker] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (lighter + 0.05) / (darker! + 0.05);
 }
+test('seat number foreground has AA contrast on both actual club seat colours',()=>{
+ for(const id of clubPresentationIds){const colors=resolveClubPresentation(id).colors;assert.ok(contrast(seatLabelColor(colors),colors.seat)>=4.5,id);}
+});
 
 test('dostępne są wyłącznie dwa stabilne lokalne profile z zamkniętymi tokenami', () => {
   assert.deepEqual(clubPresentationIds, ['poznan-demo', 'club-demo']);

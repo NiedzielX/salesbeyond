@@ -49,3 +49,11 @@ const presentations: Readonly<Record<ClubPresentationId, ClubPresentation>> = {
 export function resolveClubPresentation(value: unknown): ClubPresentation {
   return value === 'club-demo' ? presentations['club-demo'] : presentations['poznan-demo'];
 }
+
+/** Native seat numbers must remain legible on either club's seat colour. */
+export function seatLabelColor(colors:ClubPresentationColors):'#000000'|'#ffffff'{
+ const channels=colors.seat.slice(1).match(/.{2}/g)!.map(value=>parseInt(value,16)/255);
+ const linear=channels.map(value=>value<=.04045?value/12.92:((value+.055)/1.055)**2.4);
+ const luminance=.2126*linear[0]+.7152*linear[1]+.0722*linear[2];
+ return (luminance+.05)/.05>=4.5?'#000000':'#ffffff';
+}

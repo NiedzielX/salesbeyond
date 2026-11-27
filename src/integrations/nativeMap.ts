@@ -3,11 +3,13 @@ import {basketLimit} from '../domain/basket.ts';
 import type {FullChart} from '../data/fullChart.ts';
 import {seatsInRow,type Seat,type SectorId} from '../data/stadium.ts';
 import {seatKindLabel} from '../domain/seatAccessibility.ts';
+import {seatLabelColor,type ClubPresentationColors} from '../data/clubPresentation.ts';
+import {presentationPort,type MapPresentation} from './nativePresentation.ts';
 type Host={onSeat:(seat:Seat)=>void;onSector:(id:SectorId)=>void;onOverview:()=>void;priceLabel?:(seat:Seat)=>string};
 type Selection={sector:SectorId|null;seat:Seat|null;row:number;focusRequest?:number;chosenIds?:readonly string[];inventory?:ReadonlyMap<string,Seat&{ownedHold?:boolean}>};
 export function mountNativeMap(container:HTMLDivElement,chart:FullChart,host:Host,create:(container:HTMLDivElement,opts:RendererOptions)=>ISeatmapRenderer){
  let live=true,commands=1;let renderer:ISeatmapRenderer|null=null;let previous:Selection|null=null;
- let inventory:ReadonlyMap<string,Seat&{ownedHold?:boolean}>=new Map();
+ let inventory:ReadonlyMap<string,Seat&{ownedHold?:boolean}>=new Map();let presentationKey='';
  const statusOf=(id:string,source:ReadonlyMap<string,Seat&{ownedHold?:boolean}>)=>source.get(id)?.available??chart.domainByNative.get(chart.nativeByDomain.get(id)!)?.available??false;
  const updateInventory=(next:ReadonlyMap<string,Seat&{ownedHold?:boolean}>)=>{
   const changed:string[]=[];
@@ -45,6 +47,16 @@ export function mountNativeMap(container:HTMLDivElement,chart:FullChart,host:Hos
  }catch(error){live=false;try{renderer?.destroy();}catch{/* Preserve the setup failure; the host clears the abandoned DOM. */}throw error;}finally{commands--;}
  const current=renderer;
  return {
+ setPresentation(colors:ClubPresentationColors){
+  if(!live)return;
+  const key=[colors.primary,colors.primaryContrast,colors.seat,colors.selected,colors.surface,colors.focus].join(':');
+  if(key===presentationKey)return;
+  command(()=>presentationPort<MapPresentation>(current).setPresentation({
+   theme:{background:colors.surface,selectionColor:colors.selected,accent:colors.primary,seatLabelColor:seatLabelColor(colors)},
+   focusColor:colors.focus,categoryColours:Object.fromEntries((chart.doc.categories??[]).map(category=>[category.key,colors.seat])),
+  }));
+  presentationKey=key;
+ },
  update(selection:Selection){if(!live)return;command(()=>{
  updateInventory(selection.inventory??new Map());
  const requestedSeat=selection.seat&&(previous?.seat?.id!==selection.seat.id||(selection.focusRequest??0)>0&&(previous?.focusRequest??0)!==selection.focusRequest)?chart.nativeByDomain.get(selection.seat.id):null;

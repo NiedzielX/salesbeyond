@@ -20,10 +20,12 @@
    je odtwarza. Komunikaty domenowe/sesji/routingu i tooltipy 3D są już
    przetłumaczone; profil zmienia kolory instancji 3D bez zmiany transformacji.
    Pełny App z mockiem API zachowuje hold/koszyk/countdown i renderer po
-   locale/profilu. Native 2D przyjmuje paletę na starcie; jej pełna live zmiana
-   oraz live hint legacy są ograniczone publicznym API silnika (bez setTheme).
-   Dalej: rozszerzenie API prezentacji silnika, następnie końcowy odbiór całego
-   B5b. Spec nadal in-progress. Bez nowej zależności lub migracji.
+   locale/profilu. Live paleta native 2D i hint panoramy legacy działają przez
+   jawne, przypięte rozszerzenie API bez przebudowy planu/kamery; rzeczywiste
+   silniki mają trwałe regresje browser. 263+1 testów i pełne bramki pass.
+   PL/EN quote/create/release przeszedł w bundle preview z kontrolowanym API.
+   Dalej: końcowe zestawienie dowodów całej macierzy AC B5b i przygotowanie
+   przyrostu do osobnego wydania. Spec nadal in-progress. Bez nowej migracji.
 8. **Platformy i UX rzędów — gotowe lokalnie**: jawny pierwszy rząd, powrót
    nad kartą/Escape, pełny obrys rzędu i platformy przy dojściach. WebGL
    desktop/mobile, 2D, touch/keyboard oraz PostgreSQL pass. Publikacja wymaga

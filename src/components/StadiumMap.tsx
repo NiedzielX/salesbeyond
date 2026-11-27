@@ -8,7 +8,7 @@ import {useClubPresentation} from './useClubPresentation';
 type Props={sector:SectorId|null;seat:Seat|null;row:number;focusRequest?:number;chosenIds:readonly string[];inventory?:ReadonlyMap<string,Seat>;legacyOnly?:boolean;currency?:string;onSector:(id:SectorId)=>void;onSeat:(seat:Seat)=>void;onOverview:()=>void};
 export default function StadiumMap(props:Props){
  const {locale,t,money}=useI18n();
- const initialProfile=useRef(useClubPresentation());
+ const profile=useClubPresentation(),latestProfile=useRef(profile);latestProfile.current=profile;
  const container=useRef<HTMLDivElement>(null),latest=useRef(props);latest.current=props;
  const latestLocale=useRef(locale);latestLocale.current=locale;
  const latestPriceLabel=useRef<(seat:Seat)=>string>(()=>'');
@@ -22,9 +22,9 @@ export default function StadiumMap(props:Props){
   // Locale dictionaries are shipped with the package; no external API/event is involved.
   try{await core.loadLocale(latestLocale.current);}catch{/* Map interaction remains available with the built-in dictionary. */}
   if(cancelled)return;core.setLocale(latestLocale.current);
-  const chart=createFullChart(props.legacyOnly,initialProfile.current.colors);
+  const chart=createFullChart(props.legacyOnly,latestProfile.current.colors);
   current=mountNativeMap(element,chart,{onSeat:seat=>latest.current.onSeat(seat),onSector:id=>latest.current.onSector(id),onOverview:()=>latest.current.onOverview(),priceLabel:seat=>latestPriceLabel.current(seat)},core.createRenderer);
-  map.current=current;current.update(latest.current);setLoading(false);
+  map.current=current;current.setPresentation(latestProfile.current.colors);current.update(latest.current);setLoading(false);
  }).catch(reason=>{if(cancelled)return;cancelled=true;current?.dispose();map.current=null;element.replaceChildren();console.warn('Map could not initialize; using the simplified plan.',reason);setLoading(false);setFailed(true);});
  return()=>{cancelled=true;if(map.current===current)map.current=null;current?.dispose();element.replaceChildren();};
  },[props.legacyOnly]);
@@ -37,6 +37,7 @@ export default function StadiumMap(props:Props){
   }).catch(()=>{/* Map initialization handles an unavailable core module. */});
   return ()=>{if(localeRequest.current===request)localeRequest.current++;};
  },[locale]);
+ useEffect(()=>{map.current?.setPresentation(profile.colors);},[profile]);
  useEffect(()=>{map.current?.update(props);},[props.sector,props.seat,props.row,props.chosenIds,props.inventory,props.focusRequest]);
  if(failed)return <FallbackMap key={`${props.sector??'overview'}:${props.focusRequest??0}`} {...props}/>;
  return <div className="stadium-map">

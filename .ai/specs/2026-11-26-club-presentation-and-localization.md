@@ -179,14 +179,16 @@ Historia opisana w starej macierzy parity jest nieaktualnym stanem bazowym.
 
 ## Ryzyka i otwarte pytania
 
-- Zweryfikowane 2026-11-27: przypięty renderer native nie ma publicznego
-  `setTheme`. `setChart` przebudowuje warstwy i resetuje zaznaczenia/stan,
-  a `forceDraw`/`refreshBlockPaint` nie zmieniają całej palety. Początkowe profile
-  2D są zaimplementowane; pełna live zmiana palety native w R1/AC1 pozostaje
-  otwarta. Nie osłabiamy wymagania i nie resetujemy renderera jako obejścia.
-- Hint legacy `lookAroundHint` jest tekstem przy tworzeniu sesji. Pusty string
-  wybiera angielski default. Canvas aria reaguje na locale, lecz live hint
-  wymaga publicznego API prezentacji. To otwarta część AC2/AC3 dla legacy.
+- Rozwiązane 2026-11-27: brak `setTheme` uzupełnia lokalne publiczne
+  `setPresentation`, korzystające z istniejącego `setCategoryColourOverride`.
+  Kamera, statusy, zaznaczenia i obiekty planu pozostają zachowane; bez setChart.
+  Transformacja bundlera sprawdza wersję 0.109.1 i SHA całych czterech modułów,
+  nie zmienia zainstalowanych plików. Aktualizacja SDK wymaga ponownego audytu
+  patcha; niezgodny runtime celowo przerywa build.
+- Rozwiązane: publiczny port sesji aktualizuje hint aktywnej panoramy i buforuje
+  najnowszy tekst podczas ładowania. Browser dowodzi zmiany istniejącego węzła
+  CSS fallback i WebGL, bez wymiany canvasa/kamery. Pusty hint nadal oznacza
+  default SDK. Scena geometryczna bez źródła panoramy nie pokazuje tego hintu.
 
 - `App.tsx` zawiera wiele tekstów w dużych blokach JSX. Mechaniczna migracja
   może ukryć różnice zachowania; dzielić po istniejących komponentach i po
@@ -246,3 +248,15 @@ generator geometrii, ani katalog nie są wywoływane ponownie, referencje są
 identyczne. Probe zapisano w scripts/build-presentation-probe.mjs oraz
 scripts/test-presentation-lifecycle.mjs. Naprawiono również walidację routingu,
 która wcześniej tworzyła pełny katalog tylko do sprawdzenia jednego ID.
+
+Przyrost native presentation: 263+1 testów, lint/typecheck/build pass. Trwałe
+browser regresje `scripts/test-native-map-presentation.mjs` oraz
+`scripts/test-legacy-presentation.mjs` weryfikują rzeczywisty przypięty SDK.
+Pełny App z bundle produkcyjnym i kontrolowanym API zachowuje hold/koszyk,
+countdown, natywny plan oraz liczbę requestów przy zmianie locale/profilu,
+na 1440×900 i 390×844. Numery foteli mają kontrast ≥4.5 dla obu palet.
+Scenariusz bundle preview EN quote → PL confirm → EN release → PL terminal
+przeszedł z pojedynczymi operacjami i kwotą 8500 minor units; transport
+kontrolowany w przeglądarce, bez transakcji produkcyjnych.
+Log `.ai/runs/2026-11-27-b5b-native-presentation.md`. Bez publikacji ani operacji
+na cloud DB. Końcowy odbiór całej macierzy AC pozostaje osobnym krokiem.

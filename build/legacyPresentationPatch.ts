@@ -3,7 +3,7 @@ import type {RuntimePatch} from './pinnedPresentationPatch.ts';
 /** Exact v0.109.1 ESM artifacts used by the Vite build and optimizeDeps. */
 export const legacyPresentationPatches:RuntimePatch[]=[
  {
-  file:'node_modules/@seatlayer/core/dist/view3d/index.js',
+  file:'dist/view3d/index.js',
   sha256:'70c4b2ae58ae2fd981d1ccdc807a8af6db00abaf2f5c709a8456c5d248b26d7d',
   edits:[
    {find:'function gu(t,e,n={}){let r=performance.now(),',replace:'function gu(t,e,n={}){let presentationOptions={...n},r=performance.now(),'},
@@ -12,7 +12,7 @@ export const legacyPresentationPatches:RuntimePatch[]=[
   ],
  },
  {
-  file:'node_modules/@seatlayer/core/dist/openPanorama-VD6PE3YZ.js',
+  file:'dist/openPanorama-VD6PE3YZ.js',
   sha256:'d43d7106f540ed25732feb48581972d845be983fd8f1998d04f971d02d1ea67b',
   edits:[
    {find:'if(U)u.syncFromCamera(),H.setVisible(!1),h(!1),a.requestRender(),g(U);',replace:'if(U){U.setLookAroundHint(o.lookAroundHint),u.syncFromCamera(),H.setVisible(!1),h(!1),a.requestRender(),g(U)}'},
@@ -20,7 +20,7 @@ export const legacyPresentationPatches:RuntimePatch[]=[
   ],
  },
  {
-  file:'node_modules/@seatlayer/core/dist/chunk-FYJJSWEM.js',
+  file:'dist/chunk-FYJJSWEM.js',
   sha256:'13581c0cfada7cd33a26d45784fa1cdfe7efe355fe495165d9e8f74ea04baea6',
   edits:[
    {find:'{close:V,dispose(){L=!0,I=!0,W()}}',replace:'{close:V,setLookAroundHint(h){C.textContent=se(h)},dispose(){L=!0,I=!0,W()}}'},

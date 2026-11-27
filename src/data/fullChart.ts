@@ -2,7 +2,7 @@ import type {ChartDoc,ChartObject,RowObject,Point,SectionObject} from '@seatlaye
 import {allSectors,sectors,sectorSeats,sectorRows,seatsInRow,layout,type Seat} from './stadium.ts';
 import {chartUnitsPerMetre} from './venueChart.ts';
 import {accessiblePlatforms} from './accessiblePlatforms.ts';
-import type {ClubPresentationColors} from './clubPresentation.ts';
+import {seatLabelColor,type ClubPresentationColors} from './clubPresentation.ts';
 const unit=(n:number)=>n*chartUnitsPerMetre;
 function hull(points:Point[]):Point[]{
  const sorted=points.sort((a,b)=>a.x-b.x||a.y-b.y);
@@ -50,7 +50,7 @@ export function createFullChart(legacyOnly=false,colors?:ClubPresentationColors)
  }
  }
  }
- const doc:ChartDoc={version:1,name:'Enea — autorska rekonstrukcja',venueType:'MIXED',focalPoint:{x:0,y:0},objects,categories:selected.map(s=>({key:s.id,label:`Blok ${s.id}`,color:colors?.seat??'#2865ac',seatGlyph:'theatre',price:s.price})),theme:{background:colors?.surface??'#eef1f3',accent:colors?.primary??'#276df1',selectionColor:colors?.selected??'#ffbf52',textColor:'#2c4666',seatLabelColor:'#ffffff',fontFamily:'system-ui, sans-serif'}};
+ const doc:ChartDoc={version:1,name:'Enea — autorska rekonstrukcja',venueType:'MIXED',focalPoint:{x:0,y:0},objects,categories:selected.map(s=>({key:s.id,label:`Blok ${s.id}`,color:colors?.seat??'#2865ac',seatGlyph:'theatre',price:s.price})),theme:{background:colors?.surface??'#eef1f3',accent:colors?.primary??'#276df1',selectionColor:colors?.selected??'#ffbf52',textColor:'#2c4666',seatLabelColor:colors?seatLabelColor(colors):'#ffffff',fontFamily:'system-ui, sans-serif'}};
  return {doc,domainByNative,nativeByDomain};
 }
 export type FullChart=ReturnType<typeof createFullChart>;

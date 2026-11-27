@@ -4,6 +4,22 @@ import type {ISeatmapRenderer,RendererOptions} from '@seatlayer/core';
 import {createFullChart} from '../data/fullChart.ts';
 import {mountNativeMap} from './nativeMap.ts';
 import {getSeat} from '../data/stadium.ts';
+import {resolveClubPresentation} from '../data/clubPresentation.ts';
+import type {MapPresentation} from './nativePresentation.ts';
+test('profile repaint uses the retained public API without chart, pose, status or selection resets',()=>{
+ const chart=createFullChart(true),entry=[...chart.domainByNative].find(([,seat])=>seat.available)!;
+ let options:RendererOptions={},picks=0,charts=0;const paints:MapPresentation[]=[],calls:string[]=[];
+ const mock={setChart(){charts++;},setStatus(){calls.push('status');},clearSelection(){calls.push('clear');},select(){calls.push('select');return [];},setSelectionFocus(){},focusSection(){calls.push('camera');},destroy(){},setPresentation(value:MapPresentation){paints.push(value);options.onSelect?.({id:entry[0]} as Parameters<NonNullable<RendererOptions['onSelect']>>[0]);}} as unknown as ISeatmapRenderer;
+ const map=mountNativeMap({} as HTMLDivElement,chart,{onSeat(){picks++;},onSector(){},onOverview(){}},(_el,opts)=>{options=opts;return mock;});
+ map.update({sector:entry[1].sectorId,row:1,seat:entry[1],chosenIds:[entry[1].id]});
+ calls.length=0;
+ const colors=resolveClubPresentation('club-demo').colors;
+ map.setPresentation(colors);map.setPresentation({...colors});
+ assert.equal(charts,1);assert.deepEqual(calls,[]);assert.equal(picks,0);assert.equal(paints.length,1);
+ assert.equal(paints[0].theme.selectionColor,colors.selected);assert.equal(paints[0].focusColor,colors.focus);
+ assert.ok(Object.values(paints[0].categoryColours).every(color=>color===colors.seat));
+ map.dispose();map.setPresentation(resolveClubPresentation('poznan-demo').colors);assert.equal(paints.length,1);
+});
 test('overview clears persistent seat markers while retaining basket highlights for the next sector',()=>{
  const chart=createFullChart(true),entry=[...chart.domainByNative].find(([,seat])=>seat.available)!;
  let options:RendererOptions={},selected:string[]=[];
