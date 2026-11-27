@@ -1,3 +1,4 @@
+import {scene3dEn} from './scene3d.ts';
 import type pl from './pl.ts';
 import {seatPreviewEn} from './seatPreview.ts';
 import {sceneControlsEn} from './sceneControls.ts';
@@ -14,6 +15,7 @@ const en: Record<TranslationKey, string> = {
   ...seatPreviewEn,
   ...sceneControlsEn,
   ...mapLabelsEn,
+  ...scene3dEn,
   'row.navigation':'Row navigation',
   'row.back':'Back to row {row}',
   'row.first':'Show first row',

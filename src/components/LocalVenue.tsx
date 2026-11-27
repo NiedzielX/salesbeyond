@@ -5,8 +5,11 @@ import {domainSeat} from '../data/venueChart';
 import {createVenueSession} from '../integrations/venueSession';
 import {watchContextLoss} from './contextLoss';
 import {webGL2Available} from '../domain/webglSupport';
+import {useI18n} from './I18nProvider';
 type Props=Selection&{roof:boolean;reset:number;onSector:(id:SectorId)=>void;onSeat:(seat:Seat)=>void;onOverview:()=>void;onReady:(arrived:boolean)=>void;onUnavailable:()=>void;onPreview:(url:string|null)=>void};
 export default function LocalVenue(props:Props){
+ const {t}=useI18n();
+ const translate=useRef(t);translate.current=t;
  const host=useRef<HTMLDivElement>(null);
  const latest=useRef(props);latest.current=props;
  const session=useRef<ReturnType<typeof createVenueSession>|null>(null);
@@ -23,8 +26,8 @@ export default function LocalVenue(props:Props){
      return mountVenue3D(element,{doc,seats,prepared,estimate:false},
       {arriveAtSeatEye:true,seatViewStops:false,portraitOverviewCrop:false,skipInitialOverviewAnimation:true,
        chrome:{caption:false,seatStepper:false,controlDock:false},
-       lookAroundHint:'Przeciągnij, aby rozejrzeć się z wybranego miejsca.',
-       seatViewCaption:id=>{const seat=domainSeat(id);return seat?`Sektor ${seat.sectorId} · rząd ${seat.row} · miejsce ${seat.number}`:'';},
+       lookAroundHint:translate.current('scene3d.lookAroundHint'),
+       seatViewCaption:id=>{const seat=domainSeat(id);return seat?translate.current('scene3d.seatCaption',{sector:seat.sectorId,row:seat.row,seat:seat.number}):'';},
        // Only explicit picks choose seats; camera notifications may arrive after cancellation.
        ...handlers,
       });
@@ -32,7 +35,7 @@ export default function LocalVenue(props:Props){
    },
    watchContext:(_venue,lost)=>{
     const canvas=element.querySelector('canvas');if(!canvas)throw new Error('Venue did not create a canvas');
-    canvas.setAttribute('aria-label','Interaktywny model stadionu. Wybór sektora i miejsca dostępny również w panelu.');
+    canvas.setAttribute('aria-label',translate.current('scene3d.canvasLabel'));
     return watchContextLoss(canvas,lost);
    },
    observeResize:venue=>{

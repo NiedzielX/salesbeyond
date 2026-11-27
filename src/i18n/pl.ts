@@ -1,3 +1,4 @@
+import {scene3dPl} from './scene3d.ts';
 import {seatPreviewPl} from './seatPreview.ts';
 import {sceneControlsPl} from './sceneControls.ts';
 import {seatBrowserPl} from './seatBrowser.ts';
@@ -11,6 +12,7 @@ const pl = {
   ...seatPreviewPl,
   ...sceneControlsPl,
   ...mapLabelsPl,
+  ...scene3dPl,
   'row.navigation':'Nawigacja rzędów',
   'row.back':'Wróć do rzędu {row}',
   'row.first':'Pokaż pierwszy rząd',

@@ -16,10 +16,10 @@ import type {Point} from '../domain/camera';
 import type { View } from '../domain/selection';
 import {webGL2Available} from '../domain/webglSupport';
 import {StadiumCamera,type RecenterRequest} from './StadiumCamera';
-import {seatKindLabel} from '../domain/seatAccessibility';
 import {rowHighlightPaths} from '../domain/rowHighlight';
 import AccessiblePlatforms from './AccessiblePlatforms';
 import {accessiblePlatformForSeat} from '../data/accessiblePlatforms';
+import {useI18n} from './I18nProvider';
 export type { View } from '../domain/selection';
 type Props = {sector: SectorId | null; seat:Seat|null; row:number;rowFocused?:boolean; chosenIds:readonly string[]; inventory?:ReadonlyMap<string,Seat>; view:View; roof:boolean; crowd:boolean; flying:boolean; navigationGeneration:number; recenterRequest:RecenterRequest|null; onSector:(id:SectorId,row?:number)=>void; onSeat:(seat:Seat)=>void; reset:number; onReady:(generation:number)=>void; onUnavailable:()=>void;onPreview:(image:string|null)=>void};
 function Box({position,size,color,rotation=0,tiltX=0,tiltZ=0}: {position:[number,number,number];size:[number,number,number];color:string;rotation?:number;tiltX?:number;tiltZ?:number}){return <mesh position={position} rotation={[tiltX,rotation,tiltZ]} receiveShadow castShadow><boxGeometry args={size}/><meshStandardMaterial color={color} roughness={.8}/></mesh>}
@@ -35,6 +35,7 @@ function Pitch(){
  return <group><Box position={[0,-.4,0]} size={[119,.7,82]} color="#417a55"/>{Array.from({length:14},(_,i)=><Box key={i} position={[-48.75+i*7.5,0,0]} size={[7.5,.12,68]} color={i%2?'#72a16a':'#7caa73'}/>)}{markings.map((p,i)=><Line key={i} points={p} color="#edf4dd" lineWidth={1.2}/>)}{[-1,1].map(s=><group key={s}><Line points={[[s*52.5,.2,-3.66],[s*52.5,2.44,-3.66],[s*52.5,2.44,3.66],[s*52.5,.2,3.66]]} color="white" lineWidth={3}/></group>)}</group>
 }
 function DemoSeats({sector,onSeat,selected,interactive,row,focusRow,overview,onSector,emphasized,chosen,inventory}:{sector:SectorId;onSeat:(seat:Seat)=>void;selected:Seat|null;interactive:boolean;row:number;focusRow:boolean;overview:boolean;onSector:(id:SectorId,row?:number)=>void;emphasized:boolean;chosen:ReadonlySet<string>;inventory?:ReadonlyMap<string,Seat>}){
+ const {t,money}=useI18n();
  const ref=useRef<THREE.InstancedMesh>(null);const backs=useRef<THREE.InstancedMesh>(null);const all=useMemo(()=>sectorSeats(sector),[sector]);
  const seats=useMemo(()=>seatsWithChairs(all),[all]);
  const bays=useMemo(()=>all.filter(seat=>seat.kind==='wheelchair_bay'),[all]);
@@ -59,7 +60,7 @@ function DemoSeats({sector,onSeat,selected,interactive,row,focusRow,overview,onS
  ><instancedMesh ref={ref} args={[undefined,undefined,seats.length]}><boxGeometry args={[1,layout.seatThickness,eneaLayout.seatDepth]}/><meshStandardMaterial roughness={.5}/></instancedMesh><instancedMesh ref={backs} args={[undefined,undefined,seats.length]}><boxGeometry args={[1,.56,.09]}/><meshStandardMaterial roughness={.5}/></instancedMesh>
  {bays.map(bay=>{const live=inventory?.get(bay.id)??bay;const platform=accessiblePlatformForSeat(bay.id);const color=selected?.id===bay.id?'#ffd268':chosen.has(bay.id)?'#199b7a':live.available?'#7857c7':'#9aa7b7';const rowEmphasized=focusRow&&bay.row===row;return <mesh key={bay.id} position={[bay.position[0],bay.position[1]-.02,bay.position[2]]} rotation={[0,bay.heading??0,0]} receiveShadow onClick={interactive?event=>{event.stopPropagation();if(overview)onSector(bay.sectorId,bay.row);else onSeat(live);}:undefined} onPointerMove={interactive?event=>{event.stopPropagation();setHovered(bay);document.body.style.cursor='pointer';}:undefined}><boxGeometry args={[platform?.width??.9,.035,platform?.depth??1.4]}/><meshStandardMaterial color={color} emissive={rowEmphasized?'#65caff':'#000000'} emissiveIntensity={rowEmphasized?.45:0} roughness={.7}/></mesh>;})}
  {highlightPaths.map((points,index)=><Line key={`${row}-${index}`} points={points} color="#39bfff" lineWidth={3} raycast={()=>null}/>) }
- {focusRow&&rowStart&&<Html position={[rowStart.position[0],rowStart.position[1]+1.5,rowStart.position[2]]} center style={{pointerEvents:'none'}} zIndexRange={[6,0]}><span className="row-marker">RZĄD {row}</span></Html>}{hoverInfo&&<Html position={[hoverInfo.position[0],hoverInfo.position[1]+2.5,hoverInfo.position[2]]} center style={{pointerEvents:'none'}} zIndexRange={[7,0]}><div className="seat-tooltip"><strong>Sektor {hoverInfo.sectorId} · Rząd {hoverInfo.row}</strong><span>Miejsce {hoverInfo.number}<b>{hoverInfo.available?`${hoverInfo.price} zł`:'Zajęte'}</b></span><small>{seatKindLabel(hoverInfo.kind)} · {hoverInfo.available?'kliknij, aby zobaczyć perspektywę':'zajęte, perspektywę możesz obejrzeć'}</small></div></Html>}</group>
+ {focusRow&&rowStart&&<Html position={[rowStart.position[0],rowStart.position[1]+1.5,rowStart.position[2]]} center style={{pointerEvents:'none'}} zIndexRange={[6,0]}><span className="row-marker">{t('scene3d.rowMarker',{row})}</span></Html>}{hoverInfo&&<Html position={[hoverInfo.position[0],hoverInfo.position[1]+2.5,hoverInfo.position[2]]} center style={{pointerEvents:'none'}} zIndexRange={[7,0]}><div className="seat-tooltip"><strong>{t('scene3d.section',{sector:hoverInfo.sectorId})} · {t('scene3d.row',{row:hoverInfo.row})}</strong><span>{t('scene3d.seat',{seat:hoverInfo.number})}<b>{hoverInfo.available?money(hoverInfo.price*100,'PLN'):t('scene3d.occupied')}</b></span><small>{t(hoverInfo.kind==='wheelchair_bay'?'seatKind.wheelchair_bay':hoverInfo.kind==='companion_seat'?'seatKind.companion_seat':'seatKind.seat')} · {t(hoverInfo.available?'scene3d.pickSeat':'scene3d.viewOccupied')}</small></div></Html>}</group>
 }
 function Scene(p:Props){const {gl}=useThree();
 useEffect(()=>watchContextLoss(gl.domElement,p.onUnavailable),[gl,p.onUnavailable]);
@@ -75,12 +76,13 @@ return <><color attach="background" args={['#eef1f3']}/><fog attach="fog" args={
 <Crowd enabled={p.crowd} view={p.view} seatId={p.seat?.id??null} flying={p.flying}/>
 <StadiumCamera {...p}/></>}
 function Unavailable({notify}:{notify:()=>void}){
+ const {t}=useI18n();
  useEffect(()=>notify(),[notify]);
- return <div className="webgl-error" role="alert">Nie udało się uruchomić sceny 3D.<br/>Włącz WebGL w przeglądarce i odśwież stronę.<br/>Podgląd widoku z miejsca jest niedostępny.</div>;
+ return <div className="webgl-error" role="alert">{t('scene3d.unavailable')}<br/>{t('scene3d.enableWebgl')}<br/>{t('scene3d.seatViewUnavailable')}</div>;
 }
 class Boundary extends Component<{children:ReactNode;notify:()=>void},{error:boolean}>{
  state={error:false};
  static getDerivedStateFromError(){return {error:true}}
  render(){return this.state.error?<Unavailable notify={this.props.notify}/>:this.props.children}
 }
-export default function Stadium(props:Props){const [available]=useState(webGL2Available);return available?<Boundary notify={props.onUnavailable}><Canvas fallback={<p>Sektor, rząd i miejsce możesz wybrać w panelu obok.</p>} shadows dpr={[1,1.7]} camera={{position:[148,138,168],fov:43,near:.1,far:1200}} gl={{antialias:true,localClippingEnabled:true}}><Scene {...props}/></Canvas></Boundary>:<Unavailable notify={props.onUnavailable}/>}
+export default function Stadium(props:Props){const {t}=useI18n();const [available]=useState(webGL2Available);return available?<Boundary notify={props.onUnavailable}><Canvas fallback={<p>{t('scene3d.overviewFallback')}</p>} shadows dpr={[1,1.7]} camera={{position:[148,138,168],fov:43,near:.1,far:1200}} gl={{antialias:true,localClippingEnabled:true}}><Scene {...props}/></Canvas></Boundary>:<Unavailable notify={props.onUnavailable}/>}
