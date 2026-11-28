@@ -1,5 +1,10 @@
 # Wydanie produkcyjne — platformy, rzędy i B5b
 
+Follow-up: [bezpośredni wybór symboli](../platform-picking-2026-11-28/README.md)
+wdrożony również28.11 jako dpl_8dzjgxVokA4oRzLStxbxFEdZzzGK. Poniższy
+raport opisuje pierwsze wydanie i migrację; nowy deployment dodaje poprawkę
+dotyku, bez zmiany DB. Poprzednie dowody transakcji pozostają aktualne.
+
 - Adres: https://salesbeyond.vercel.app
 - Deployment: `dpl_2TYLXvoqUYF49TU1LUKzUQPCEu5r`, READY, production.
 - Źródła: `25335010f1401fc183f4fb376ba5044f26e88be4`, 110 plików,

@@ -4,6 +4,14 @@ Cel właściciela: pełne doświadczenie kibica na poziomie produktu referencyjn
 
 ## Kolejność i stan
 
+Stan bieżący: 2026-11-28. Produkcja zawiera platformy przy dojściach, pełne
+podświetlenie rzędów, PL/EN i dwa profile klubowe. Rzeczywisty flow pary
+zatoka/opiekun → quote → hold → locale/profil → reload → release przeszedł
+na desktopie i390×844. Migracja topologii ośmiu istniejących pozycji obu
+wydarzeń wykonana, inventory version4. Dowody:
+[wydanie](qa-evidence/production-platforms-2026-11-28/README.md).
+Poniższe późniejsze sekcje chronologiczne opisują historię, nie bieżące blokady.
+
 | Etap | Rezultat | Stan |
 |---|---|---|
 | 1 | Wszystkie widoczne fotele we wspólnym katalogu | Kod: 38 078 foteli, 19 bloków, cztery trybuny i połączone narożniki; każdy ma ID |
@@ -13,9 +21,9 @@ Cel właściciela: pełne doświadczenie kibica na poziomie produktu referencyjn
 | 4a | Symulowana widownia w podglądzie3D | Kod21listopada: jedna instancjonowana geometria ciemnych sylwetek, przełącznik puste/z kibicami, ukryty obserwator i zgodne miniatury. Kontroler CPU/StrictMode57perspektyw oraz porównanie CPU:pass. Niezależne od biletów/holdów; obraz/płynnośćC5 nadal pending. |
 | 5 | Spójność geometrii, foteli i kamery | Wspólne parametry; testy podparcia foteli, kadru panoramy i wszystkich bloków. Dokładne oficjalne rzędy/numery nie są zweryfikowane |
 | 6 | Ceny, filtry i reguły wydarzenia | Wdrożone B5a: typ normalny/ulgowy/dziecko per fotel, eventowe limity 1–10 / 2–6, serwerowy quote v2 i dokładny snapshot ceny. Production desktop/mobile potwierdzają quote, hold, recovery i release. Dane pozostają demo |
-| 6a | Miejsca dostępne | B2 opublikowane 26.11: migracja, filtr i atomowa para quote/hold/recovery/release przeszły na produkcji desktop/mobile 2D. Picking zatoki w WebGL pozostaje otwarty |
-| 7 | Quote, hold, wygaśnięcie, wznowienie i konflikt | Supabase/Vercel połączone, transakcje i właściciel sesji potwierdzone realnym HTTP i PostgreSQL. Panel quote/confirm/countdown/release i current recovery wdrożony. Otwarte: odbiór w aplikacji. Płatności/produkcyjny operator sprzedaży nie są podłączone |
-| 8 | Odbiór całego flow na telefonie i desktopie | Zablokowane otwarcie Cloud Desktop przez automatyczną kontrolę; pozostałe prace nie są od tego zależne |
+| 6a | Miejsca dostępne | Platformy przy dojściach, filtr, pary i migracja wdrożone28.11. Produkcyjny pair/quote/hold/recovery/release pass na desktop/mobile. Bezpośredni wybór symbolu ♿ otrzymał natywny przycisk po wykryciu luki dotyku; szczegóły w QA platform-picking-2026-11-28 |
+| 7 | Quote, hold, wygaśnięcie, wznowienie i konflikt | Supabase/Vercel połączone. Transakcje/konflikty/expiry odebrane w A2, UI pair/recovery/release ponownie28.11 po publikacji B5b. Płatności i produkcyjny operator sprzedaży pozostają poza obecnym demo |
+| 8 | Odbiór całego flow na telefonie i desktopie | Browser/WebGL działa; produkcyjny desktop1440×900 i mobile390×844 potwierdzone. Fizyczny telefon i manualny screen reader pozostają osobnymi granicami pilota, nie historyczną blokadą narzędzia |
 | 9 | Docelowe MVP pod stałym linkiem | Obecne przyrosty wdrażane na salesbeyond.vercel.app. Sam deploy nie zamyka etapów 4–8 |
 
 ## Model według blueprintu i nagrania
@@ -61,7 +69,7 @@ Przyrost B3 dodaje porównywanie fizycznie sąsiednich foteli bez wracania do li
 
 Dokładność Enei dopracowywać na podstawie porównanych kadrów, a nie zgadywanych wymiarów. BLEND/GLB i zakup skanu nie są wymaganiami. Następny przyrost ma poprawiać odbiór stadionu i pełny scenariusz kibica; backend jest już podstawą tego scenariusza. Braki RLS innych tabel współdzielonej aplikacji wine wymagają osobnego przeglądu, nie są częścią wizualnego etapu Enei.
 
-Dowód bieżącego wdrożenia: [raport 2026-11-20](qa-evidence/hold-engine/verification-2026-11-20.md). Poniżej historia wcześniejszych przyrostów — dawne sformułowania o braku backendu nie opisują aktualnego stanu.
+Historyczny dowód bazowego backendu: [raport 2026-11-20](qa-evidence/hold-engine/verification-2026-11-20.md). Bieżące wydanie opisano na początku dokumentu. Poniżej historia wcześniejszych przyrostów — dawne sformułowania o braku backendu nie opisują aktualnego stanu.
 
 ## Wdrożenie przyrostu
 

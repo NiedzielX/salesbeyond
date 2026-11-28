@@ -1,9 +1,9 @@
 ---
 started: 2026-11-28
-ended:
+ended: 2026-11-28
 agent: root
 spec: .ai/specs/implemented/2026-11-26-accessible-platform-layout.md
-outcome: partial
+outcome: success
 ---
 
 ## Zadanie
@@ -40,7 +40,14 @@ wybór miejsc jest wyłączony. Publikacja jako poprawka odbioru tego wydania.
 
 ## Wynik
 
-Lokalnie odebrane; publikacja poprawki tego wydania w toku. Bez migracji.
+Wdrożone na production READY dpl_8dzjgxVokA4oRzLStxbxFEdZzzGK ze źródeł
+f61fab0. Publiczny alias potwierdzony. Powtórzony test dokładnego pickingu
+obu symboli, tap/click/Enter/Space i PL/EN na1440×900 i390×844: pass,
+brak błędów/overflow; produkcyjne obrazy obejrzane przez root. Runtime
+error/fatal: brak wpisów. Dowody docs/qa-evidence/platform-picking-2026-11-28.
+Bez kolejnej migracji. Poprzedni release i jego realny pair/recovery/release
+pozostają oddzielnymi dowodami backendu. Zaktualizowano roadmapę, usuwając
+stare, nieaktualne blokady narzędzia i rzekomy brak odbioru hold UI.
 
 ## Lekcje
 

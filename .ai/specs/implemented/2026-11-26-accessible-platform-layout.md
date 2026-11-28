@@ -90,3 +90,11 @@ i pozycje zatok/opiekunów. Platformy nadal nie były na publicznym deployu;
 stary bundle nie ma symboli/nowych akcji rzędu. Dodatkowo naprawiono singletony
 obrysu 20 rzędów. 265+1 testów, pełne bramki i cztery przypadki WebGL
 desktop/mobile pass; docs/qa-evidence/row-platform-2026-11-28/README.md.
+
+Publikacja28.11 po zgodzie właściciela: migracja topologii zastosowana,
+oba eventy version4, RLS zachowane. Produkcyjne pair/quote/hold/reload/release
+PL/EN i profil pass desktop/mobile. Dodatkowy test wykrył niepewny wybór przez
+dekoracyjny symbol na mobile; symbol zastąpiono button przypisanym do ID
+zatoki i bieżącego inventory. Publiczny dpl_8dzjgxVokA4oRzLStxbxFEdZzzGK
+potwierdził oba symbole, touch/click, Enter/Space i PL/EN. Dowody
+docs/qa-evidence/platform-picking-2026-11-28/README.md.
