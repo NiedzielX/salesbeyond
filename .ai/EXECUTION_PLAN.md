@@ -12,7 +12,7 @@
 6. **B2 — opublikowane, odbiór WebGL częściowy**: migracja i deploy wykonane
    po zgodzie właściciela; desktop/mobile 2D pair/quote/hold/recovery/release
    pass. Picking zatoki w WebGL nadal otwarty.
-7. **B5b — odebrane lokalnie**: provider PL/EN, nagłówek, filtry i share
+7. **B5b — wdrożone 2026-11-28**: provider PL/EN, nagłówek, filtry i share
    oraz koszyk/grupy, karta fotela, panel holda, event chooser i wybór rzędów
    działają lokalnie; route/link zachowuje lang/club. Countdown bez resetu lub
    nowych requestów ma dowód harnessu. Etykiety sceny/mapy i modale również
@@ -25,16 +25,18 @@
    silniki mają trwałe regresje browser. 263+1 testów i pełne bramki pass.
    PL/EN quote/create/release przeszedł w bundle preview z kontrolowanym API.
    Macierz AC1–AC7 odebrana, spec w implemented; 264+1 testów i pełne bramki
-   pass. Bez publikacji. Dalej: zgłoszone 2026-11-28 rząd/platformy i porównanie
-   lokalnego kodu z nadal starszą produkcją; potem przygotowanie wydania.
-8. **Platformy i UX rzędów — gotowe lokalnie**: jawny pierwszy rząd, powrót
+   pass. Produkcyjny flow pary/hold/recovery/release i locale/profil przeszedł
+   na desktop/mobile po publikacji. Dowody w production-platforms-2026-11-28.
+8. **Platformy i UX rzędów — wdrożone 2026-11-28**: jawny pierwszy rząd, powrót
    nad kartą/Escape, pełny obrys rzędu i platformy przy dojściach. WebGL
    desktop/mobile, 2D, touch/keyboard oraz PostgreSQL pass. Publikacja wymaga
-   migracji runId tylko ośmiu rekordów II-2 obu eventów. Nie wdrożono na cloud.
+   migracji runId tylko ośmiu rekordów II-2 obu eventów. Migracja zastosowana
+   po zgodzie; version4, ID/ceny/pary zachowane.
    Follow-up 2026-11-28: naprawiono pomijanie singletonów w20 rzędach i
    zasłanianie obrysu krzesłami. Pełne pokrycie 38 078 pozycji, 265+1 testów,
-   cztery przypadki WebGL desktop/mobile pass. Publiczne assets nadal są stare;
-   dowody i konkretny pakiet publikacji w docs/qa-evidence/row-platform-2026-11-28.
+   cztery przypadki WebGL desktop/mobile pass także na publicznym linku.
+   Deployment dpl_2TYLXvoqUYF49TU1LUKzUQPCEu5r READY; API/assets/runtime pass.
+   Bezpośredni picking ikon/platform WebGL jest następnym odbiorem.
 
 **Dostarczone**: 38 078 ID / 19 bloków; model/2D/3D; koszyk/grupy/filtry; Supabase/Vercel i atomowe holdy; current recovery; aktualizowany wybrany blok 2D/3D/panel; B3; 190+1 testów, prawdziwe PG/HTTP i publiczny browser QA. Nie planować ponownej budowy już połączonego backendu.
 

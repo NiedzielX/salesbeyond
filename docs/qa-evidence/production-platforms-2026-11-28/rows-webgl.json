@@ -1,0 +1,68 @@
+[
+  {
+    "width": 1440,
+    "sector": "II-2",
+    "state": {
+      "webgl": true,
+      "overflow": false,
+      "platforms": [
+        {
+          "width": 34,
+          "height": 34
+        },
+        {
+          "width": 34,
+          "height": 34
+        }
+      ],
+      "markers": 1
+    },
+    "errors": [],
+    "screenshot": "/tmp/production-row-platform-II-2-1440.png"
+  },
+  {
+    "width": 1440,
+    "sector": "I-3",
+    "state": {
+      "webgl": true,
+      "overflow": false,
+      "platforms": [],
+      "markers": 1
+    },
+    "errors": [],
+    "screenshot": "/tmp/production-row-platform-I-3-1440.png"
+  },
+  {
+    "width": 390,
+    "sector": "III-2",
+    "state": {
+      "webgl": true,
+      "overflow": false,
+      "platforms": [
+        {
+          "width": 34,
+          "height": 34
+        },
+        {
+          "width": 34,
+          "height": 34
+        }
+      ],
+      "markers": 1
+    },
+    "errors": [],
+    "screenshot": "/tmp/production-row-platform-III-2-390.png"
+  },
+  {
+    "width": 390,
+    "sector": "I-3",
+    "state": {
+      "webgl": true,
+      "overflow": false,
+      "platforms": [],
+      "markers": 1
+    },
+    "errors": [],
+    "screenshot": "/tmp/production-row-platform-I-3-390.png"
+  }
+]

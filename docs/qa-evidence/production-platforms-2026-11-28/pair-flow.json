@@ -1,0 +1,52 @@
+[
+  {
+    "width": 1440,
+    "flow": "companion/pair/quote/hold/locale/profile/reload/release",
+    "sameHold": true,
+    "basket": 2,
+    "mutations": [
+      {
+        "op": "quote-v2",
+        "status": 200,
+        "method": "POST"
+      },
+      {
+        "op": "create-v2",
+        "status": 201,
+        "method": "POST"
+      },
+      {
+        "op": "hold-v2",
+        "status": 200,
+        "method": "DELETE"
+      }
+    ],
+    "errors": [],
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "flow": "companion/pair/quote/hold/locale/profile/reload/release",
+    "sameHold": true,
+    "basket": 2,
+    "mutations": [
+      {
+        "op": "quote-v2",
+        "status": 200,
+        "method": "POST"
+      },
+      {
+        "op": "create-v2",
+        "status": 201,
+        "method": "POST"
+      },
+      {
+        "op": "hold-v2",
+        "status": 200,
+        "method": "DELETE"
+      }
+    ],
+    "errors": [],
+    "overflow": false
+  }
+]
