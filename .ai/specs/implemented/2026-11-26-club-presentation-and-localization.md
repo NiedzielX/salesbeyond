@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: implemented
 created: 2026-11-26
 owner: NiedzielX
 related:
@@ -265,3 +265,9 @@ Końcowy przegląd wykrył polski tytuł karty w EN; poprawiono title i descript
 przy inicjalizacji, przełączeniu locale i popstate. Regresja browser najpierw
 odtworzyła błąd, następnie przeszła na desktop/mobile. Domyślny HTML przed
 hydratacją pozostaje PL. Log `.ai/runs/2026-11-27-b5b-page-metadata.md`.
+
+Odbiór 2026-11-28: AC1–AC7 zestawione w
+`docs/qa-evidence/b5b-2026-11-27/README.md`. Niezależny reviewer Luna sprawdził
+lukę stanów CSS oraz poprawkę dokładnych minor units; brak must-fix. Browser
+kontrastu 8/8, trwały quote/create/release oraz końcowe lint/typecheck/build
+i 264+1 testów pass. Wdrożenie pozostaje poza tym pakietem.

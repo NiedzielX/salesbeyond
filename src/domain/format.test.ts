@@ -20,6 +20,13 @@ test('formatuje liczniki lokalnie', () => {
   assert.equal(formatCount('en', 1234), '1,234');
 });
 
+test('preserves every minor unit even at the safe integer limit in both locales',()=>{
+ for(const locale of ['pl','en'] as const){
+  const formatted=formatMoney(locale,Number.MAX_SAFE_INTEGER,'PLN');
+  assert.equal(formatted.replace(/\D/g,''),String(Number.MAX_SAFE_INTEGER));
+ }
+});
+
 test('odrzuca nieobsługiwane locale, niepoprawne minor units, count i walutę', () => {
   assert.throws(() => intlLocale('fr' as never), RangeError);
   for (const invalid of [-1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {

@@ -12,7 +12,7 @@
 6. **B2 — opublikowane, odbiór WebGL częściowy**: migracja i deploy wykonane
    po zgodzie właściciela; desktop/mobile 2D pair/quote/hold/recovery/release
    pass. Picking zatoki w WebGL nadal otwarty.
-7. **B5b — zatwierdzone, w toku**: provider PL/EN, nagłówek, filtry i share
+7. **B5b — odebrane lokalnie**: provider PL/EN, nagłówek, filtry i share
    oraz koszyk/grupy, karta fotela, panel holda, event chooser i wybór rzędów
    działają lokalnie; route/link zachowuje lang/club. Countdown bez resetu lub
    nowych requestów ma dowód harnessu. Etykiety sceny/mapy i modale również
@@ -24,8 +24,9 @@
    jawne, przypięte rozszerzenie API bez przebudowy planu/kamery; rzeczywiste
    silniki mają trwałe regresje browser. 263+1 testów i pełne bramki pass.
    PL/EN quote/create/release przeszedł w bundle preview z kontrolowanym API.
-   Dalej: końcowe zestawienie dowodów całej macierzy AC B5b i przygotowanie
-   przyrostu do osobnego wydania. Spec nadal in-progress. Bez nowej migracji.
+   Macierz AC1–AC7 odebrana, spec w implemented; 264+1 testów i pełne bramki
+   pass. Bez publikacji. Dalej: zgłoszone 2026-11-28 rząd/platformy i porównanie
+   lokalnego kodu z nadal starszą produkcją; potem przygotowanie wydania.
 8. **Platformy i UX rzędów — gotowe lokalnie**: jawny pierwszy rząd, powrót
    nad kartą/Escape, pełny obrys rzędu i platformy przy dojściach. WebGL
    desktop/mobile, 2D, touch/keyboard oraz PostgreSQL pass. Publikacja wymaga

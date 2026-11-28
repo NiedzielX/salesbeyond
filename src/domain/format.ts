@@ -25,9 +25,13 @@ export function formatMoney(locale: Locale, amountMinor: number, currency: strin
   });
   const fractionDigits = numberFormat.resolvedOptions().maximumFractionDigits;
   if (fractionDigits === undefined) throw new RangeError('currency fraction digits are unavailable');
-  const amount = amountMinor / (10 ** fractionDigits);
-  if (!Number.isFinite(amount)) throw new RangeError('amountMinor is out of range');
-  return numberFormat.format(amount);
+  // Dividing a safe integer as a Number can lose cents near MAX_SAFE_INTEGER.
+  // Let Intl group the exact whole units, then insert the exact minor remainder.
+  const scale = 10n ** BigInt(fractionDigits);
+  const minor = BigInt(amountMinor);
+  const fraction = String(minor % scale).padStart(fractionDigits, '0');
+  return numberFormat.formatToParts(minor / scale)
+    .map(part => part.type === 'fraction' ? fraction : part.value).join('');
 }
 
 export function formatCount(locale: Locale, count: number): string {

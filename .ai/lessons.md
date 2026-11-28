@@ -1,5 +1,7 @@
 # Lekcje projektu
 
+- [2026-11-27] [Dokładne grosze w formatterze](lessons/2026-11-27-currency-minor-unit-precision.md) — dzielenie safe integer przez 100 może zgubić grosz; rozdzielaj BigInt i testuj cyfry wyniku.
+
 - [2026-11-27] [Paleta native i lifecycle](lessons/2026-11-27-native-theme-lifecycle.md) — setChart przebudowuje mapę, nie zastępuje setTheme; live kolory i komunikaty aktualizuj bez remountu i operacji biznesowych.
 
 - [2026-11-26] [Koszyk i znaczniki planu w panoramie](lessons/2026-11-26-native-overview-selection-markers.md) — native select tworzy trwałe znaczniki; ukryj je w panoramie, zachowaj ID w koszyku i odtwórz w sektorze.
