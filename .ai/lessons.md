@@ -1,5 +1,7 @@
 # Lekcje projektu
 
+- [2026-11-28] [Jedno miejsce też należy do rzędu](lessons/2026-11-28-row-highlight-singletons.md) — zachowuj singletony przy alejkach; sprawdzaj pełne pokrycie katalogu i opublikowaną wersję.
+
 - [2026-11-27] [Dokładne grosze w formatterze](lessons/2026-11-27-currency-minor-unit-precision.md) — dzielenie safe integer przez 100 może zgubić grosz; rozdzielaj BigInt i testuj cyfry wyniku.
 
 - [2026-11-27] [Paleta native i lifecycle](lessons/2026-11-27-native-theme-lifecycle.md) — setChart przebudowuje mapę, nie zastępuje setTheme; live kolory i komunikaty aktualizuj bez remountu i operacji biznesowych.

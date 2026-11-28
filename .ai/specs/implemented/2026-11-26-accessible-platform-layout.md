@@ -84,3 +84,9 @@ Weryfikacja: lint/typecheck/build, 246+1 testów, PostgreSQL 17.6 wraz z migracj
 rerunem, aktywną parą i legacy holdem pass. Obejrzano 2D/3D desktop oraz mobilny
 WebGL; symbole mają 34×34 px i nie nakładają się. Mobile touch + keyboard
 potwierdził wybór zatoki/opiekuna i atomową parę bez overflow/pageerror.
+
+Follow-up 2026-11-28: root ponownie potwierdził komplet wszystkich ośmiu ID
+i pozycje zatok/opiekunów. Platformy nadal nie były na publicznym deployu;
+stary bundle nie ma symboli/nowych akcji rzędu. Dodatkowo naprawiono singletony
+obrysu 20 rzędów. 265+1 testów, pełne bramki i cztery przypadki WebGL
+desktop/mobile pass; docs/qa-evidence/row-platform-2026-11-28/README.md.

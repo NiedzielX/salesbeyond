@@ -15,7 +15,8 @@ export function rowHighlightPaths(
  const paths:RowHighlightPoint[][]=[];
  let current:RowHighlightPoint[]=[];
  let previous:RowHighlightSeat|undefined;
- const flush=()=>{if(current.length>1)paths.push(current);current=[];};
+ // A single place between aisles is still part of the row; the view draws a ring.
+ const flush=()=>{if(current.length)paths.push(current);current=[];};
  for(const seat of ordered){
   if(previous&&Math.hypot(seat.position[0]-previous.position[0],seat.position[2]-previous.position[2])>seatSpacing*aisleGapFactor)flush();
   current.push([seat.position[0],seat.position[1]+yOffset,seat.position[2]]);

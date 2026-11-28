@@ -31,6 +31,10 @@
    nad kartą/Escape, pełny obrys rzędu i platformy przy dojściach. WebGL
    desktop/mobile, 2D, touch/keyboard oraz PostgreSQL pass. Publikacja wymaga
    migracji runId tylko ośmiu rekordów II-2 obu eventów. Nie wdrożono na cloud.
+   Follow-up 2026-11-28: naprawiono pomijanie singletonów w20 rzędach i
+   zasłanianie obrysu krzesłami. Pełne pokrycie 38 078 pozycji, 265+1 testów,
+   cztery przypadki WebGL desktop/mobile pass. Publiczne assets nadal są stare;
+   dowody i konkretny pakiet publikacji w docs/qa-evidence/row-platform-2026-11-28.
 
 **Dostarczone**: 38 078 ID / 19 bloków; model/2D/3D; koszyk/grupy/filtry; Supabase/Vercel i atomowe holdy; current recovery; aktualizowany wybrany blok 2D/3D/panel; B3; 190+1 testów, prawdziwe PG/HTTP i publiczny browser QA. Nie planować ponownej budowy już połączonego backendu.
 
