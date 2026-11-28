@@ -1,5 +1,7 @@
 # Lekcje projektu
 
+- [2026-11-28] [Symbol dostępnego miejsca wybiera własne ID](lessons/2026-11-28-accessible-marker-picking.md) — ekranowy pin nie może polegać na trafieniu w przesuniętą geometrię za nim.
+
 - [2026-11-28] [Jedno miejsce też należy do rzędu](lessons/2026-11-28-row-highlight-singletons.md) — zachowuj singletony przy alejkach; sprawdzaj pełne pokrycie katalogu i opublikowaną wersję.
 
 - [2026-11-27] [Dokładne grosze w formatterze](lessons/2026-11-27-currency-minor-unit-precision.md) — dzielenie safe integer przez 100 może zgubić grosz; rozdzielaj BigInt i testuj cyfry wyniku.

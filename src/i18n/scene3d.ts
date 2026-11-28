@@ -14,6 +14,7 @@ export const scene3dPl = {
   'scene3d.pickSeat': 'kliknij, aby zobaczyć perspektywę',
   'scene3d.viewOccupied': 'zajęte, perspektywę możesz obejrzeć',
   'scene3d.accessiblePlatform': 'Miejsce dostępne dla wózka',
+  'scene3d.pickAccessible': 'Wybierz zatokę dla wózka: sektor {sector}, rząd {row}, miejsce {seat}',
 } as const;
 
 export const scene3dEn: Record<keyof typeof scene3dPl, string> = {
@@ -32,4 +33,5 @@ export const scene3dEn: Record<keyof typeof scene3dPl, string> = {
   'scene3d.pickSeat': 'click to preview the view',
   'scene3d.viewOccupied': 'occupied, you can still preview the view',
   'scene3d.accessiblePlatform': 'Wheelchair accessible space',
+  'scene3d.pickAccessible': 'Select wheelchair bay: section {sector}, row {row}, seat {seat}',
 };
