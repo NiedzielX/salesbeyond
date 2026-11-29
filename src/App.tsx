@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, useReducer, useCallback, useMemo, lazy, Suspense, type CSSProperties } from 'react';
-import { ArrowUpRight, ArrowRight, ArrowLeft, ChevronRight, RotateCcw, Play, Pause, Maximize2, Layers3, MousePointer2, MoveUpRight, Check, X, Ticket, Eye, Orbit, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, ArrowRight, ArrowLeft, ChevronRight, RotateCcw, Play, Pause, Maximize2, Layers3, MousePointer2, MoveUpRight, Check, X, Ticket, Eye, Orbit, ShieldCheck, Columns2 } from 'lucide-react';
 import './rowCamera.css';
+import './components/seatComparisonActions.css';
 const Stadium=lazy(()=>import('./components/Stadium'));
 const LocalVenue=lazy(()=>import('./components/LocalVenue'));
+const SeatComparisonDialog=lazy(()=>import('./components/SeatComparisonDialog'));
 const StadiumMap=lazy(()=>import('./components/StadiumMap'));
 import {defaultEvent,eventCatalog,resolveEvent,isSeatInEvent,seatsForEvent,ticketPriceMinor,type DemoEvent} from './data/event';
 import {canonicalEventSearch,parseEventRoute,presentationRoute} from './domain/eventRoute';
@@ -13,6 +15,8 @@ import RowActions from './components/RowActions';
 import AccessibleSeatNotice from './components/AccessibleSeatNotice';
 import SeatPreviewCard from './components/SeatPreviewCard';
 import {useI18n} from './components/I18nProvider';
+import {useSeatComparison} from './components/useSeatComparison';
+import {capturePresentationKey, COMPARISON_LIMIT, matchingCapture, type SeatCapture, type SeatCaptureContext} from './domain/seatComparison';
 import {useClubPresentation} from './components/useClubPresentation';
 const localRenderer=new URLSearchParams(window.location.search).get('renderer')==='local';
 import Basket from './components/Basket';
@@ -42,6 +46,7 @@ import { allSectors, stands, seatsInRow, sectorSeats, sectorRows, rows, type Sec
 type ExperienceProps={event:DemoEvent;routeSeatId:string|null;routeRevision:number;routeNotice:string;onEventChange:(eventId:string)=>void;onHoldLock:(locked:boolean)=>void;onRouteSeatChange:(seatId:string|null)=>void};
 function EventExperience({event,routeSeatId,routeRevision,routeNotice,onEventChange,onHoldLock,onRouteSeatChange}:ExperienceProps){
  const {t,money}=useI18n();
+ const presentation=useClubPresentation();
  const inventory=useMemo(()=>seatsForEvent(event.id,localRenderer),[event.id]);
  const catalogById=useMemo(()=>new Map(inventory.map(seat=>[seat.id,seat] as const)),[inventory]);
  const resolveCatalog=useCallback((id:string)=>catalogById.get(id)??null,[catalogById]);
@@ -81,11 +86,32 @@ function EventExperience({event,routeSeatId,routeRevision,routeNotice,onEventCha
  const chosen=useMemo(()=>new Set(chosenIds),[chosenIds]);const [basketNotice,setBasketMessage]=useState<UiMessage|null>(null);const basketMessage=renderUiMessage(basketNotice,t);
  const [review,setReview]=useState(false);
  const [unavailable,setUnavailable]=useState(false);
- const [seatPreview,setSeatPreview]=useState<{seatId:string;image:string}|null>(null);
- const preview=useCallback((image:string|null)=>setSeatPreview(image&&seat?{seatId:seat.id,image}:null),[seat]);
+ const [seatPreview,setSeatPreview]=useState<SeatCapture|null>(null);
  const [arrived,setArrived]=useState(false);
  const navigationGenerationRef=useRef(0);
  const [navigationGeneration,setNavigationGeneration]=useState(0);
+ const capturePresentation=useMemo(()=>({profile:presentation.id,roof,crowd}),[presentation.id,roof,crowd]);
+ const captureSeatId=view==='seat'&&surface==='3d'&&!unavailable?seat?.id:null;
+ const captureContext=useMemo<SeatCaptureContext|null>(()=>captureSeatId?{
+  eventId:event.id,seatId:captureSeatId,navigationGeneration,
+  presentation:capturePresentation,presentationKey:capturePresentationKey(capturePresentation),
+ }:null,[event.id,captureSeatId,navigationGeneration,capturePresentation]);
+ const captureContextRef=useRef(captureContext);
+ useLayoutEffect(()=>{captureContextRef.current=captureContext;},[captureContext]);
+ const preview=useCallback((context:SeatCaptureContext,image:string|null)=>{
+  if(context.navigationGeneration!==navigationGenerationRef.current||!matchingCapture(captureContextRef.current,context))return;
+  setSeatPreview(image?{context,image}:null);
+ },[]);
+ const activeCapture=seatPreview&&!flying&&arrived&&matchingCapture(captureContext,seatPreview.context)?seatPreview:null;
+ const comparison=useSeatComparison(event.id,resolveCatalog);
+ const currentComparisonCard=comparison.cards.find(card=>card.seatId===seat?.id);
+ const [comparisonOpen,setComparisonOpen]=useState(false);
+ const comparisonOpener=useRef<HTMLButtonElement>(null);
+ const closeComparison=useCallback(()=>{
+  setComparisonOpen(false);
+  requestAnimationFrame(()=>comparisonOpener.current?.focus({preventScroll:true}));
+ },[]);
+ const advanceNavigation=useCallback(()=>{const next=navigationGenerationRef.current+1;navigationGenerationRef.current=next;setNavigationGeneration(next);setSeatPreview(null);},[]);
  const [recenterRequest,setRecenterRequest]=useState<{token:number;seatId:string}|null>(null);
  const [previewRequest,setPreviewRequest]=useState(0);
  const lastFocus=useRef({view,unavailable,previewRequest});
@@ -97,8 +123,9 @@ function EventExperience({event,routeSeatId,routeRevision,routeNotice,onEventCha
   const currentSeatId=view==='seat'&&previewSeat?previewSeat.id:null;
   if((linked?.id??null)===currentSeatId)return;
   suppressRouteEcho.current=true;
+  advanceNavigation();setArrived(false);setFlying(surface==='3d');
   dispatch(linked?{type:'seat',seat:linked,canonical:linked}:{type:'reset'});
- },[routeRevision,routeSeatId,resolveCatalog,view,previewSeat]);
+ },[routeRevision,routeSeatId,resolveCatalog,view,previewSeat,advanceNavigation,surface]);
  useEffect(()=>{
   if(suppressRouteEcho.current){suppressRouteEcho.current=false;return;}
   const next=selectionUrl(window.location.href,{sector,seat,row,view},event.id,resolveCatalog);
@@ -106,10 +133,9 @@ function EventExperience({event,routeSeatId,routeRevision,routeNotice,onEventCha
   onRouteSeatChange(view==='seat'&&seat?seat.id:null);
  },[sector,seat,row,view,event.id,resolveCatalog,onRouteSeatChange]);
  useEffect(()=>saveSession({basket,ticketTypeBySeat,selection:{sector,seat,row,view},filters,stand,surface,avoidSingles}),[basket,ticketTypeBySeat,sector,seat,row,view,filters,stand,surface,avoidSingles,saveSession]);
- const advanceNavigation=useCallback(()=>{const next=navigationGenerationRef.current+1;navigationGenerationRef.current=next;setNavigationGeneration(next);},[]);
  const failScene=useCallback(()=>{advanceNavigation();setUnavailable(true);setSurface('map');setFlying(false);setArrived(false);setTour(false)},[advanceNavigation]);
  const ready=useCallback((generation:number)=>{if(generation!==navigationGenerationRef.current)return;setFlying(false);setArrived(true)},[]);
- const localReady=useCallback((atSeat:boolean)=>{setFlying(false);setArrived(atSeat)},[]);
+ const localReady=useCallback((atSeat:boolean,context?:SeatCaptureContext)=>{if(context&&context.navigationGeneration!==navigationGenerationRef.current)return;setFlying(false);setArrived(atSeat)},[]);
  const selectSector=(id:SectorId,clickedRow?:number)=>{advanceNavigation();setControlMessage(null);setStand(allSectors.find(s=>s.id===id)?.side??0);setTour(false);setFlying(surface==='3d');dispatch({type:'sector',id,row:clickedRow});setReset(r=>r+1);};
  const focusRow=(nextRow:number,force=false)=>{if(nextRow===row&&rowFocused&&!force)return;advanceNavigation();setTour(false);if(surface==='3d'&&!localRenderer)setFlying(true);dispatch({type:'row',row:nextRow});if(force)setReset(value=>value+1);};
  const selectSeat=(s:Seat)=>{advanceNavigation();setControlMessage(null);setStand(s.side??0);setTour(false);setFlying(surface==='3d');setArrived(false);dispatch({type:'seat',seat:s,canonical:resolveCatalog(s.id)??undefined});};
@@ -122,13 +148,13 @@ function EventExperience({event,routeSeatId,routeRevision,routeNotice,onEventCha
  const previous=lastFocus.current,explicitPreview=previous.previewRequest!==previewRequest;
  lastFocus.current={view,unavailable,previewRequest};
  if(previous.view===view&&previous.unavailable===unavailable&&!explicitPreview)return;
- if(modal.current)return; // Keep modal focus if the GPU context is lost behind it.
+ if(modal.current||comparisonOpen)return; // Keep modal focus if the GPU context is lost behind it.
  panel.current?.focus({preventScroll:true});
  if(panel.current)panel.current.scrollTop=0;
  if(explicitPreview||window.matchMedia('(max-width: 700px)').matches&&(view==='seat'||unavailable)){
  (unavailable?panel.current:viewport.current)?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
  }
- },[view,unavailable,previewRequest]);
+ },[view,unavailable,previewRequest,comparisonOpen]);
  useLayoutEffect(()=>{
   const intent=navigationIntent.current;if(!intent||!seat)return;navigationIntent.current=null;
   const same=intent==='previous'?previousSeatButton:nextSeatButton;
@@ -140,7 +166,7 @@ function EventExperience({event,routeSeatId,routeRevision,routeNotice,onEventCha
   else seatHeading.current?.focus({preventScroll:true});
  },[seat?.id]);
  useEffect(()=>{if(!tour)return;advanceNavigation();dispatch({type:'reset'});setFlying(true);setReset(r=>r+1);return scheduleTour(action=>{advanceNavigation();dispatch(action);setFlying(true)},()=>setTour(false))},[tour,advanceNavigation]);
- useEffect(()=>{const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape'){if(!info&&!review&&view==='seat')backToRow();setTour(false);setInfo(false);setReview(false);}};const onFull=()=>setFull(!!document.fullscreenElement);window.addEventListener('keydown',onKey);document.addEventListener('fullscreenchange',onFull);return()=>{window.removeEventListener('keydown',onKey);document.removeEventListener('fullscreenchange',onFull)}},[backToRow,view,info,review]);
+ useEffect(()=>{const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape'){if(comparisonOpen){closeComparison();return;}if(!info&&!review&&view==='seat')backToRow();setTour(false);setInfo(false);setReview(false);}};const onFull=()=>setFull(!!document.fullscreenElement);window.addEventListener('keydown',onKey);document.addEventListener('fullscreenchange',onFull);return()=>{window.removeEventListener('keydown',onKey);document.removeEventListener('fullscreenchange',onFull)}},[backToRow,view,info,review,comparisonOpen,closeComparison]);
  useEffect(()=>{
  if(!info&&!review)return;
  const opener=document.activeElement instanceof HTMLElement?document.activeElement:null;
@@ -206,7 +232,7 @@ function EventExperience({event,routeSeatId,routeRevision,routeNotice,onEventCha
  const seatGridTabId=visibleSeats.some(candidate=>candidate.id===seat?.id)?seat!.id:visibleSeats[0]?.id;
  const touchControl=sceneTouchControl(sceneTouchMode);
  const demoTotalMinor=basket.reduce((sum,item)=>sum+ticketPriceMinor(event,item,ticketTypeBySeat[item.id]),0);
- const presentation=useClubPresentation();
+ const comparisonNotice=comparison.saving?t('compare.saving'):comparison.notice?t(`compare.${comparison.notice}`,{max:COMPARISON_LIMIT}):'';
  return <div className="app" data-club={presentation.id} ref={container} style={{'--club-primary':presentation.colors.primary,'--club-primary-contrast':presentation.colors.primaryContrast,'--club-focus':presentation.colors.focus,'--club-seat':presentation.colors.seat,'--club-selected':presentation.colors.selected,'--club-surface':presentation.colors.surface} as CSSProperties}>
  <ExperienceHeader onAbout={()=>{setTour(false);setInfo(true)}}/>
  <main>
@@ -218,7 +244,7 @@ function EventExperience({event,routeSeatId,routeRevision,routeNotice,onEventCha
  <CrowdControls crowd={crowd} onChange={value=>{setTour(false);setCrowd(value)}} surface={surface} unavailable={unavailable} localRenderer={localRenderer}/>
  <section className="experience" aria-label={t('scene.region')}>
  <div className="viewport" ref={viewport}><div className="viewport-heading"><span className="live-dot"/>{surface==='map'?t('scene.planHeading'):view==='overview'?t('scene.overviewHeading'):view==='sector'?`${standName.toUpperCase()} / ${sector}`:unavailable?t('scene.unavailableHeading'):flying?t('scene.flightHeading'):localRenderer&&!arrived?t('scene.selectedHeading'):t('scene.viewHeading')}<span className="render-badge">{surface==='map'?t('scene.planBadge'):unavailable?t('scene.no3d'):t('scene.live3d')}</span></div>
- <div className={`scene ${touchControl.className}`} onPointerDown={()=>setTour(false)} onWheel={()=>setTour(false)}><>{surface==='map'?<Suspense fallback={<div className="scene-loading" role="status">{t('scene.loadingPlan')}</div>}><StadiumMap currency={event.currency} focusRequest={previewRequest} inventory={overlays} chosenIds={chosenIds} sector={sector} seat={seat} row={row} legacyOnly={localRenderer} onSector={selectSector} onSeat={selectSeat} onOverview={overview}/></Suspense>:unavailable?<div className="webgl-error" role="alert">{t('scene.unavailable')}</div>:<Suspense fallback={<div className="scene-loading" role="status">{t('scene.loadingView')}</div>}>{localRenderer?<LocalVenue sector={sector} seat={seat} row={row} view={view} roof={roof} reset={reset} onSector={selectSector} onSeat={selectSeat} onOverview={overview} onReady={localReady} onUnavailable={failScene} onPreview={preview}/>:<Stadium currency={event.currency} crowd={crowd} inventory={overlays} rowFocused={rowFocused??false} chosenIds={chosenIds} sector={sector} seat={seat} row={row} flying={flying} navigationGeneration={navigationGeneration} view={view} roof={roof} reset={reset} recenterRequest={recenterRequest} onSector={selectSector} onSeat={selectSeat} onReady={ready} onUnavailable={failScene} onPreview={preview}/>}</Suspense>}</></div>
+ <div className={`scene ${touchControl.className}`} onPointerDown={()=>setTour(false)} onWheel={()=>setTour(false)}><>{surface==='map'?<Suspense fallback={<div className="scene-loading" role="status">{t('scene.loadingPlan')}</div>}><StadiumMap currency={event.currency} focusRequest={previewRequest} inventory={overlays} chosenIds={chosenIds} sector={sector} seat={seat} row={row} legacyOnly={localRenderer} onSector={selectSector} onSeat={selectSeat} onOverview={overview}/></Suspense>:unavailable?<div className="webgl-error" role="alert">{t('scene.unavailable')}</div>:<Suspense fallback={<div className="scene-loading" role="status">{t('scene.loadingView')}</div>}>{localRenderer?<LocalVenue sector={sector} seat={seat} row={row} view={view} roof={roof} reset={reset} onSector={selectSector} onSeat={selectSeat} onOverview={overview} onReady={localReady} onUnavailable={failScene} captureContext={captureContext} onPreview={preview}/>:<Stadium profile={presentation} captureContext={captureContext} currency={event.currency} crowd={crowd} inventory={overlays} rowFocused={rowFocused??false} chosenIds={chosenIds} sector={sector} seat={seat} row={row} flying={flying} navigationGeneration={navigationGeneration} view={view} roof={roof} reset={reset} recenterRequest={recenterRequest} onSector={selectSector} onSeat={selectSeat} onReady={ready} onUnavailable={failScene} onPreview={preview}/>}</Suspense>}</></div>
  <button className="mobile-touch-mode" aria-pressed={touchControl.pressed} onClick={()=>{const next=sceneTouchMode==='page'?'scene':'page';setSceneTouchMode(next);setControlMessage(next==='scene'?uiMessage('notice.sceneGestures'):uiMessage('notice.pageGestures'));}}>{t('scene.sceneControl')}</button>
  <div className="scene-top-right"><button title={roof?t('scene.hideRoof'):t('scene.showRoof')} aria-label={roof?t('scene.hideRoof'):t('scene.showRoof')} aria-pressed={roof} disabled={unavailable||surface==='map'} onClick={()=>{setTour(false);setRoof(v=>!v)}}><Layers3 size={17}/></button><button title={t('scene.fullscreen')} aria-pressed={full} onClick={fullscreen}><Maximize2 size={17}/></button></div>
  <div className="surface-switch" aria-label={t('scene.surface')}><button aria-pressed={surface==='map'} onClick={()=>{advanceNavigation();setTour(false);setFlying(false);setArrived(false);setSurface('map')}}>{t('scene.plan2d')}</button><button aria-pressed={surface==='3d'} disabled={unavailable} title={unavailable?t('scene.disabled3d'):t('scene.open3d')} onClick={()=>{setTour(false);enter3d()}}>{t('scene.stadium3d')}</button></div>{unavailable&&<div className="map-fallback" role="status">{t('scene.mapFallback')}</div>}
@@ -230,8 +256,16 @@ function EventExperience({event,routeSeatId,routeRevision,routeNotice,onEventCha
  <span className="sr-only" aria-live="polite" aria-atomic="true">{seat?t('browse.seatName',{sector:seat.sectorId,row:seat.row,seat:seat.number,kind:t(`seatKind.${seat.kind}`)}):''}</span>
  {view==='seat'&&seat&&<div className="seat-navigation-shell"><h3 className="sr-only" ref={seatHeading} tabIndex={-1}>{t('navigation.heading',{seat:seat.number})}</h3><div className="seat-navigation" role="group" aria-label={t('navigation.compare')}><button ref={previousSeatButton} type="button" disabled={!neighbors.previous} onClick={()=>navigateSeat('previous')}><ArrowLeft size={15}/><span>{t('navigation.previous')}</span></button><span className="seat-recenter-slot">{surface==='3d'&&!unavailable&&!localRenderer&&<button type="button" disabled={flying||!arrived} onClick={()=>setRecenterRequest(current=>({token:(current?.token??0)+1,seatId:seat.id}))}><RotateCcw size={15}/><span>{t('navigation.recenter')}</span></button>}</span><button ref={nextSeatButton} type="button" disabled={!neighbors.next} onClick={()=>navigateSeat('next')}><span>{t('navigation.next')}</span><ArrowRight size={15}/></button></div></div>}
  {sector&&<RowActions row={row} rows={availableRows} preview={view==='seat'} onRow={r=>focusRow(r,true)} onBack={backToRow}/>}
+ <div className="compare-toolbar">
+  <div className="compare-actions">
+   <button className="compare-button" type="button" ref={comparisonOpener} aria-haspopup="dialog" onClick={()=>{setTour(false);setComparisonOpen(true)}}><Columns2 size={16}/>{t('compare.open')} <span className="compare-count">{comparison.cards.length}/{COMPARISON_LIMIT}</span></button>
+   {view==='seat'&&seat&&<button className="compare-button" type="button" data-saved={!!currentComparisonCard} disabled={comparison.saving||flying} onClick={()=>comparison.add(seat.id,activeCapture)}>{t('compare.add')}</button>}
+   {view==='seat'&&currentComparisonCard&&<button className="compare-button" type="button" disabled={comparison.saving||!activeCapture} onClick={()=>{if(activeCapture)comparison.refresh(currentComparisonCard,activeCapture)}}>{t('compare.refresh')}</button>}
+  </div>
+  <div className="compare-notice" role="status">{comparisonNotice}</div>
+ </div>
  {view==='seat'&&seat&&<AccessibleSeatNotice kind={seat.kind}/>}
- <div className="panel-content" ref={panel} tabIndex={-1} aria-label={t('browse.summary')}>{view==='seat'&&seat?<><SeatPreviewCard seat={seat} surface={surface} unavailable={unavailable} live={!!liveSeat} currency={event.currency} priceMinor={liveSeat?.priceMinor??Math.round(seat.price*100)} availability={seatAvailability} image={seatPreview?.seatId===seat.id&&surface==='3d'&&!flying&&arrived&&!unavailable?seatPreview.image:null}/><button className="primary-button add-to-basket" disabled={holdLocked||!seat.available||!!eventMessage&&!basket.some(s=>s.id===seat.id)||basket.length>=event.selectionPolicy.maxSeats&&!basket.some(s=>s.id===seat.id)} onClick={addSeat}><Ticket size={16}/>{!seat.available?t('preview.occupied'):basket.some(s=>s.id===seat.id)?t('preview.remove'):eventMessage?t(eventStatus==='sold-out'?'preview.eventSoldOut':eventStatus==='closed'?'preview.eventClosed':'preview.eventOpen'):basket.length>=event.selectionPolicy.maxSeats?t('preview.limit',{max:event.selectionPolicy.maxSeats}):t('preview.add')}</button><SeatShare key={`${event.id}:${seat.id}`} id={seat.id} legacyOnly={localRenderer} eventId={event.id} resolve={resolveCatalog}/>{surface==='map'&&!unavailable&&<button className="primary-button view-seat-3d" onClick={enter3d}><Eye size={16}/>{t('preview.view3d')}</button>}<button className="primary-button" onClick={backToRow}><ArrowLeft size={16}/>{t('row.back',{row})}</button><div className="seat-note" aria-live="polite"><Eye size={14}/>{surface==='map'?t('preview.mapSelected'):unavailable?t('preview.unavailable3d'):flying?t('preview.flying'):localRenderer&&!arrived?t('preview.interrupted'):t('preview.geometry')}</div>{localRenderer&&surface==='3d'&&!unavailable&&!flying&&!arrived&&<button className="retry-view" onClick={()=>{setTour(false);setFlying(true);setReset(value=>value+1)}}>{t('preview.retry')} <Eye size={13}/></button>}</>:<><SeatBrowser sector={sector} unavailable={unavailable} legacyOnly={localRenderer} surface={surface} currency={event.currency}
+ <div className="panel-content" ref={panel} tabIndex={-1} aria-label={t('browse.summary')}>{view==='seat'&&seat?<><SeatPreviewCard seat={seat} surface={surface} unavailable={unavailable} live={!!liveSeat} currency={event.currency} priceMinor={liveSeat?.priceMinor??Math.round(seat.price*100)} availability={seatAvailability} image={activeCapture?.image??null}/><button className="primary-button add-to-basket" disabled={holdLocked||!seat.available||!!eventMessage&&!basket.some(s=>s.id===seat.id)||basket.length>=event.selectionPolicy.maxSeats&&!basket.some(s=>s.id===seat.id)} onClick={addSeat}><Ticket size={16}/>{!seat.available?t('preview.occupied'):basket.some(s=>s.id===seat.id)?t('preview.remove'):eventMessage?t(eventStatus==='sold-out'?'preview.eventSoldOut':eventStatus==='closed'?'preview.eventClosed':'preview.eventOpen'):basket.length>=event.selectionPolicy.maxSeats?t('preview.limit',{max:event.selectionPolicy.maxSeats}):t('preview.add')}</button><SeatShare key={`${event.id}:${seat.id}`} id={seat.id} legacyOnly={localRenderer} eventId={event.id} resolve={resolveCatalog}/>{surface==='map'&&!unavailable&&<button className="primary-button view-seat-3d" onClick={enter3d}><Eye size={16}/>{t('preview.view3d')}</button>}<button className="primary-button" onClick={backToRow}><ArrowLeft size={16}/>{t('row.back',{row})}</button><div className="seat-note" aria-live="polite"><Eye size={14}/>{surface==='map'?t('preview.mapSelected'):unavailable?t('preview.unavailable3d'):flying?t('preview.flying'):localRenderer&&!arrived?t('preview.interrupted'):t('preview.geometry')}</div>{localRenderer&&surface==='3d'&&!unavailable&&!flying&&!arrived&&<button className="retry-view" onClick={()=>{setTour(false);setFlying(true);setReset(value=>value+1)}}>{t('preview.retry')} <Eye size={13}/></button>}</>:<><SeatBrowser sector={sector} unavailable={unavailable} legacyOnly={localRenderer} surface={surface} currency={event.currency}
  activeStand={activeStand} visibleSectors={visibleSectors} totalMatches={totalMatches} summaryById={summaryById}
  row={row} availableRows={availableRows} visibleSeats={visibleSeats} chosen={chosen} tabSeatId={seatGridTabId}
  filters={filters} canSelect={eventStatus==='open'} startingPrice={visibleSeats[0]?.price??selectedSector?.price??0}
@@ -243,6 +277,7 @@ function EventExperience({event,routeSeatId,routeRevision,routeNotice,onEventCha
  <div ref={holdArea} tabIndex={-1}><LiveHoldPanel service={liveHold} event={event} seats={basket} ticketTypeBySeat={ticketTypeBySeat} avoidSingle={avoidSingles} onPreview={previewFromList} resolve={resolveCurrent}/></div>
  <div className="bottom-bar"><div className="bottom-caption"><span className="mini-plus">+</span><div><b>{t('experience.tagline')}</b><span>{t('experience.taglineDescription')}</span></div></div><button disabled={unavailable} className={`tour-button ${tour?'playing':''}`} onClick={()=>{enter3d();setTour(v=>!v)}}>{tour?<Pause size={13}/>:<Play size={13} fill="currentColor"/>}{tour?t('experience.stopTour'):t('experience.startTour')}<span>24 S</span></button></div>
  </main><footer><span>© 2026 SALESBEYOND</span><span>{t('experience.footer')} <span className="footer-dot">·</span> {t('experience.footerEmotion')}</span><span>{t('experience.location')} <ArrowUpRight size={11}/></span></footer>
+ {comparisonOpen&&<Suspense fallback={null}><SeatComparisonDialog cards={comparison.cards} resolve={resolveCatalog} observations={sectionInventory.observations} presentation={capturePresentation} currency={event.currency} ownedIds={ownedIds} unavailable={unavailable} onClose={closeComparison} onClear={comparison.clear} onRemove={comparison.remove} onView={target=>{setComparisonOpen(false);previewFromList(resolveCurrent(target.id)??target);enter3d();}}/></Suspense>}
  {(info||review)&&<div className="modal-backdrop" onClick={()=>{setInfo(false);setReview(false)}}><section className="modal" ref={modal} role="dialog" aria-modal="true" aria-labelledby="about-title" onClick={e=>e.stopPropagation()}><button className="close-modal" aria-label={t('modal.close')} onClick={()=>{setInfo(false);setReview(false)}}><X/></button>{review?<><div className="eyebrow">{t('modal.selectionEyebrow')}</div><h2 id="about-title">{t('modal.selectionTitle',{count:basket.length})}</h2><p>{basket.map(s=>t('hold.seatDetails',{sector:s.sectorId,row:s.row,seat:s.number})).join('; ')}</p><strong className="review-total">{t('modal.total',{price:money(demoTotalMinor,event.currency)})}</strong><p>{liveHold.mode==='service'?t('modal.liveSummary'):t('modal.demoSummary')}</p>{liveHold.mode==='service'&&<button className="primary-button" onClick={()=>{setReview(false);requestAnimationFrame(()=>{holdArea.current?.focus({preventScroll:true});holdArea.current?.scrollIntoView({block:'start',behavior:'auto'});});}}>{t('modal.checkHold')} <ArrowRight size={16}/></button>}<button className="primary-button" onClick={()=>setReview(false)}>{t('modal.back')} <ArrowRight size={16}/></button></>:<><div className="eyebrow">{t('modal.aboutEyebrow')}</div><h2 id="about-title">{t('modal.aboutTitle')}</h2><p>{t('modal.aboutDescription')}</p><p>{t('modal.aboutGeometry')}</p><button className="primary-button" onClick={()=>setInfo(false)}>{t('modal.explore')} <ArrowRight size={16}/></button></>}</section></div>}
  </div>
 }

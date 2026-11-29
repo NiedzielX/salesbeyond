@@ -1,0 +1,43 @@
+.compare-dialog {
+  width: min(1060px, calc(100% - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 24px;
+  overflow: hidden;
+  border: 1px solid #dce4ee;
+  border-radius: 14px;
+  background: var(--club-surface, #fff);
+  color: #17243a;
+  box-shadow: 0 20px 90px #192f4a33;
+}
+.compare-dialog[open] { display: flex; flex-direction: column; }
+.compare-dialog-content { overflow: auto; overscroll-behavior: contain; min-height: 0; padding: 4px; margin: -4px; }
+.compare-dialog::backdrop { background: #192f4a80; }
+.compare-dialog-header { flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+.compare-dialog-header h2 { margin: 0; }
+.compare-dialog-header small { color: #50647e; font-size: 14px; letter-spacing: normal; white-space: nowrap; }
+.compare-dialog .compare-close { width: 44px; padding: 0; flex: none; }
+.compare-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; list-style: none; margin: 0; padding: 0; }
+.compare-grid[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
+.compare-grid[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.compare-card { display: flex; flex-direction: column; min-width: 0; border: 1px solid #dce4ee; border-radius: 10px; background: #fff; }
+.compare-image { display: grid; place-items: center; aspect-ratio: 16/9; background: #edf2f8; border-radius: 9px 9px 0 0; overflow: hidden; }
+.compare-image img { display: block; width: 100%; height: 100%; object-fit: contain; background: #202c3d; }
+.compare-image span { display: flex; align-items: center; gap: 8px; padding: 12px; color: #50647e; }
+.compare-card-body { display: flex; flex: 1; flex-direction: column; padding: 14px; gap: 6px; overflow-wrap: anywhere; }
+.compare-card h3 { margin: 0; font-size: 15px; }
+.compare-card p { margin: 0; color: #50647e; }
+.compare-capture-meta, .compare-price, .compare-reading { display: grid; gap: 4px; font-size: 12px; color: #50647e; }
+.compare-capture-meta strong { color: #775115; }
+.compare-price { margin-top: 8px; border-top: 1px solid #e4eaf1; padding-top: 10px; }
+.compare-price strong { font-size: 22px; color: #17243a; }
+.compare-reading time { white-space: nowrap; }
+.compare-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 12px; }
+.compare-card-actions .compare-view { flex: 1; background: var(--club-primary); color: var(--club-primary-contrast); border-color: transparent; }
+.compare-clear { margin-top: 16px; }
+@media (max-width: 700px) {
+  .compare-dialog { padding: 14px; }
+  .compare-dialog-header h2 { font-size: 23px; }
+  .compare-grid[data-count] { grid-template-columns: minmax(0, 1fr); }
+}

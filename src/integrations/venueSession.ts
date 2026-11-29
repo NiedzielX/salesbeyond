@@ -1,4 +1,5 @@
 import type {Venue3DHandle} from '@seatlayer/core/view3d';
+import type {SeatCaptureContext} from '../domain/seatComparison.ts';
 import type {Selection} from '../domain/selection.ts';
 import {createVenueNavigator,type VenueHandle} from './localVenue.ts';
 import {createVenueEvents} from './venueEvents.ts';
@@ -9,11 +10,12 @@ export type ManagedVenue=VenueHandle&Pick<Venue3DHandle,'resize'>&Partial<{setPr
 type Dependencies={
  host:Parameters<typeof createVenueEvents>[0];
  revision:number;
+ captureContext?:SeatCaptureContext;
  load:()=>Promise<(handlers:Events['handlers'])=>ManagedVenue>;
  watchContext:(venue:ManagedVenue,lost:()=>void)=>Cleanup;
  observeResize:(venue:ManagedVenue)=>Cleanup;
- onReady:(arrived:boolean)=>void;
- onPreview:(url:string|null)=>void;
+ onReady:(arrived:boolean,context?:SeatCaptureContext)=>void;
+ onPreview:(url:string|null,context?:SeatCaptureContext)=>void;
  onUnavailable:(reason:unknown)=>void;
  onCleanupError?:(reason:unknown)=>void;
 };
@@ -23,7 +25,7 @@ const keyOf=(state:Selection,revision:number)=>`${state.view}:${state.sector}:${
 export function createVenueSession(deps:Dependencies){
  let closed=false,events:Events|null=null,venue:ManagedVenue|null=null;
  let navigator:ReturnType<typeof createVenueNavigator>|null=null;
- let wanted={state:deps.host.selection(),revision:deps.revision};
+ let wanted={state:deps.host.selection(),revision:deps.revision,captureContext:deps.captureContext};
  let presentation:VenuePresentation|null=null;
  const applyPresentation=()=>{
   const current=venue;
@@ -47,10 +49,10 @@ export function createVenueSession(deps:Dependencies){
  const fail=(reason:unknown)=>{if(closed)return;dispose();deps.onUnavailable(reason);};
  const replay=()=>{
   if(closed||!navigator||!events)return;
-  const key=keyOf(wanted.state,wanted.revision);if(key===applied)return;
+  const key=`${keyOf(wanted.state,wanted.revision)}:${wanted.captureContext?.navigationGeneration??''}`;if(key===applied)return;
   applied=key;
-  const current=navigator,state=wanted.state;
-  void events.command(()=>current.navigate(state)).catch(fail);
+  const current=navigator,{state,captureContext}=wanted;
+  void events.command(()=>current.navigate(state,captureContext)).catch(fail);
  };
  const initialized=Promise.resolve().then(async()=>{
   if(closed)return;
@@ -68,7 +70,7 @@ export function createVenueSession(deps:Dependencies){
  }).catch(fail);
  return {
   initialized,
-  update(state:Selection,revision:number){if(closed)return;wanted={state,revision};replay();},
+  update(state:Selection,revision:number,captureContext?:SeatCaptureContext){if(closed)return;wanted={state,revision,captureContext};replay();},
   setPresentation(next:VenuePresentation){if(closed)return;presentation={...presentation,...next};applyPresentation();},
   dispose,
  };

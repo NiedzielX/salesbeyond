@@ -81,3 +81,21 @@ inventoryOverlay.ts przyjmuje kompletne migawki pojedynczego bloku, zachowuje ws
 
 ## Aktualizacja aktywnego bloku
 useSectionInventory odświeża aktywny blok co15s /focus /ręcznie /zmiana holda. App nakłada ten sam odczyt na grid, ceny, liczniki, reguły i grupy, native2D/SVG i kolorR3F; macierze/geometria pozostająstałe. Własnyholdodróżnionyodcudzego. Nieodczytane bloki nadal są katalogiemdemo, stan źródła komunikowany przy aktywnym bloku. Cena/dostępność jest ponownie sprawdzana przed holdem. Kod i147+1 testy; rzeczywisty WebGL/React odbiór otwarty.
+
+## Porównanie miejsc w wydarzeniu
+
+Kibic może zapisać do trzech miejsc w pamięci otwartego wydarzenia i porównać
+ich perspektywy, rodzaj, cenę bazową przed wyborem rodzaju biletu oraz stan
+ostatniego odczytu bloku. Akcja „Zobacz w 3D” korzysta z istniejącej nawigacji
+po ID. Koszyk i czasowa blokada działają niezależnie.
+
+Zapisywany widok geometryczny ma kontekst wydarzenia, miejsca, generacji
+nawigacji i ustawień profilu, dachu oraz widowni. Miniatura powstaje po
+jawnym dodaniu lub odświeżeniu, mieści się w 640×360 i waży do 250 KiB
+zakodowanych danych obrazu. Brak gotowego podglądu daje placeholder.
+
+Panel korzysta z już zaakceptowanych odczytów usługi dla poszczególnych
+bloków. Po 30 sekundach, błędzie odświeżenia lub zmianie wersji katalogu
+wraca do cen z katalogu demo i oznacza dostępność jako niepotwierdzoną.
+Czas ostatniego odczytu pozostaje widoczny. Zmiana wydarzenia czyści karty,
+a zmiana języka lub profilu zachowuje je i aktualizuje etykiety.

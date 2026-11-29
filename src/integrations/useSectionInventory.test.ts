@@ -72,6 +72,8 @@ test('event status survives navigation and pending or failed inventory, then fol
     await commit(true, sectionA[0]);
     await resolveNext(response(sectionA, 'closed', 1));
     assert.equal(latest?.eventStatus, 'closed');
+    const acceptedAt = latest?.observations.bySection[sectionA[0]].acceptedAt;
+    assert.equal(typeof acceptedAt, 'number');
 
     await act(async () => { latest?.refresh(); });
     assert.equal(latest?.loading, true);
@@ -80,9 +82,13 @@ test('event status survives navigation and pending or failed inventory, then fol
     assert.ok(refreshFailure);
     await act(async () => { refreshFailure.reject(new Error('offline')); await Promise.resolve(); });
     assert.equal(latest?.error, true);
+    assert.equal(latest?.observations.bySection[sectionA[0]].failed, true);
+    assert.equal(latest?.observations.bySection[sectionA[0]].acceptedAt, acceptedAt);
     assert.ok(latest?.snapshot.bySection[sectionA[0]], 'a failed refresh retains the last accepted service snapshot');
 
     await commit(true, sectionB[0]);
+    assert.equal(latest?.observations.bySection[sectionA[0]].acceptedAt, acceptedAt);
+    assert.equal(latest?.observations.bySection[sectionB[0]], undefined);
     assert.equal(latest?.eventStatus, 'closed', 'status remains available while the next section is loading');
     const failedRequest = requests.shift();
     assert.ok(failedRequest);
@@ -94,6 +100,9 @@ test('event status survives navigation and pending or failed inventory, then fol
 
     await commit(true, sectionB[0]);
     await resolveNext(response(sectionB, 'open', 2));
+    assert.equal(latest?.observations.bySection[sectionA[0]].seats, undefined, 'a catalog bump clears older section data');
+    assert.equal(latest?.observations.bySection[sectionA[0]].acceptedAt, acceptedAt);
+    assert.equal(typeof latest?.observations.bySection[sectionB[0]].acceptedAt, 'number');
     assert.equal(latest?.eventStatus, 'open', 'a successful response can authoritatively reopen the event');
 
     await commit(true, sectionA[0]);
@@ -104,6 +113,7 @@ test('event status survives navigation and pending or failed inventory, then fol
     assert.equal(latest?.eventStatus, 'open', 'a disposed section response cannot replace the event status');
 
     await commit(false, null);
+    assert.deepEqual(latest?.observations.bySection, {});
     assert.equal(latest?.eventStatus, null, 'disabling live inventory resets its event status');
   } finally {
     await act(async () => { root.unmount(); });

@@ -1,3 +1,4 @@
+import {seatComparisonPl} from './seatComparison.ts';
 import {scene3dPl} from './scene3d.ts';
 import {seatPreviewPl} from './seatPreview.ts';
 import {sceneControlsPl} from './sceneControls.ts';
@@ -12,6 +13,7 @@ const pl = {
   ...experiencePl,
   ...seatBrowserPl,
   ...seatPreviewPl,
+  ...seatComparisonPl,
   ...sceneControlsPl,
   ...mapLabelsPl,
   ...scene3dPl,

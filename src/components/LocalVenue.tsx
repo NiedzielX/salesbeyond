@@ -1,5 +1,6 @@
 import {useEffect,useRef} from 'react';
 import type {Seat,SectorId} from '../data/stadium';
+import type {SeatCaptureContext} from '../domain/seatComparison';
 import type {Selection} from '../domain/selection';
 import {domainSeat} from '../data/venueChart';
 import {createVenueSession} from '../integrations/venueSession';
@@ -7,7 +8,7 @@ import {watchContextLoss} from './contextLoss';
 import {webGL2Available} from '../domain/webglSupport';
 import {useI18n} from './I18nProvider';
 import {presentationPort,type VenuePresentation} from '../integrations/nativePresentation';
-type Props=Selection&{roof:boolean;reset:number;onSector:(id:SectorId)=>void;onSeat:(seat:Seat)=>void;onOverview:()=>void;onReady:(arrived:boolean)=>void;onUnavailable:()=>void;onPreview:(url:string|null)=>void};
+type Props=Selection&{roof:boolean;reset:number;onSector:(id:SectorId)=>void;onSeat:(seat:Seat)=>void;onOverview:()=>void;captureContext:SeatCaptureContext|null;onReady:(arrived:boolean,context?:SeatCaptureContext)=>void;onUnavailable:()=>void;onPreview:(context:SeatCaptureContext,url:string|null)=>void};
 export default function LocalVenue(props:Props){
  const {t}=useI18n();
  const translate=useRef(t);translate.current=t;
@@ -23,6 +24,7 @@ export default function LocalVenue(props:Props){
   if(!webGL2Available()){console.info('Local stadium: WebGL2 is unavailable.');latest.current.onUnavailable();return;}
   const current=createVenueSession({
    revision:latest.current.reset,
+   captureContext:latest.current.captureContext??undefined,
    host:{selection:()=>latest.current,onSeat:seat=>latest.current.onSeat(seat),onSector:id=>latest.current.onSector(id),onOverview:()=>latest.current.onOverview()},
    load:async()=>{
     const [{prepareLocalScene},{mountVenue3D}]=await Promise.all([import('../integrations/localScene'),import('@seatlayer/core/view3d')]);
@@ -51,14 +53,14 @@ export default function LocalVenue(props:Props){
     try{observer.observe(element);}catch(reason){observing=false;observer.disconnect();throw reason;}
     return()=>{observing=false;observer.disconnect();};
    },
-   onReady:arrived=>latest.current.onReady(arrived),onPreview:url=>latest.current.onPreview(url),
+   onReady:(arrived,context)=>latest.current.onReady(arrived,context),onPreview:(url,context)=>{if(context)latest.current.onPreview(context,url);},
    onUnavailable:reason=>{console.error('Local stadium could not run',reason);latest.current.onUnavailable();},
    onCleanupError:reason=>console.warn('Local stadium cleanup failed',reason),
   });
   session.current=current;
   return()=>{if(session.current===current)session.current=null;current.dispose();element.replaceChildren();};
  },[props.roof]);
- useEffect(()=>{session.current?.update({sector:props.sector,row:props.row,seat:props.seat,view:props.view},props.reset);},[props.sector,props.row,props.seat,props.view,props.reset]);
+ useEffect(()=>{session.current?.update({sector:props.sector,row:props.row,seat:props.seat,view:props.view},props.reset,props.captureContext??undefined);},[props.sector,props.row,props.seat,props.view,props.reset,props.captureContext]);
  return <div className="local-venue" ref={host} onKeyDownCapture={event=>{
   if(event.key==='Escape'&&latest.current.view!=='overview'){event.preventDefault();event.stopPropagation();latest.current.onOverview();}
  }}/>

@@ -8,15 +8,16 @@ import {eyePosition,flightDuration,flightPoint,flightProgress,lookTarget,overvie
 import type {View} from '../domain/selection.ts';
 import {aimRotation,rotateFlight} from './cameraRotation.ts';
 import {constrainOrbitTarget,pauseOrbit,recenterCamera,sectorMaxPolarAngle,sectorPanBounds} from './cameraControls.ts';
+import type {SeatCaptureContext} from '../domain/seatComparison.ts';
 import {captureSeatPreview} from './seatPreview.ts';
 
 export type RecenterRequest=Readonly<{token:number;seatId:string}>;
 export type StadiumCameraProps={
- view:View;seat:Seat|null;sector:SectorId|null;row:number;rowFocused?:boolean;reset:number;crowd:boolean;flying:boolean;
- navigationGeneration:number;recenterRequest:RecenterRequest|null;onReady:(generation:number)=>void;onPreview:(image:string|null)=>void;
+ view:View;seat:Seat|null;sector:SectorId|null;row:number;rowFocused?:boolean;reset:number;flying:boolean;
+ navigationGeneration:number;recenterRequest:RecenterRequest|null;onReady:(generation:number)=>void;captureContext:SeatCaptureContext|null;onPreview:(context:SeatCaptureContext,image:string|null)=>void;
 };
 
-export function StadiumCamera({view,seat,sector,row,rowFocused,reset,crowd,flying,navigationGeneration,recenterRequest,onReady,onPreview}:StadiumCameraProps){
+export function StadiumCamera({view,seat,sector,row,rowFocused,reset,flying,navigationGeneration,recenterRequest,onReady,captureContext,onPreview}:StadiumCameraProps){
  const controls=useRef<OrbitControlsType>(null);const lastNavigation=useRef<{key:string;view:View}|null>(null);const manualCamera=useRef(false);const {camera,gl,size,scene}=useThree();
  const aspect=size.width/Math.max(1,size.height);const framingAspect=view==='seat'?1.5:aspect;const focusedRow=view==='sector'&&rowFocused?row:undefined;
  const panBounds=useMemo(()=>{const bounds=view==='sector'&&sector?sectorBounds(sector):null;return bounds?sectorPanBounds(new THREE.Box3(new THREE.Vector3(...bounds.min),new THREE.Vector3(...bounds.max))):null;},[view,sector]);
@@ -27,7 +28,8 @@ export function StadiumCamera({view,seat,sector,row,rowFocused,reset,crowd,flyin
  if(previous===null||previous.key===navigation){camera.position.set(...to.current);camera.quaternion.copy(toRotation.current);flight.current=false;const direction=new THREE.Vector3(...target.current).sub(camera.position);angles.current={yaw:Math.atan2(direction.x,direction.z),pitch:Math.atan2(direction.y,Math.hypot(direction.x,direction.z))};if(controls.current){controls.current.target.set(...target.current);controls.current.enabled=view!=='seat';}onReady(navigationGeneration);}
  lastNavigation.current={key:navigation,view};},[view,seat?.id,sector,reset,camera,framingAspect,focusedRow,navigationGeneration,onReady]);
  useLayoutEffect(()=>{if(!recenterRequest||recenterRequest.token===consumedRecenter.current)return;consumedRecenter.current=recenterRequest.token;if(view!=='seat'||recenterRequest.seatId!==seat?.id||flying||flight.current)return;const next=recenterCamera(camera.position.toArray() as Point);camera.quaternion.copy(next.quaternion);camera.updateMatrixWorld();angles.current={yaw:next.yaw,pitch:next.pitch};target.current=[0,1,0];controls.current?.target.set(...target.current);},[recenterRequest?.token,recenterRequest?.seatId,view,seat?.id,flying,camera]);
- useLayoutEffect(()=>{if(view==='seat'&&seat&&!flying&&!flight.current)onPreview(captureSeatPreview(()=>gl.render(scene,camera),gl.domElement));},[view,seat?.id,flying,crowd,aspect,camera,gl,scene]);
+ // The scene's layout effects commit camera, crowd and palette before this readback.
+ useEffect(()=>{if(view==='seat'&&seat?.id===captureContext?.seatId&&captureContext&&!flying&&!flight.current)onPreview(captureContext,captureSeatPreview(()=>gl.render(scene,camera),gl.domElement));},[view,seat?.id,flying,captureContext,aspect,camera,gl,scene,onPreview]);
  useEffect(()=>{const canvas=gl.domElement;let pointer:number|null=null;let last=[0,0];const down=(e:PointerEvent)=>{if(view!=='seat'||flight.current)return;pointer=e.pointerId;last=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)};const move=(e:PointerEvent)=>{if(pointer!==e.pointerId||view!=='seat'||flight.current)return;angles.current.yaw-=(e.clientX-last[0])*.004;angles.current.pitch=Math.max(-.75,Math.min(.65,angles.current.pitch+(e.clientY-last[1])*.004));last=[e.clientX,e.clientY];camera.lookAt(...lookTarget(camera.position.toArray() as Point,angles.current.yaw,angles.current.pitch))};const up=()=>{pointer=null};canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);return()=>{canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',up)};},[view,camera,gl]);
  useFrame((_,delta)=>{if(!controls.current)return;if(!flight.current){if(panBounds&&controls.current.enabled)constrainOrbitTarget(camera,controls.current.target,panBounds);return;}elapsed.current+=delta;const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;camera.position.set(...flightPoint(from.current,to.current,elapsed.current,reduced,flightControl.current));rotateFlight(fromRotation.current,toRotation.current,flightProgress(elapsed.current,reduced),camera.quaternion);if(reduced||elapsed.current>=flightDuration){flight.current=false;const d=new THREE.Vector3(...target.current).sub(camera.position);angles.current={yaw:Math.atan2(d.x,d.z),pitch:Math.atan2(d.y,Math.hypot(d.x,d.z))};controls.current.target.set(...target.current);controls.current.enabled=view!=='seat';onReady(navigationGeneration);}});
  const maxDistance=330*overviewScale(view==='sector'?1.5:aspect);

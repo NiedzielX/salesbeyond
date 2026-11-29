@@ -1,0 +1,29 @@
+.compare-toolbar {
+  flex-shrink: 0;
+  display: grid;
+  gap: 6px;
+  padding: 8px 16px;
+  border-bottom: 1px solid #e5eaf2;
+}
+.compare-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.compare-actions button { flex: 1; }
+.compare-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #cbd8e9;
+  border-radius: 6px;
+  background: #fff;
+  color: #294b6f;
+  font-size: 12px;
+  font-weight: 600;
+}
+.compare-button:not(:disabled):hover { border-color: var(--club-primary); }
+.compare-button:disabled { opacity: .6; }
+.compare-button[data-saved="true"] { background: #eef4fb; }
+.compare-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.compare-notice { color: #415b78; font-size: 12px; }
+.compare-notice:empty { display: none; }

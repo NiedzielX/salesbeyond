@@ -8,7 +8,7 @@ import {createEneaModel} from '../integrations/eneaModel';
 import {createBeyondAdvertising} from '../integrations/beyondAdvertising';
 import {eneaLayout} from '../data/eneaLayout';
 import {watchContextLoss} from './contextLoss';
-import {useClubPresentation} from './useClubPresentation';
+import type {ClubPresentation} from '../data/clubPresentation';
 import {installSeatPicking} from '../integrations/seatPicking';
 import {writeSeatTransforms,createSeatColors,seatsWithChairs} from '../integrations/seatInstances';
 import Crowd from './Crowd';
@@ -16,13 +16,13 @@ import LandscapeTrees from './LandscapeTrees';
 import type {Point} from '../domain/camera';
 import type { View } from '../domain/selection';
 import {webGL2Available} from '../domain/webglSupport';
-import {StadiumCamera,type RecenterRequest} from './StadiumCamera';
+import {StadiumCamera,type StadiumCameraProps} from './StadiumCamera';
 import {rowHighlightPaths} from '../domain/rowHighlight';
 import AccessiblePlatforms from './AccessiblePlatforms';
 import {accessiblePlatformForSeat} from '../data/accessiblePlatforms';
 import {useI18n} from './I18nProvider';
 export type { View } from '../domain/selection';
-type Props = {sector: SectorId | null; seat:Seat|null; row:number;rowFocused?:boolean; chosenIds:readonly string[]; inventory?:ReadonlyMap<string,Seat>; view:View; roof:boolean; crowd:boolean; flying:boolean; navigationGeneration:number; recenterRequest:RecenterRequest|null; currency?:string; onSector:(id:SectorId,row?:number)=>void; onSeat:(seat:Seat)=>void; reset:number; onReady:(generation:number)=>void; onUnavailable:()=>void;onPreview:(image:string|null)=>void};
+type Props = {sector: SectorId | null; seat:Seat|null; row:number;rowFocused?:boolean; chosenIds:readonly string[]; inventory?:ReadonlyMap<string,Seat>; view:View; roof:boolean; crowd:boolean; flying:boolean; navigationGeneration:number; recenterRequest:StadiumCameraProps['recenterRequest']; profile:ClubPresentation; captureContext:StadiumCameraProps['captureContext']; currency?:string; onSector:(id:SectorId,row?:number)=>void; onSeat:(seat:Seat)=>void; reset:number; onReady:(generation:number)=>void; onUnavailable:()=>void;onPreview:StadiumCameraProps['onPreview']};
 function Box({position,size,color,rotation=0,tiltX=0,tiltZ=0}: {position:[number,number,number];size:[number,number,number];color:string;rotation?:number;tiltX?:number;tiltZ?:number}){return <mesh position={position} rotation={[tiltX,rotation,tiltZ]} receiveShadow castShadow><boxGeometry args={size}/><meshStandardMaterial color={color} roughness={.8}/></mesh>}
 function Architecture({roof,view,side}:{roof:boolean;view:View;side:number}){
  const parts=useMemo(()=>[...createEneaModel(),...createBeyondAdvertising()],[]);
@@ -35,9 +35,8 @@ function Pitch(){
  return [rect(105,68),[[0,.15,-34],[0,.15,34]] as [number,number,number][],...[-1,1].flatMap(s=>[rect(16.5,40.32,s*44.25),rect(5.5,18.32,s*49.75)]),Array.from({length:65},(_,i)=>[Math.cos(i/64*Math.PI*2)*9.15,.15,Math.sin(i/64*Math.PI*2)*9.15] as [number,number,number])];},[]);
  return <group><Box position={[0,-.4,0]} size={[119,.7,82]} color="#417a55"/>{Array.from({length:14},(_,i)=><Box key={i} position={[-48.75+i*7.5,0,0]} size={[7.5,.12,68]} color={i%2?'#72a16a':'#7caa73'}/>)}{markings.map((p,i)=><Line key={i} points={p} color="#edf4dd" lineWidth={1.2}/>)}{[-1,1].map(s=><group key={s}><Line points={[[s*52.5,.2,-3.66],[s*52.5,2.44,-3.66],[s*52.5,2.44,3.66],[s*52.5,.2,3.66]]} color="white" lineWidth={3}/></group>)}</group>
 }
-function DemoSeats({sector,onSeat,selected,interactive,row,focusRow,overview,onSector,emphasized,chosen,inventory,currency}:{sector:SectorId;onSeat:(seat:Seat)=>void;selected:Seat|null;interactive:boolean;row:number;focusRow:boolean;overview:boolean;onSector:(id:SectorId,row?:number)=>void;emphasized:boolean;chosen:ReadonlySet<string>;inventory?:ReadonlyMap<string,Seat>;currency:string}){
+function DemoSeats({sector,onSeat,selected,interactive,row,focusRow,overview,onSector,emphasized,chosen,inventory,currency,profile}:{sector:SectorId;onSeat:(seat:Seat)=>void;selected:Seat|null;interactive:boolean;row:number;focusRow:boolean;overview:boolean;onSector:(id:SectorId,row?:number)=>void;emphasized:boolean;chosen:ReadonlySet<string>;inventory?:ReadonlyMap<string,Seat>;currency:string;profile:ClubPresentation}){
  const {t,money}=useI18n();
- const profile=useClubPresentation();
  const ref=useRef<THREE.InstancedMesh>(null);const backs=useRef<THREE.InstancedMesh>(null);const all=useMemo(()=>sectorSeats(sector),[sector]);
  const seats=useMemo(()=>seatsWithChairs(all),[all]);
  const bays=useMemo(()=>all.filter(seat=>seat.kind==='wheelchair_bay'),[all]);
@@ -76,7 +75,7 @@ return <><color attach="background" args={['#eef1f3']}/><fog attach="fog" args={
 <AccessiblePlatforms sector={p.view==='sector'?p.sector:null} onSeat={p.onSeat} inventory={p.inventory}/>
 {allSectors.map(s=><group key={s.id}>
 {p.view==='overview'&&<Html position={sectorFrame(s.id).target.map((v,i)=>v+(i===1?6:0)) as Point} center distanceFactor={180} zIndexRange={[5,0]}><button className={`sector-label ${hover===s.id?'active':''}`} onMouseEnter={()=>setHover(s.id)} onMouseLeave={()=>setHover(null)} onClick={()=>p.onSector(s.id)}>{s.id}<span> ↗</span></button></Html>}
-<DemoSeats chosen={chosen} inventory={p.inventory} currency={p.currency??'PLN'} sector={s.id} selected={p.seat} row={p.row} onSeat={p.onSeat} onSector={p.onSector} overview={p.view==='overview'} emphasized={p.view==='overview'&&hover===s.id} interactive={p.view!=='seat'} focusRow={p.view==='sector'&&!!p.rowFocused&&p.sector===s.id}/></group>)}
+<DemoSeats profile={p.profile} chosen={chosen} inventory={p.inventory} currency={p.currency??'PLN'} sector={s.id} selected={p.seat} row={p.row} onSeat={p.onSeat} onSector={p.onSector} overview={p.view==='overview'} emphasized={p.view==='overview'&&hover===s.id} interactive={p.view!=='seat'} focusRow={p.view==='sector'&&!!p.rowFocused&&p.sector===s.id}/></group>)}
 <Crowd enabled={p.crowd} view={p.view} seatId={p.seat?.id??null} flying={p.flying}/>
 <StadiumCamera {...p}/></>}
 function Unavailable({notify}:{notify:()=>void}){

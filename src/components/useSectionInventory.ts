@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import type {Seat} from '../data/stadium.ts';
 import {createSeatInventoryOverlay, type InventoryOverlayState} from '../domain/inventoryOverlay.ts';
+import type {InventoryObservations} from '../domain/seatComparison.ts';
 import {createSeatHoldClient,type SeatInventory} from '../integrations/seatHoldClient.ts';
 
 const POLL_INTERVAL_MS = 15_000;
@@ -13,6 +14,7 @@ export type SectionInventorySnapshot = Readonly<{
   updatedAt: number | null;
   eventStatus:SeatInventory['status']|null;
   refresh: () => void;
+  observations: InventoryObservations;
 }>;
 
 const emptySnapshot = (eventId:string): InventoryOverlayState => Object.freeze({
@@ -38,6 +40,8 @@ export function useSectionInventory(
   ownedIdsRef.current = ownedHoldIds;
 
   const [snapshot, setSnapshot] = useState<InventoryOverlayState>(()=>emptySnapshot(eventId));
+  const [observations, setObservations] = useState<InventoryObservations>(() => ({eventId, bySection: {}}));
+  const acceptedVersion = useRef({eventId, version: 0});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [eventStatus,setEventStatus]=useState<SeatInventory['status']|null>(null);
@@ -54,7 +58,11 @@ export function useSectionInventory(
       setLoading(false);
       setError(false);
       setUpdatedAt(null);
-      if (!enabled) setEventStatus(null);
+      if (!enabled) {
+        setEventStatus(null);
+        setObservations({eventId, bySection: {}});
+        acceptedVersion.current = {eventId, version: 0};
+      }
       return;
     }
 
@@ -84,15 +92,31 @@ export function useSectionInventory(
           const inventory = await client.inventory(eventId, sectorId);
           if (disposed) return;
           if (manualRefreshQueued) continue;
-          setSnapshot(overlay.apply(inventory, {
-            requestSequence,
-            ownedHoldIds: ownedIdsRef.current,
-          }));
+          const previousVersion = acceptedVersion.current.eventId === eventId ? acceptedVersion.current.version : 0;
+          if (inventory.version < previousVersion || inventory.seats?.[0]?.sectionId !== sectorId) throw new Error('Unexpected section inventory');
+          const accepted = overlay.apply(inventory, {requestSequence, ownedHoldIds: ownedIdsRef.current});
+          const acceptedAt = Date.now();
+          acceptedVersion.current = {eventId, version: accepted.version};
+          setSnapshot(accepted);
+          setObservations(previous => {
+            const sections = previous.eventId === eventId ? previous.bySection : {};
+            const bySection = accepted.version > previousVersion
+              ? Object.fromEntries(Object.entries(sections).map(([id, entry]) => [id, {acceptedAt: entry.acceptedAt, failed: entry.failed}]))
+              : {...sections};
+            bySection[sectorId] = {acceptedAt, failed: false, seats: accepted.bySection[sectorId]};
+            return {eventId, bySection};
+          });
           setError(false);
-          setUpdatedAt(Date.now());setEventStatus(inventory.status);
+          setUpdatedAt(acceptedAt);setEventStatus(inventory.status);
         } while (!disposed && manualRefreshQueued);
       } catch {
-        if (!disposed) setError(true);
+        if (!disposed) {
+          setError(true);
+          setObservations(previous => {
+            const sections = previous.eventId === eventId ? previous.bySection : {};
+            return {eventId, bySection: {...sections, [sectorId]: {...sections[sectorId], acceptedAt: sections[sectorId]?.acceptedAt ?? null, failed: true}}};
+          });
+        }
       } finally {
         fetching = false;
         if (!disposed) {setLoading(false);if(manualRefreshQueued)void fetchSection();}
@@ -132,5 +156,5 @@ export function useSectionInventory(
     };
   }, [enabled, sectorId, refresh]);
 
-  return {snapshot, loading, error, updatedAt, eventStatus,refresh};
+  return {snapshot, loading, error, updatedAt, eventStatus, refresh, observations};
 }

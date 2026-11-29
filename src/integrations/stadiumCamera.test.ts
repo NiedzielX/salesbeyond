@@ -4,7 +4,13 @@ import {act,createElement,Fragment} from 'react';
 import {createRoot,extend,useThree,type RootState} from '@react-three/fiber';
 import * as THREE from 'three';
 import {StadiumCamera,type StadiumCameraProps} from '../components/StadiumCamera.ts';
+import {capturePresentationKey,type SeatCaptureContext} from '../domain/seatComparison.ts';
 import {getSeat} from '../data/stadium.ts';
+
+const captureContext=(seatId:string,navigationGeneration=0,crowd=false):SeatCaptureContext=>{
+ const presentation={profile:'poznan-demo' as const,roof:true,crowd};
+ return {eventId:'enea-demo',seatId,navigationGeneration,presentation,presentationKey:capturePresentationKey(presentation)};
+};
 
 class FakeCanvas extends EventTarget{
  style:Record<string,string>={};ownerDocument=new EventTarget();captures=0;
@@ -25,7 +31,7 @@ test('rzeczywista kamera centruje się jednorazowo bez ruchu oka i bez skutków 
  const canvas=new FakeCanvas();let latest:RootState|null=null,ready=0,previews=0;
  const root=createRoot(canvas as unknown as HTMLCanvasElement);
  const seat=getSeat('II-2',1,16);
- let props:StadiumCameraProps={view:'seat',seat,sector:seat.sectorId,row:seat.row,rowFocused:false,reset:0,crowd:false,flying:false,navigationGeneration:0,recenterRequest:null,onReady:()=>{ready++},onPreview:()=>{previews++}};
+ let props:StadiumCameraProps={view:'seat',seat,sector:seat.sectorId,row:seat.row,rowFocused:false,reset:0,captureContext:captureContext(seat.id),flying:false,navigationGeneration:0,recenterRequest:null,onReady:()=>{ready++},onPreview:()=>{previews++}};
  function Observer(){latest=useThree();return null}
  const render=async()=>act(async()=>{root.render(createElement(Fragment,null,createElement(StadiumCamera,props),createElement(Observer)))});
  try{
@@ -70,7 +76,7 @@ test('stary, błędny i odrzucony request nie odtwarza się po renderze ani remo
  globalThis.window={matchMedia:()=>({matches:true,addEventListener(){},removeEventListener(){}})} as unknown as Window&typeof globalThis;
  globalThis.IS_REACT_ACT_ENVIRONMENT=true;
  const seat=getSeat('IV-2',3,12);const canvas=new FakeCanvas();let latest:RootState|null=null;
- const base:StadiumCameraProps={view:'seat',seat,sector:seat.sectorId,row:seat.row,rowFocused:false,reset:0,crowd:false,flying:false,navigationGeneration:0,recenterRequest:{token:10,seatId:seat.id},onReady:()=>undefined,onPreview:()=>undefined};
+ const base:StadiumCameraProps={view:'seat',seat,sector:seat.sectorId,row:seat.row,rowFocused:false,reset:0,captureContext:captureContext(seat.id),flying:false,navigationGeneration:0,recenterRequest:{token:10,seatId:seat.id},onReady:()=>undefined,onPreview:()=>undefined};
  async function mount(props:StadiumCameraProps){
   const root=createRoot(canvas as unknown as HTMLCanvasElement);function Observer(){latest=useThree();return null}
   await root.configure({frameloop:'never',size:{width:390,height:844},camera:{position:[148,138,168],fov:43,near:.1,far:1200},gl:{domElement:canvas,setPixelRatio(){},setSize(){},render(){}} as unknown as THREE.WebGLRenderer});
@@ -101,18 +107,17 @@ test('stare zakończenie lotu nie odblokowuje nowszego wyboru ani nie gubi jego 
  globalThis.window={matchMedia:()=>({matches:false,addEventListener(){},removeEventListener(){}})} as unknown as Window&typeof globalThis;
  globalThis.IS_REACT_ACT_ENVIRONMENT=true;
  const canvas=new FakeCanvas();let latest:RootState|null=null,parentGeneration=0,parentFlying=false;
- const emitted:number[]=[],accepted:number[]=[],previews:number[]=[];
+ const emitted:number[]=[],accepted:number[]=[],previews:SeatCaptureContext[]=[];
  const root=createRoot(canvas as unknown as HTMLCanvasElement);
  function Observer(){latest=useThree();return null}
  const onReady=(generation:number)=>{emitted.push(generation);if(generation===parentGeneration){parentFlying=false;accepted.push(generation)}};
- let renderedSeat=16;
- const onPreview=()=>previews.push(renderedSeat);
+ const onPreview=(context:SeatCaptureContext)=>previews.push(context);
  const props=(number:number,flying:boolean):StadiumCameraProps=>({
-  view:'seat',seat:getSeat('II-2',1,number),sector:'II-2',row:1,rowFocused:true,reset:0,crowd:false,flying,
+  view:'seat',seat:getSeat('II-2',1,number),sector:'II-2',row:1,rowFocused:true,reset:0,captureContext:captureContext(`II-2-1-${number}`,parentGeneration,number===18),flying,
   navigationGeneration:parentGeneration,recenterRequest:null,
   onReady,onPreview,
  });
- const render=async(number:number,flying:boolean)=>{renderedSeat=number;await act(async()=>root.render(createElement(Fragment,null,createElement(StadiumCamera,props(number,flying)),createElement(Observer))))};
+ const render=async(number:number,flying:boolean)=>{await act(async()=>root.render(createElement(Fragment,null,createElement(StadiumCamera,props(number,flying)),createElement(Observer))))};
  try{
   await root.configure({frameloop:'never',size:{width:900,height:555},camera:{position:[148,138,168],fov:43,near:.1,far:1200},gl:{domElement:canvas,setPixelRatio(){},setSize(){},render(){}} as unknown as THREE.WebGLRenderer});
   await render(16,false);
@@ -126,7 +131,7 @@ test('stare zakończenie lotu nie odblokowuje nowszego wyboru ani nie gubi jego 
   await render(18,parentFlying);
   assert.deepEqual(emitted,[0,1,2]);
   assert.deepEqual(accepted,[0,2]);
-  assert.deepEqual(previews,[16,18],'the final seat receives its own thumbnail after the accepted arrival');
+  assert.deepEqual(previews,[captureContext('II-2-1-16'),captureContext('II-2-1-18',2,true)],'the final seat receives its own thumbnail and exact presentation after the accepted arrival');
  }finally{
   await act(async()=>root.unmount());globalThis.window=originalWindow;globalThis.IS_REACT_ACT_ENVIRONMENT=originalAct;
  }
