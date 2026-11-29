@@ -1,5 +1,5 @@
 ---
-status: approved
+status: in-progress
 created: 2026-11-29
 owner: NiedzielX
 related:
@@ -66,7 +66,18 @@ C4a **nie** dodaje runtime endpointu, UI, DB/API, migracji, zależności, sekret
 
 ## Realizacja
 
-Nie rozpoczęto. Propozycja do niezależnego review, potem do decyzji właściciela; agent nie zatwierdza własnej specyfikacji.
+Kontrakt domenowy i testowy adapter opisano w `src/domain/orderContract.ts`
+i `src/domain/checkoutProviderContract.ts`. Deadline używa terminu oryginalnego
+holda i zegara serwera. Spóźnione lub niezgodne kwotą albo walutą zdarzenie
+`paid` kieruje zamówienie do `review_required`. Ponowna płatność w tym stanie
+nie zmienia wyniku i nie potwierdza miejsc.
+
+Reducer zwraca deklarowaną zmianę rezerwacji oraz klucz zaakceptowanego eventu.
+C4b musi spiąć zapis eventu, stanu i efektu w jednej transakcji. Adapter C4b jest
+odpowiedzialny za weryfikację podpisu, reguł timestamp/replay i przypisania
+provider reference do sesji checkout przed oznaczeniem eventu jako zweryfikowany.
+
+Szczegóły i bramki zapisano w [logu C4a](../runs/2026-11-29-c4a-implementation.md).
 
 ## Niezależny review i poprawki
 
