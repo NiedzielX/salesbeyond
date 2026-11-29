@@ -1,0 +1,32 @@
+[
+  {
+    "width": 1440,
+    "event": "enea-demo",
+    "webgl": true,
+    "ids": [
+      "II-2-12-16",
+      "101-1-1"
+    ],
+    "comparison": true,
+    "priceMinor": 6500,
+    "basketPriceVerified": false,
+    "errors": [],
+    "writes": [],
+    "screenshot": "/tmp/salesbeyond-b6-production/1440.png"
+  },
+  {
+    "width": 390,
+    "event": "enea-demo-alt",
+    "webgl": false,
+    "ids": [
+      "II-2-12-16",
+      "101-1-1"
+    ],
+    "comparison": true,
+    "priceMinor": 7800,
+    "basketPriceVerified": true,
+    "errors": [],
+    "writes": [],
+    "screenshot": "/tmp/salesbeyond-b6-production/390.png"
+  }
+]

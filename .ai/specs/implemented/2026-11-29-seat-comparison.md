@@ -164,3 +164,12 @@ Dowody: docs/qa-evidence/seat-comparison-2026-11-29 oraz
 seat-comparison-integration-2026-11-29. Ograniczenia: mockAPI i SwiftShader,
 bez deklaracji fizycznegoGPU/telefonu i bez produkcyjnego odbioruB6.
 
+
+### Publikacja
+
+Po konkretnym pytaniu o publikację właściciel polecił „to dzialaj dalej”.
+Źródła553077b opublikowane jako dpl_5rz6rSQTxAoXHKBhnHUK9apwsHnE READY,
+publiczny alias potwierdzony. Browser z rzeczywistymAPI: desktopWebGL/PL
+oraz mobilefallback/EN pass, obrazy obejrzane. Poprawka cenyB78PLN potwierdzona.
+Dowody: docs/qa-evidence/seat-comparison-production-2026-11-29.
+Nie tworzono holdów, nie zmieniano bazy ani sekretów.

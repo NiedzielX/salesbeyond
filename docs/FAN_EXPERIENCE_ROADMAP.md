@@ -9,7 +9,10 @@ odczytu; działa w3D i fallbacku, PL/EN. Odbiór lokalny desktop/mobile zakończ
 273+1 testów i pełne bramki pass. Naprawiono też ponowne naliczanie mnożnika
 ceny eventB w koszyku. [Spec i kryteria](../.ai/specs/implemented/2026-11-29-seat-comparison.md),
 [dowody integracji](qa-evidence/seat-comparison-integration-2026-11-29/README.md).
-Zmiany czekają na osobną zgodę na publikację; nie są jeszcze na production.
+Po zgodzie właściciela opublikowane: productionREADY
+`dpl_5rz6rSQTxAoXHKBhnHUK9apwsHnE`, źródła553077b. Publiczny desktopWebGL
+oraz mobilefallback i poprawna cenaB78PLN odebrane.
+[Dowody produkcyjne](qa-evidence/seat-comparison-production-2026-11-29/README.md).
 
 ## Dalszy etap: sprzedaż biletów
 

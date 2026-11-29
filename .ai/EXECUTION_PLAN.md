@@ -27,8 +27,10 @@ stan obecny → brak → kryterium odbioru; nie budować ponownie gotowych funkc
 Pierwszy ograniczony przyrost opisano w
 [propozycji checkoutu sandbox](../docs/COMMERCIAL_CHECKOUT_PROPOSAL.md):
 zamówienie z własnego aktywnego holda, autorytatywny snapshot ceny,
-idempotencja i obsługa późnych zdarzeń. Nie jest to jeszcze zatwierdzona
-specyfikacja; bez implementacji płatności ani wyboru operatora.
+idempotencja i obsługa późnych zdarzeń. Formalny [draft C4a](specs/2026-11-29-sandbox-order-contract.md) po niezależnym
+review opisuje pierwszy krok: czysta domena zamówienia i kontrakty, bez runtime,
+UI/DB/API. Nie jest zatwierdzony; bez implementacji płatności ani wyboru operatora.
+C4b musi połączyć to z rzeczywistym operatorem sandbox i trwałą transakcją.
 
 
 Docelowy flow: stadion → miejsce → rezerwacja → checkout → płatność → bilet.
@@ -104,12 +106,14 @@ migracje i publikacja zgodnie z istniejącymi zgodami i AGENTS §6.
    Back/Forward i bezpośredni URLB; po release wybórB działa. Osobny quote/hold
    eventB również pass, cleanup obu własnych sesji potwierdzony. Pozostałe
    przypadki B1 (m.in. wyścigi inventory i błędne linki) nie są tym zamknięte.
-10. **B6 — odebrane lokalnie29.11, gotowe do publikacji po zgodzie**:
+10. **B6 — opublikowane i odebrane29.11**:
     porównanie do3 miejsc, jawne kadry/ceny/świeżość, exact powrót; brak
     mutacji koszyka/holda. Kod775edc6, dowody5beb0bb, root QA obu mobile
     i niezależny review pass. Spec w implemented/2026-11-29-seat-comparison.md.
     Zintegrowane273+1 testów, pełne bramki pass. Poprawka cenyB4be9807
-    również odebrana. Brak nowych migracji lub sekretów.
+    również odebrana. Po zgodzie „to dzialaj dalej” productionREADY
+    dpl_5rz6rSQTxAoXHKBhnHUK9apwsHnE ze źródeł553077b; publiczny alias,
+    desktopWebGL/mobilefallback i koszykB78PLN pass. Brak migracji/sekretów.
 
 **Dostarczone**: 38 078 ID / 19 bloków; model/2D/3D; koszyk/grupy/filtry; Supabase/Vercel i atomowe holdy; current recovery; aktualizowany wybrany blok 2D/3D/panel; B3; 190+1 testów, prawdziwe PG/HTTP i publiczny browser QA. Nie planować ponownej budowy już połączonego backendu.
 
