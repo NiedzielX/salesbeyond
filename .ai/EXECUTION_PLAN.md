@@ -33,6 +33,9 @@ Kodcab40cb, pełne bramki283+1 i niezależny review oraz root typeproof/focused/
 pass. [Rekomendacja operatora](../docs/PAYMENT_PROVIDER_RECOMMENDATION.md):
 Stripe Checkout sandbox, karty/BLIK; wybór nadal do właściciela.
 C4b musi połączyć model z operatorem i atomową rezerwacją całej grupy.
+[Draft C4b](specs/2026-11-29-stripe-sandbox-checkout.md) opisuje widoczny
+sandbox checkout i osobną rezerwację zamówienia na około 30 minut (propozycja 31 minut z buforem). Stripe i zakres nadal do
+wyboru/zatwierdzenia; nie wdrożono realnych płatności ani nowego backendu.
 
 
 Docelowy flow: stadion → miejsce → rezerwacja → checkout → płatność → bilet.

@@ -18,6 +18,10 @@ import type {NormalizedPaymentEvent, VerifiedPaymentEvent} from ${providerPath};
 declare const plain: NormalizedPaymentEvent;
 declare const trusted: VerifiedPaymentEvent;
 declare const order: OrderState;
+// @ts-expect-error A paid event must carry the authoritative comparison amount.
+const missingAmount: NormalizedPaymentEvent = {providerId:'p', providerEventId:'e', orderId:'o', kind:'paid', currency:'PLN'};
+// @ts-expect-error A paid event must carry its currency as well as its amount.
+const missingCurrency: NormalizedPaymentEvent = {providerId:'p', providerEventId:'e', orderId:'o', kind:'paid', amountMinor:15099};
 // @ts-expect-error Normalized fields alone do not carry adapter verification provenance.
 const forged: VerifiedPaymentEvent = plain;
 // @ts-expect-error An unverified notification cannot enter the payment reducer.

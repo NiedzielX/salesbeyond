@@ -34,7 +34,7 @@ klubu; rekomendacja dotyczy szybkości integracji MVP, nie najniższego kosztu.
 [expires_at Checkout Session](https://docs.stripe.com/api/checkout/sessions/create)
 może wynosić od30min do24h od utworzenia. Nie podłączać go wprost do obecnego
 10-minutowego holda. C4b musi jawnie uzgodnić odrębną, transakcyjnie wspartą
-rezerwację na płatność i jej deadline. Najprostsza opcja sandbox:30min na order,
+rezerwację na płatność i jej deadline. Najprostsza opcja sandbox: około 30 minut na order (propozycja 31 minut z buforem transportu),
 przy zachowaniu10min na zwykły wybór miejsca; to propozycja wymagająca akceptacji.
 
 Alternatywa dla krótszej rezerwacji: [jawne expire sesji](https://docs.stripe.com/api/checkout/sessions/expire)
