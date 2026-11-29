@@ -27,10 +27,12 @@ stan obecny → brak → kryterium odbioru; nie budować ponownie gotowych funkc
 Pierwszy ograniczony przyrost opisano w
 [propozycji checkoutu sandbox](../docs/COMMERCIAL_CHECKOUT_PROPOSAL.md):
 zamówienie z własnego aktywnego holda, autorytatywny snapshot ceny,
-idempotencja i obsługa późnych zdarzeń. Formalny [draft C4a](specs/2026-11-29-sandbox-order-contract.md) po niezależnym
-review opisuje pierwszy krok: czysta domena zamówienia i kontrakty, bez runtime,
-UI/DB/API. Nie jest zatwierdzony; bez implementacji płatności ani wyboru operatora.
-C4b musi połączyć to z rzeczywistym operatorem sandbox i trwałą transakcją.
+idempotencja i obsługa późnych zdarzeń. [C4a](specs/implemented/2026-11-29-sandbox-order-contract.md) zatwierdzone29.11
+oraz zaimplementowane: czysta domena zamówienia/kontrakty, bez runtime/UI/DB/API.
+Kodcab40cb, pełne bramki283+1 i niezależny review oraz root typeproof/focused/build
+pass. [Rekomendacja operatora](../docs/PAYMENT_PROVIDER_RECOMMENDATION.md):
+Stripe Checkout sandbox, karty/BLIK; wybór nadal do właściciela.
+C4b musi połączyć model z operatorem i atomową rezerwacją całej grupy.
 
 
 Docelowy flow: stadion → miejsce → rezerwacja → checkout → płatność → bilet.

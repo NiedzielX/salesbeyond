@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: implemented
 created: 2026-11-29
 owner: NiedzielX
 related:
@@ -41,7 +41,7 @@ C4a **nie** dodaje runtime endpointu, UI, DB/API, migracji, zależności, sekret
 
 ## Kryteria akceptacji
 
-- **AC1:** testy hold→snapshot akceptują aktywny, przyszły hold; odrzucają statusy terminalne, past expiry, event mismatch, duplikaty ID, ujemne/niecałkowite/unsafe kwoty, błędny currency/version i sum mismatch.
+- **AC1:** testy hold→snapshot akceptują aktywny, przyszły hold; odrzucają statusy terminalne, past expiry, event mismatch, duplikaty ID, ujemne/niecałkowite/unsafe kwoty, błędny format waluty lub niezgodność z konfiguracją, błędny version i sum mismatch.
 - **AC2:** test potwierdza dokładną równość groszy, waluty, event/version, item order, ticket type i opcjonalnych metadanych; mutowanie źródłowego obiektu nie zmienia snapshotu.
 - **AC3:** dwa identyczne requesty z tą samą idempotency identity zwracają ten sam logiczny rezultat; ten sam klucz wyszukiwania ze zmienionym hold/version/item/kwotą daje konflikt. Zmiana event/session scope/key oznacza odrębny zakres lookup, nie konflikt fingerprintu; dostępność miejsca nadal musi wymusić przyszła transakcja C4b. Checkout adapter test fixture otrzymuje identyczny, stabilny klucz przy retry order.
 - **AC4:** tablica przejść obejmuje pending, każdą terminalną ścieżkę, duplicate, cancel, expiry, late paid, failed→paid zawsze review_required (także przed deadline), paid→failed/refund notice i zdarzenia out-of-order. Wynik nigdy nie cofa terminalnego stanu ani nie nazywa late paid zwykłym sukcesem.
@@ -96,3 +96,30 @@ blockerów. C4a nadal draft; wybór operatora i sandbox E2E należą do C4b.
 Właściciel29.11 odpowiedział „zatwierdzam” na konkretne pytanie o C4a.
 Zatwierdzono opisany kontrakt/domenę i testy, bez UI/DB/API/realnych płatności.
 Historyczne zapisy draft powyżej opisują etap review, nie aktualny status.
+
+## Odbiór integratora
+
+Implementacjaedf6ced zintegrowana jakocab40cb. Root przejrzał kod i testy.
+Niezależny review: poprawiono dane kwoty/waluty w normalized paid i kontrolę
+zgodności przed potwierdzeniem. Brand jest świadomą nominalną granicą adaptera:
+wyłącznie przyszły trusted adapter może użyć asercji po sprawdzeniu podpisu,
+replay/timestamp i powiązania provider reference z próbą checkoutu. Nie jest
+mechanizmem runtime auth. Poprawność expectedCurrency pochodzi ze zwalidowanej
+konfiguracji serwera; factory sprawdza format i zgodność, nie cały rejestr ISO.
+
+| AC | Dowód |
+|---|---|
+| AC1–AC2 | Immutable whitelist snapshot, poprawne ID/status/deadline/version/currency i exact sum, MAX_SAFE_INTEGER, source mutation, optional metadata |
+| AC3 | Osobny tuplelookup i canonical ordered fingerprint, retry/conflict i scope separation; stały klucz adaptera |
+| AC4–AC5 | Tablica przejść, late/mismatched paid→review bezconfirm, dedup/no repeated effect, foreign order rejected; osobny kompilowany negative fixture |
+| AC6 | Fake tylko w checkoutProviderContract.test.ts; brak runtime consumers/endpointów |
+| AC7 | Lint/types/full tests283+1 i build pass; root focused10/10, typeproof i standard npm run build pass |
+
+Root negative proof: node scripts/test-order-contract-types.mjs. Normalny tsconfig
+wyklucza test.ts, więc sprawdzenie jest oddzielnie kompilowane.
+Nie uruchamiano przeglądarki: brak zmiany UI i importów runtime. EntryJS po
+normalizacji nazw chunków identyczny z wdrożonymB6. Tailwind dołączył nieużywaną
+klasę transition ze skanowania komentarzy/testów, co zmieniło hashCSS i odwołania
+wJS; nie deklarujemy identycznego binarnego buildu.
+Bez migracji, sekretów, operatora i publikacji. C4a nie jest działającym checkoutem;
+C4b pozostaje osobnym zakresem. Rekomendacja operatora w docs/PAYMENT_PROVIDER_RECOMMENDATION.md.

@@ -53,3 +53,11 @@ To draft do review. Nie zatwierdza sam siebie; nie zmienia bazy, kont, sekretów
 Przygotowano29.11 przez agenta fan_next_features, odczytano przez root.
 To materiał wejściowy do konkretnej specyfikacji, nie gotowy projekt finansowy
 ani zatwierdzenie implementacji. Wymaga niezależnego review właściwej specyfikacji.
+
+## Bieżący przyrost — 2026-11-29
+
+C4a został osobno zatwierdzony i odebrany: czyste kontrakty order/checkout,
+bez runtime/UI/DB. [Implementacja i AC](../.ai/specs/implemented/2026-11-29-sandbox-order-contract.md).
+Powyższy szeroki checkout nadal propozycją. Następna integracja wymaga wyboru
+operatora i specyfikacji C4b. [Rekomendacja](PAYMENT_PROVIDER_RECOMMENDATION.md):
+Stripe Checkout sandbox, z jawnym dopasowaniem deadline rezerwacji do sesji.

@@ -1,5 +1,7 @@
 # Lekcje projektu
 
+- [2026-11-29] [Idempotencja i zaufanie płatności](lessons/2026-11-29-order-idempotency-and-verification.md) — lookup oddzielny od fingerprintu; nominalny brand nie zastępuje weryfikacji adaptera ani kontroli kwoty.
+
 - [2026-11-28] [Symbol dostępnego miejsca wybiera własne ID](lessons/2026-11-28-accessible-marker-picking.md) — ekranowy pin nie może polegać na trafieniu w przesuniętą geometrię za nim.
 
 - [2026-11-28] [Jedno miejsce też należy do rzędu](lessons/2026-11-28-row-highlight-singletons.md) — zachowuj singletony przy alejkach; sprawdzaj pełne pokrycie katalogu i opublikowaną wersję.
