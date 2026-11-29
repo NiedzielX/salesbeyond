@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 created: 2026-11-29
 owner: NiedzielX
 related:
@@ -79,3 +79,9 @@ Status pozostaje draft; nie rozpoczęto implementacji.
 
 Końcowy niezależny recheck poprawionych R1/R3/R4/AC3/AC4: brak pozostałych
 blockerów. C4a nadal draft; wybór operatora i sandbox E2E należą do C4b.
+
+## Zatwierdzenie właściciela
+
+Właściciel29.11 odpowiedział „zatwierdzam” na konkretne pytanie o C4a.
+Zatwierdzono opisany kontrakt/domenę i testy, bez UI/DB/API/realnych płatności.
+Historyczne zapisy draft powyżej opisują etap review, nie aktualny status.
