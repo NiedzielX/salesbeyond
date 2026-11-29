@@ -1,0 +1,26 @@
+[
+  {
+    "width": 1440,
+    "priceMinor": 7800,
+    "types": [
+      "standard",
+      "reduced",
+      "child"
+    ],
+    "errors": [],
+    "overflow": false,
+    "screenshot": "/tmp/event-ticket-prices-1440.png"
+  },
+  {
+    "width": 390,
+    "priceMinor": 7835,
+    "types": [
+      "standard",
+      "reduced",
+      "child"
+    ],
+    "errors": [],
+    "overflow": false,
+    "screenshot": "/tmp/event-ticket-prices-390.png"
+  }
+]

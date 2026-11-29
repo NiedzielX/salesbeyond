@@ -89,9 +89,9 @@ export function resolveTicketType(event: DemoEvent, id: unknown): DemoTicketType
     : event.ticketTypes[0];
 }
 
-/** Display-only catalogue amount. The hold service recalculates integer minor units independently. */
-export function ticketPriceMinor(event: DemoEvent, seat: Seat, ticketTypeId: unknown): number {
-  const baseMinor = priceForEvent(event, seat) * 100;
+/** Input already carries the event base price; a validated live minor-unit value takes precedence. */
+export function ticketPriceMinor(event: DemoEvent, seat: Seat & {priceMinor?:number}, ticketTypeId: unknown): number {
+  const baseMinor = seat.priceMinor ?? Math.round(seat.price * 100);
   return Math.max(0, baseMinor + resolveTicketType(event, ticketTypeId).adjustmentMinor);
 }
 

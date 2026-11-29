@@ -1,10 +1,24 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {eventCatalog, ticketPriceMinor} from '../data/event.ts';
+import {eventCatalog, seatsForEvent, ticketPriceMinor} from '../data/event.ts';
 import {stadiumSeats} from '../data/stadium.ts';
 import {normalizeTicketTypeAssignments,selectionPolicyIssue,ticketSelectionItems} from './ticketTypes.ts';
 
 const seat = stadiumSeats().find(candidate => candidate.available)!;
+
+test('ticket pricing consumes an event-projected or live base exactly once and preserves cents',()=>{
+ const event=eventCatalog[1];
+ const projected=seatsForEvent(event.id).find(seat=>seat.id==='101-1-1')!;
+ assert.equal(projected.price,78);
+ assert.equal(ticketPriceMinor(event,projected,'standard'),7800);
+ assert.equal(ticketPriceMinor(event,projected,'reduced'),6300);
+ assert.equal(ticketPriceMinor(event,projected,'child'),4800);
+ const live={...projected,price:78.35};
+ assert.equal(ticketPriceMinor(event,live,'standard'),7835);
+ assert.equal(ticketPriceMinor(event,live,'reduced'),6335);
+ assert.equal(ticketPriceMinor(event,live,'child'),4835);
+ assert.equal(ticketPriceMinor(event,{...projected,price:1,priceMinor:7835},'standard'),7835);
+});
 
 test('eventy mają odseparowane polityki i całkowitoliczbowe cenniki typów demo', () => {
   const [eventA,eventB] = eventCatalog;
