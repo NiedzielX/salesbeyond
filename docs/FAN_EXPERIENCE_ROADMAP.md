@@ -2,6 +2,13 @@
 
 Cel właściciela: pełne doświadczenie kibica na poziomie produktu referencyjnego, własny wygląd SalesBeyond i Enea jako pierwszy obiekt. Bez edytora stadionów i panelu organizatora. Właściciel wyraźnie zlecił budowę modelu kodem według blueprintu; dostarczenie BLEND/GLB i zakup skanu nie są zależnościami.
 
+## Dalszy etap: sprzedaż biletów
+
+Checkout, płatności, zamówienia, QR/e-mail i zwroty są propozycją C4,
+uzupełnioną o obsługę z C5; nie są częścią wdrożonego demo ani zatwierdzoną
+specyfikacją implementacyjną. [Plan całości i wstępne szacunki](../.ai/EXECUTION_PLAN.md#plan-całości-doświadczenie-kibica-i-sprzedaż-biletów--aktualizacja-2026-11-29)
+zapisuje etapy kibic → sprzedaż oraz granice względem pełnego parity platformy.
+
 ## Kolejność i stan
 
 Stan bieżący: 2026-11-28. Produkcja zawiera platformy przy dojściach, pełne

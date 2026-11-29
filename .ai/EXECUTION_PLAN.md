@@ -1,5 +1,52 @@
 # Plan wykonawczy całego MVP
 
+## Plan całości: doświadczenie kibica i sprzedaż biletów — aktualizacja 2026-11-29
+
+Płatności i realizacja biletów były już zapisane jako **propozycja C4** w
+[planie funkcji referencyjnych](specs/2026-11-21-seatlayer-feature-parity.md),
+a obsługa operacyjna jako C5. Nie są wdrożone ani zatwierdzone do implementacji.
+Poniżej zapis rozszerzenia omawianego z właścicielem oraz szacunków z rozmowy;
+pytanie o obecność w planie nie jest akceptacją nowej specyfikacji.
+
+### Etap I — pełne doświadczenie kibica
+
+| Pakiet | Pozostała praca | Orientacyjny czas aktywnej pracy |
+|---|---|---:|
+| B6 i obecne wydanie | Porównanie do trzech miejsc, poprawność cen, końcowe testy i publikacja po zgodzie | 5–11 h |
+| Różnice funkcjonalne | Zweryfikowana macierz funkcji referencyjnych i uzupełnienie rzeczywistych braków ścieżki kibica | 15–30 h |
+| Spójność UX | Nawigacja, zmiana miejsca, przejścia 2D/3D, telefon i błędy | 12–24 h |
+| Stadion i perspektywy | Wierność Enei, kadry, widoczność, oznaczenia i widownia | 16–32 h |
+| Odbiór | Pełne scenariusze, wydajność, poprawki i wydanie | 8–16 h |
+
+Łącznie orientacyjnie **60–115 h**, po zaokrągleniu. Poza B6 są to rezerwy
+planistyczne, nie oszacowane zadania ani potwierdzone braki. Najpierw macierz
+stan obecny → brak → kryterium odbioru; nie budować ponownie gotowych funkcji.
+
+### Etap II — komercyjna sprzedaż (proponowane C2/C4 i część C5)
+
+Docelowy flow: stadion → miejsce → rezerwacja → checkout → płatność → bilet.
+
+| Pakiet | Zakres | Dodatkowy czas |
+|---|---|---:|
+| Checkout | Dane kupującego, zgody, podsumowanie | 8–16 h |
+| Płatności i zamówienie | Jeden operator, webhooki, ponowienia, wygaśnięcie holda, atomowe potwierdzenie sprzedaży | 20–40 h |
+| Wydanie biletu | QR, pobranie biletu, e-mail | 12–24 h |
+| Obsługa sprzedaży | Podstawowe zamówienia i zwroty | 16–32 h |
+| Odbiór zakupu | Sandbox E2E, uzgodnienie płatność/zamówienie/bilet, brak podwójnej sprzedaży | 16–32 h |
+
+Etapy I + II: orientacyjnie **130–260 h pozostałej pracy**, dla jednego klubu,
+operatora i waluty. Przedział wstępny, nie termin ani gwarancja parity.
+Nie obejmuje fotorealistycznego bliźniaka, edytora stadionów, rozbudowanego
+panelu wielu organizatorów ani kontroli wejścia. Pełne parity całej platformy
+obejmuje osobno także inne proponowane C0–C9 i wymaga osobnej wyceny.
+
+Zależności: wybór operatora i modelu sprzedawcy, dostęp do sandboxu,
+uzgodnienie cyklu zamówienia/zwrotu i wymagań biletu. Weryfikacja konta
+sprzedawcy i oczekiwanie na dostawcę poza czasem aktywnej pracy. Przed
+implementacją nowego zakresu: konkretna specyfikacja, niezależny review
+oraz zatwierdzenie właściciela. Uruchomienie realnych płatności, nowe sekrety,
+migracje i publikacja zgodnie z istniejącymi zgodami i AGENTS §6.
+
 ## Bieżąca kolejka MVP — 2026-11-29
 
 Źródło zatwierdzonego zakresu: `.ai/specs/2026-11-17-functional-stadium-mvp.md`; aktualna ścieżka i kryteria: `docs/FAN_EXPERIENCE_ROADMAP.md` V1–V5.
