@@ -1,5 +1,5 @@
 ---
-status: draft
+status: in-progress
 created: 2026-11-29
 owner: NiedzielX
 related:
@@ -95,3 +95,10 @@ budżet30s z kontrolą pozostałego minimalnego terminu i terminalną ścieżkę
 checkout_unknown/review, bez nowego klucza i bez obietnicy automatycznego
 odzyskania nieznanej Session po dowolnym czasie. Obsługa ręcznego uzgodnienia
 jest granicą tego sandbox MVP; nie wymaga nowego panelu staff w aplikacji.
+
+## Polecenie realizacji
+
+Po przedstawieniu gotowego C4a, rekomendacji Stripe i konkretnej specyfikacjiC4b
+właściciel polecił „dzialaj dalej”. Realizujemy ten opisany kolejny etap ze Stripe
+w sandboxie. Nie jest to zgoda na realne obciążenia, nowe konta/sekrety, publikację
+lub zastosowanie nieprzejrzanej migracji na współdzielonej produkcji.
