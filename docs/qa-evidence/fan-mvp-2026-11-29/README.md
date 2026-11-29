@@ -66,3 +66,17 @@ dużych chunków, bez deklaracji poprawy wydajności.
 jest wyłącznie draftem po niezależnym review. Obejmuje do3 kart/perspektyw,
 bounded miniatury i źródło ceny bazowej. Czeka na decyzję właściciela;
 implementacja nie została rozpoczęta.
+
+
+## Aktywny hold i izolacja wydarzeń — uzupełnienie29.11
+
+Production desktop1440×900: quote200/create201, aktywny hold A blokuje
+wybór B, Back/Forward oraz wpisany pełny adresB. UI zachowuje wydarzenieA;
+po zwolnieniu wybórB jest możliwy. Osobny kontekstB: quote200/create201,
+serwer potwierdza eventB i dwa miejscaB, release przez UI. W obu sesjach
+cleanup sprawdzony przez browser API: brak aktywnego holda. Zero błędów.
+Dowody: event-hold-lock.json, event-b-hold.json oraz skrypty i dwa zrzuty.
+Root obejrzał obrazy; wykryta przy okazji rozbieżność cenyB jest naprawiona
+lokalnie w4be9807, z odrębną regresją event-ticket-prices-2026-11-29.
+Nie traktować starego koszyka94PLN na zrzucie jako poprawnej ceny.
+Dowody nie zamykają całej macierzyB1 ani testów fizycznego telefonu.

@@ -1,0 +1,56 @@
+{
+  "date": "2026-11-29T12:22:16.286Z",
+  "runs": [
+    {
+      "name": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "checks": {
+        "section101Live": true,
+        "holdActive": true,
+        "chooserBdisabled": true,
+        "backBlocked": true,
+        "forwardBlocked": true,
+        "manualUrlBlocked": true,
+        "released": true,
+        "switchAfterRelease": true,
+        "noConsoleErrors": true
+      },
+      "ops": [
+        {
+          "op": "quote-v2",
+          "method": "POST",
+          "status": 200
+        },
+        {
+          "op": "create-v2",
+          "method": "POST",
+          "status": 201
+        },
+        {
+          "op": "hold-v2",
+          "method": "GET",
+          "status": 200,
+          "eventId": null
+        },
+        {
+          "op": "hold-v2",
+          "method": "DELETE",
+          "status": 200,
+          "eventId": null
+        },
+        {
+          "op": "hold-v2",
+          "method": "GET",
+          "status": 200,
+          "eventId": null
+        }
+      ],
+      "cleanup": "verified"
+    }
+  ],
+  "errors": [],
+  "finished": "2026-11-29T12:22:31.537Z"
+}

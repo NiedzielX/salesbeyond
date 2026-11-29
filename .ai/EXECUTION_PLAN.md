@@ -93,8 +93,10 @@ migracje i publikacja zgodnie z istniejącymi zgodami i AGENTS §6.
    dpl_8dzjgxVokA4oRzLStxbxFEdZzzGK, oba symbole i keyboard/touch odebrane.
 9. **B1 — dalszy odbiór29.11**: produkcyjne A/B ceny, dokładne Back/Forward
    i odtworzenie obu prywatnych koszyków przeszły1440×900/390×844.
-   Nie ma brakującej migracji eventu B. Następny gotowy krok: aktywny hold
-   blokujący nawigację do innego eventu, z cleanupem własnej sesji testowej.
+   Nie ma brakującej migracji eventu B. Aktywny hold A blokuje wybórB,
+   Back/Forward i bezpośredni URLB; po release wybórB działa. Osobny quote/hold
+   eventB również pass, cleanup obu własnych sesji potwierdzony. Pozostałe
+   przypadki B1 (m.in. wyścigi inventory i błędne linki) nie są tym zamknięte.
 10. **B6 — zatwierdzone29.11, implementacja**: porównanie do3 miejsc z widokami,
     cena bazowa/źródło inventory, bez dodatkowego Canvas/backendu. Dokument
     .ai/specs/2026-11-29-seat-comparison.md; właściciel jawnie zatwierdził.

@@ -1,9 +1,9 @@
 ---
 started: 2026-11-29
-ended:
+ended: 2026-11-29
 agent: root
 spec: .ai/specs/2026-11-17-functional-stadium-mvp.md
-outcome: partial
+outcome: success
 ---
 
 ## Zadanie
@@ -54,6 +54,18 @@ bez implementacji draftu, nowych migracji lub publikacji.
 Po tym przyroście podjęto następny zatwierdzony krok B1 AC4: agent testuje
 własny anonimowy hold demo i blokadę zmiany eventu przez chooser/historię/URL,
 z obowiązkowym release i cleanupem. Log pozostaje otwarty do wyniku.
+
+## Zamknięcie przebiegu
+
+Właściciel następnie jawnie zatwierdziłB6; implementacja ma osobny log.
+B1 active hold: chooser/Back/Forward/manual URL blokują przejścieA→B,
+release odblokowuje wybór. Osobny realny quote/create/release eventB pass.
+Cleanup obu sesji zweryfikowany, brak aktywnego holda. Root obejrzał obrazy
+oraz zapisał JSON/skrypty w katalogu evidence. Poprzednie „czeka na decyzję”
+i „agent testuje” opisują stan sprzed tej aktualizacji.
+Przy oglądaniu obrazów holda wykryto rzeczywistą regresję cenyB (94 zamiast78);
+naprawa i testy mają osobny log2026-11-29-event-b-basket-price.md.
+Bez nowej migracji i publikacji w tym przebiegu.
 
 ## Lekcje
 

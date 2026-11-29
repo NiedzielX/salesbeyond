@@ -1,0 +1,14 @@
+{
+  "url": "https://salesbeyond.vercel.app",
+  "checks": {
+    "quoteHTTP": 200,
+    "createHTTP": 201,
+    "createdEventIsB": true,
+    "activeHoldB": true,
+    "currentShowsTwoBSeats": true,
+    "releasedInUI": true,
+    "cleanup": "no-active-hold"
+  },
+  "errors": [],
+  "finished": "2026-11-29T12:24:15.565Z"
+}
