@@ -1,0 +1,38 @@
+[
+  {
+    "name": "desktop-middle",
+    "width": 1440,
+    "seat": "II-2-12-16",
+    "sameCanvas": true,
+    "sameSeat": true,
+    "crowdToggle": "empty-filled-empty",
+    "errors": [],
+    "overflow": false,
+    "empty": "/tmp/20261129-desktop-middle-empty.png",
+    "filled": "/tmp/20261129-desktop-middle-filled.png"
+  },
+  {
+    "name": "desktop-upper-corner",
+    "width": 1440,
+    "seat": "C1-54-125",
+    "sameCanvas": true,
+    "sameSeat": true,
+    "crowdToggle": "empty-filled-empty",
+    "errors": [],
+    "overflow": false,
+    "empty": "/tmp/20261129-desktop-upper-corner-empty.png",
+    "filled": "/tmp/20261129-desktop-upper-corner-filled.png"
+  },
+  {
+    "name": "mobile-middle",
+    "width": 390,
+    "seat": "II-2-12-16",
+    "sameCanvas": true,
+    "sameSeat": true,
+    "crowdToggle": "empty-filled-empty",
+    "errors": [],
+    "overflow": false,
+    "empty": "/tmp/20261129-mobile-middle-empty.png",
+    "filled": "/tmp/20261129-mobile-middle-filled.png"
+  }
+]

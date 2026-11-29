@@ -1,0 +1,230 @@
+{
+  "date": "2026-11-29T12:08:30.249Z",
+  "url": "https://salesbeyond.vercel.app",
+  "runs": [
+    {
+      "name": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "steps": [
+        {
+          "label": "a-seat1",
+          "event": "enea-demo",
+          "seat": "101-1-1",
+          "basketCount": 0,
+          "basket": [],
+          "activeEvent": "Wybór otwarty Spotkanie demonstracyjne A Termin demo · jesień 2026",
+          "overflow": false
+        },
+        {
+          "label": "a-cart1",
+          "event": "enea-demo",
+          "seat": "101-1-1",
+          "basketCount": 1,
+          "basket": [
+            "Trybuna I · sektor 101Rząd 1 · miejsce 1 · Fotel standardowyRodzaj biletuNormalnyUlgowyDziecko65,00 zł"
+          ],
+          "activeEvent": "Wybór otwarty Spotkanie demonstracyjne A Termin demo · jesień 2026",
+          "overflow": false
+        },
+        {
+          "label": "a-seat2",
+          "event": "enea-demo",
+          "seat": "101-1-2",
+          "basketCount": 1,
+          "basket": [
+            "Trybuna I · sektor 101Rząd 1 · miejsce 1 · Fotel standardowyRodzaj biletuNormalnyUlgowyDziecko65,00 zł"
+          ],
+          "activeEvent": "Wybór otwarty Spotkanie demonstracyjne A Termin demo · jesień 2026",
+          "overflow": false
+        },
+        {
+          "label": "b-overview",
+          "event": "enea-demo-alt",
+          "seat": null,
+          "basketCount": 0,
+          "basket": [],
+          "activeEvent": "Wybór otwarty Spotkanie demonstracyjne B Termin demo · wiosna 2027",
+          "overflow": false
+        },
+        {
+          "label": "back-a-seat2",
+          "event": "enea-demo",
+          "seat": "101-1-2",
+          "basketCount": 1,
+          "basket": [
+            "Trybuna I · sektor 101Rząd 1 · miejsce 1 · Fotel standardowyRodzaj biletuNormalnyUlgowyDziecko65,00 zł"
+          ],
+          "activeEvent": "Wybór otwarty Spotkanie demonstracyjne A Termin demo · jesień 2026",
+          "overflow": false
+        },
+        {
+          "label": "forward-b-overview",
+          "event": "enea-demo-alt",
+          "seat": null,
+          "basketCount": 0,
+          "basket": [],
+          "activeEvent": "Wybór otwarty Spotkanie demonstracyjne B Termin demo · wiosna 2027",
+          "overflow": false
+        },
+        {
+          "label": "b-cart1",
+          "event": "enea-demo-alt",
+          "seat": "101-1-2",
+          "basketCount": 1,
+          "basket": [
+            "Trybuna I · sektor 101Rząd 1 · miejsce 2 · Fotel standardowyRodzaj biletuNormalnyUlgowyDziecko94,00 zł"
+          ],
+          "activeEvent": "Wybór otwarty Spotkanie demonstracyjne B Termin demo · wiosna 2027",
+          "overflow": false
+        },
+        {
+          "label": "back-a-cart1",
+          "event": "enea-demo",
+          "seat": "101-1-2",
+          "basketCount": 1,
+          "basket": [
+            "Trybuna I · sektor 101Rząd 1 · miejsce 1 · Fotel standardowyRodzaj biletuNormalnyUlgowyDziecko65,00 zł"
+          ],
+          "activeEvent": "Wybór otwarty Spotkanie demonstracyjne A Termin demo · jesień 2026",
+          "overflow": false
+        },
+        {
+          "label": "forward-b-cart1",
+          "event": "enea-demo-alt",
+          "seat": "101-1-2",
+          "basketCount": 1,
+          "basket": [
+            "Trybuna I · sektor 101Rząd 1 · miejsce 2 · Fotel standardowyRodzaj biletuNormalnyUlgowyDziecko94,00 zł"
+          ],
+          "activeEvent": "Wybór otwarty Spotkanie demonstracyjne B Termin demo · wiosna 2027",
+          "overflow": false
+        }
+      ],
+      "verified": {
+        "A65": true,
+        "B78": true,
+        "section101InventoryResponse": true,
+        "BInventoryResponse": true,
+        "noOverflow": true,
+        "noConsoleErrors": true,
+        "cartHistoryIsolation": true
+      }
+    },
+    {
+      "name": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "steps": [
+        {
+          "label": "a-seat1",
+          "event": "enea-demo",
+          "seat": "101-1-1",
+          "basketCount": 0,
+          "basket": [],
+          "activeEvent": "Wybór otwarty Spotkanie demonstracyjne A Termin demo · jesień 2026",
+          "overflow": false
+        },
+        {
+          "label": "a-cart1",
+          "event": "enea-demo",
+          "seat": "101-1-1",
+          "basketCount": 1,
+          "basket": [
+            "Trybuna I · sektor 101Rząd 1 · miejsce 1 · Fotel standardowyRodzaj biletuNormalnyUlgowyDziecko65,00 zł"
+          ],
+          "activeEvent": "Wybór otwarty Spotkanie demonstracyjne A Termin demo · jesień 2026",
+          "overflow": false
+        },
+        {
+          "label": "a-seat2",
+          "event": "enea-demo",
+          "seat": "101-1-2",
+          "basketCount": 1,
+          "basket": [
+            "Trybuna I · sektor 101Rząd 1 · miejsce 1 · Fotel standardowyRodzaj biletuNormalnyUlgowyDziecko65,00 zł"
+          ],
+          "activeEvent": "Wybór otwarty Spotkanie demonstracyjne A Termin demo · jesień 2026",
+          "overflow": false
+        },
+        {
+          "label": "b-overview",
+          "event": "enea-demo-alt",
+          "seat": null,
+          "basketCount": 0,
+          "basket": [],
+          "activeEvent": "Wybór otwarty Spotkanie demonstracyjne B Termin demo · wiosna 2027",
+          "overflow": false
+        },
+        {
+          "label": "back-a-seat2",
+          "event": "enea-demo",
+          "seat": "101-1-2",
+          "basketCount": 1,
+          "basket": [
+            "Trybuna I · sektor 101Rząd 1 · miejsce 1 · Fotel standardowyRodzaj biletuNormalnyUlgowyDziecko65,00 zł"
+          ],
+          "activeEvent": "Wybór otwarty Spotkanie demonstracyjne A Termin demo · jesień 2026",
+          "overflow": false
+        },
+        {
+          "label": "forward-b-overview",
+          "event": "enea-demo-alt",
+          "seat": null,
+          "basketCount": 0,
+          "basket": [],
+          "activeEvent": "Wybór otwarty Spotkanie demonstracyjne B Termin demo · wiosna 2027",
+          "overflow": false
+        },
+        {
+          "label": "b-cart1",
+          "event": "enea-demo-alt",
+          "seat": "101-1-2",
+          "basketCount": 1,
+          "basket": [
+            "Trybuna I · sektor 101Rząd 1 · miejsce 2 · Fotel standardowyRodzaj biletuNormalnyUlgowyDziecko94,00 zł"
+          ],
+          "activeEvent": "Wybór otwarty Spotkanie demonstracyjne B Termin demo · wiosna 2027",
+          "overflow": false
+        },
+        {
+          "label": "back-a-cart1",
+          "event": "enea-demo",
+          "seat": "101-1-2",
+          "basketCount": 1,
+          "basket": [
+            "Trybuna I · sektor 101Rząd 1 · miejsce 1 · Fotel standardowyRodzaj biletuNormalnyUlgowyDziecko65,00 zł"
+          ],
+          "activeEvent": "Wybór otwarty Spotkanie demonstracyjne A Termin demo · jesień 2026",
+          "overflow": false
+        },
+        {
+          "label": "forward-b-cart1",
+          "event": "enea-demo-alt",
+          "seat": "101-1-2",
+          "basketCount": 1,
+          "basket": [
+            "Trybuna I · sektor 101Rząd 1 · miejsce 2 · Fotel standardowyRodzaj biletuNormalnyUlgowyDziecko94,00 zł"
+          ],
+          "activeEvent": "Wybór otwarty Spotkanie demonstracyjne B Termin demo · wiosna 2027",
+          "overflow": false
+        }
+      ],
+      "verified": {
+        "A65": true,
+        "B78": true,
+        "section101InventoryResponse": true,
+        "BInventoryResponse": true,
+        "noOverflow": true,
+        "noConsoleErrors": true,
+        "cartHistoryIsolation": true
+      }
+    }
+  ],
+  "errors": [],
+  "finished": "2026-11-29T12:09:23.852Z"
+}

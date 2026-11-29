@@ -1,11 +1,15 @@
 # Plan wykonawczy całego MVP
 
-## Bieżąca kolejka MVP — 2026-11-24
+## Bieżąca kolejka MVP — 2026-11-29
 
 Źródło zatwierdzonego zakresu: `.ai/specs/2026-11-17-functional-stadium-mvp.md`; aktualna ścieżka i kryteria: `docs/FAN_EXPERIENCE_ROADMAP.md` V1–V5.
 
 1. **Pełny scenariusz kibica A2 — odebrany transakcyjnie**: pojedyncza sesja selection → koszyk → quote → hold → reload/recovery → release przeszła. Czysty przebieg dwóch izolowanych sesji potwierdził quote obu stron, create A, czytelny konflikt 409 w B, recovery i cleanup. Naturalne expiry 10:00 → 0:00 pokazało terminal UI, `current=null` i fotel `available`.
-2. **Wygląd Enei i kadry**: model kodowy, dach, Beyond, niższe rzędy i widownia są wdrożone oraz mają dowody. Nadal potrzebne jest końcowe porównanie ruchu i charakterystycznych kadrów z blueprintem/nagraniem; nie deklarować oficjalnego cyfrowego bliźniaka.
+2. **Wygląd Enei i kadry**: proceduralne V1/V2 przyjęte24.11; model, dach,
+   Beyond, niższe rzędy i widownia wdrożone.29.11 root potwierdził rzeczywiste
+   POV puste/pełne/puste w II-2 oraz górnym C1 na desktopie i mobile, z
+   widocznymi sylwetkami przed obserwatorem. Nie deklarować oficjalnego
+   bliźniaka ani hardware-GPU performance z testu SwiftShader.
 3. **Nawigacja B3 — odebrana**: commit `1d97188` działa na production. Desktop WebGL2 i mobile 390×844 potwierdzają sąsiadów, recenter, kontrolki 44 px, brak overflow/błędów; fallback bez WebGL również przeszedł. Specyfikacja jest w `implemented/`.
 4. **Mały ekran i dostępność A3**: podstawowe touch/keyboard/fokus/overflow oraz komunikaty holda mają automatyczne i browser dowody. Pozostają fizyczny telefon i fizyczny czytnik ekranu jako jawne ograniczenia, nie blokada prototypu.
 5. **Odebrane demo klubowe**: po A2 przygotować krótki, powtarzalny scenariusz demonstracyjny i końcową macierz V1–V5 na stałym linku.
@@ -40,6 +44,14 @@
    Follow-up f61fab0: natywne przyciski symboli wybierają dokładne ID bez
    raycast pod pinem; brak pinów w POV. Production READY
    dpl_8dzjgxVokA4oRzLStxbxFEdZzzGK, oba symbole i keyboard/touch odebrane.
+9. **B1 — dalszy odbiór29.11**: produkcyjne A/B ceny, dokładne Back/Forward
+   i odtworzenie obu prywatnych koszyków przeszły1440×900/390×844.
+   Nie ma brakującej migracji eventu B. Następny gotowy krok: aktywny hold
+   blokujący nawigację do innego eventu, z cleanupem własnej sesji testowej.
+10. **B6 — zatwierdzone29.11, implementacja**: porównanie do3 miejsc z widokami,
+    cena bazowa/źródło inventory, bez dodatkowego Canvas/backendu. Dokument
+    .ai/specs/2026-11-29-seat-comparison.md; właściciel jawnie zatwierdził.
+    Osobny worktree i agent implementacyjny; root weryfikuje kontrakty i QA.
 
 **Dostarczone**: 38 078 ID / 19 bloków; model/2D/3D; koszyk/grupy/filtry; Supabase/Vercel i atomowe holdy; current recovery; aktualizowany wybrany blok 2D/3D/panel; B3; 190+1 testów, prawdziwe PG/HTTP i publiczny browser QA. Nie planować ponownej budowy już połączonego backendu.
 

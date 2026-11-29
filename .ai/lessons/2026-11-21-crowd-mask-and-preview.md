@@ -18,3 +18,10 @@ Przechowuj logiczną historię obserwatora także przy wyłączonej geometrii. P
 
 ## Jak sprawdzić
 Regresja trzech setHidden przed transferem musi zachować zakresy wszystkich zmienionych instancji. Test kontrolera R3F z StrictMode sprawdza przełączanie w trakcie lotu, docelową maskę w miniaturze i57perspektyw. CPU nie dowodzi wyglądu/płynności GPU.
+
+Browser proof29.11: najpierw zweryfikuj ID w katalogu i dokładny seat w URL
+po kanonizacji — nieistniejący ID może po prostu pokazać panoramę z canvasem.
+Czekaj na onReady (aktywne recenter), a obraz zapisuj z elementu viewport,
+nie z górnej części strony. Nazwa screenshotu nie jest dowodem jego zawartości.
+Trzy prawidłowe sceny pustej/pełnej widowni i skrypt są w
+docs/qa-evidence/fan-mvp-2026-11-29; fizyczny GPU nadal wymaga osobnego pomiaru.

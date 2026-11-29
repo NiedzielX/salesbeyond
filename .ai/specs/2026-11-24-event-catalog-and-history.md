@@ -130,7 +130,26 @@ Lint, typecheck, pełne testy i build przechodzą. Browser QA obejmuje 1440×900
 
 Właściciel zatwierdził rozpoczęcie B1 poleceniem „ok, działajmy” 2026-11-24. Implementacja rozpoczęta; produkcyjna migracja i deploy nadal wymagają osobnego polecenia.
 
-Implementacja lokalna zakończona: katalog, routing, chooser, event-scoped session/inventory/hold, historia i migracja eventu B przechodzą lint, typecheck, 199 testów domenowych/integracyjnych, build oraz QA desktop/mobile. W trakcie browser QA poprawiono rozjazd ID migracji, utratę ceny eventu przy kanonizacji selection i restore fotela przez Back. Produkcyjna baza nadal zawiera tylko `enea-demo`; B1 pozostaje `in-progress` do osobnej autoryzacji migracji i deployu.
+Stan historyczny24.11: implementacja lokalna zakończona; katalog, routing,
+chooser, event-scoped session/inventory/hold, historia i migracja eventu B
+przeszły lint, typecheck,199+1 testów, build i QA desktop/mobile. Poprawiono
+rozjazd ID migracji, cenę po kanonizacji i restore przez Back. W tamtym
+przebiegu produkcyjna baza miała tylko `enea-demo` i oczekiwała autoryzacji.
+
+Stan29.11: drugi event został następnie opublikowany po zgodzie właściciela;
+migracja `salesbeyond_enea_demo_alt` jest w produkcyjnej historii25.11.
+Oba eventy mają inventory version4 po migracji platform28.11. B5a/B2 i
+produkcyjne przepływy są opisane w późniejszych logach i QA. Nie ma już
+blokady infrastruktury ani brakującego backendu eventu B. B1 pozostaje
+in-progress do zestawienia dokładnej macierzy AC2–AC6, a nie do ponownego
+prośby o wdrożenie wykonanej już migracji.
+
+29.11 ponowiono produkcyjny odbiór A/B na1440×900 i390×844: różne ceny,
+oddzielne koszyki, dokładna sekwencja replace/push/Back/Forward i odtworzenie
+obu własnych koszyków pass, bez overflow/błędów. Dowody:
+docs/qa-evidence/fan-mvp-2026-11-29. Nie dowodzi to całego AC4 (lock aktywnego
+holda przy nawigacji) ani wyścigu późnego inventory/deep-link matrix; dlatego
+status pozostaje in-progress mimo zakończonej publikacji samej funkcji.
 
 ## Niezależny przegląd
 
