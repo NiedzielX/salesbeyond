@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: implemented
 created: 2026-11-29
 owner: NiedzielX
 related:
@@ -145,4 +145,22 @@ jest zapamiętywany po stronie klienta dla porównania. Istniejący overlay
 aktywnego bloku nadal zasila wybór i scenę. Panel importuje się przy otwarciu,
 a nowe obrazy wykorzystują istniejący renderer i jednorazowe kodowanie 2D.
 Dowody i wynik bramek są w `.ai/runs/2026-11-29-b6-implementation.md`.
-Status pozostaje `in-progress` do niezależnego przedstawienia kryteriów.
+Root zintegrował implementację jako775edc6 i dowody jako5beb0bb,
+zachowując poprawkę cen4be9807. Niezależny agent review bez potwierdzonych
+blockerów. Status `implemented` oznacza odebrane lokalnie, nie opublikowane.
+
+### Odbiór kryteriów przez root
+
+| AC | Dowód |
+|---|---|
+| AC1 | Desktop: dwa odległe fotele i zatoka, trzy różne kadry, duplikat/limit; mobile: usuń/wyczyść |
+| AC2 | Testy kontekstu R3F/native i spóźnionych wyników; browser puste/pełne, jawne odświeżenie profilu/dachu |
+| AC3 | Desktop mock hold: stałeUUID/expiry/koszyk/typ, countdown276→57, brak quote/create/release, właściwy powrót |
+| AC4 | PL/EN i profil zachowują obrazy ze stosowną etykietą; event czyści; obceID odrzucane testami |
+| AC5 | Chromium1440×900/390×844, WebGL2/fallback, touch/keyboard/focus/Escape; root obejrzał obrazy i sam powtórzył oba mobile |
+| AC6 | Zintegrowane lint/typecheck/build273+1 pass; główny JS120510B gzip, wzrost2870B<5KiB; lazy dialog, jedna scena, miniatury w limitach |
+
+Dowody: docs/qa-evidence/seat-comparison-2026-11-29 oraz
+seat-comparison-integration-2026-11-29. Ograniczenia: mockAPI i SwiftShader,
+bez deklaracji fizycznegoGPU/telefonu i bez produkcyjnego odbioruB6.
+

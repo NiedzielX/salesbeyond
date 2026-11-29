@@ -2,6 +2,15 @@
 
 Cel właściciela: pełne doświadczenie kibica na poziomie produktu referencyjnego, własny wygląd SalesBeyond i Enea jako pierwszy obiekt. Bez edytora stadionów i panelu organizatora. Właściciel wyraźnie zlecił budowę modelu kodem według blueprintu; dostarczenie BLEND/GLB i zakup skanu nie są zależnościami.
 
+## Najnowszy przyrost — 2026-11-29
+
+B6 porównuje do trzech miejsc z kadrami, ceną bazową i jawną świeżością
+odczytu; działa w3D i fallbacku, PL/EN. Odbiór lokalny desktop/mobile zakończony,
+273+1 testów i pełne bramki pass. Naprawiono też ponowne naliczanie mnożnika
+ceny eventB w koszyku. [Spec i kryteria](../.ai/specs/implemented/2026-11-29-seat-comparison.md),
+[dowody integracji](qa-evidence/seat-comparison-integration-2026-11-29/README.md).
+Zmiany czekają na osobną zgodę na publikację; nie są jeszcze na production.
+
 ## Dalszy etap: sprzedaż biletów
 
 Checkout, płatności, zamówienia, QR/e-mail i zwroty są propozycją C4,

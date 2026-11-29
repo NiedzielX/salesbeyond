@@ -1,0 +1,10 @@
+[
+  {
+    "name": "mobile-fallback",
+    "mobile": "/tmp/salesbeyond-b6-root/mobile-fallback-en.png",
+    "timedExpiry": true,
+    "failedRefresh": true,
+    "eventCleared": true,
+    "errors": []
+  }
+]

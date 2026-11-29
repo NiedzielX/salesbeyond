@@ -24,6 +24,13 @@ stan obecny → brak → kryterium odbioru; nie budować ponownie gotowych funkc
 
 ### Etap II — komercyjna sprzedaż (proponowane C2/C4 i część C5)
 
+Pierwszy ograniczony przyrost opisano w
+[propozycji checkoutu sandbox](../docs/COMMERCIAL_CHECKOUT_PROPOSAL.md):
+zamówienie z własnego aktywnego holda, autorytatywny snapshot ceny,
+idempotencja i obsługa późnych zdarzeń. Nie jest to jeszcze zatwierdzona
+specyfikacja; bez implementacji płatności ani wyboru operatora.
+
+
 Docelowy flow: stadion → miejsce → rezerwacja → checkout → płatność → bilet.
 
 | Pakiet | Zakres | Dodatkowy czas |
@@ -97,10 +104,12 @@ migracje i publikacja zgodnie z istniejącymi zgodami i AGENTS §6.
    Back/Forward i bezpośredni URLB; po release wybórB działa. Osobny quote/hold
    eventB również pass, cleanup obu własnych sesji potwierdzony. Pozostałe
    przypadki B1 (m.in. wyścigi inventory i błędne linki) nie są tym zamknięte.
-10. **B6 — zatwierdzone29.11, implementacja**: porównanie do3 miejsc z widokami,
-    cena bazowa/źródło inventory, bez dodatkowego Canvas/backendu. Dokument
-    .ai/specs/2026-11-29-seat-comparison.md; właściciel jawnie zatwierdził.
-    Osobny worktree i agent implementacyjny; root weryfikuje kontrakty i QA.
+10. **B6 — odebrane lokalnie29.11, gotowe do publikacji po zgodzie**:
+    porównanie do3 miejsc, jawne kadry/ceny/świeżość, exact powrót; brak
+    mutacji koszyka/holda. Kod775edc6, dowody5beb0bb, root QA obu mobile
+    i niezależny review pass. Spec w implemented/2026-11-29-seat-comparison.md.
+    Zintegrowane273+1 testów, pełne bramki pass. Poprawka cenyB4be9807
+    również odebrana. Brak nowych migracji lub sekretów.
 
 **Dostarczone**: 38 078 ID / 19 bloków; model/2D/3D; koszyk/grupy/filtry; Supabase/Vercel i atomowe holdy; current recovery; aktualizowany wybrany blok 2D/3D/panel; B3; 190+1 testów, prawdziwe PG/HTTP i publiczny browser QA. Nie planować ponownej budowy już połączonego backendu.
 
