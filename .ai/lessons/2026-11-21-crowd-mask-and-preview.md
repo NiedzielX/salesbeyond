@@ -25,3 +25,11 @@ Czekaj na onReady (aktywne recenter), a obraz zapisuj z elementu viewport,
 nie z górnej części strony. Nazwa screenshotu nie jest dowodem jego zawartości.
 Trzy prawidłowe sceny pustej/pełnej widowni i skrypt są w
 docs/qa-evidence/fan-mvp-2026-11-29; fizyczny GPU nadal wymaga osobnego pomiaru.
+
+B6: przekaż event, seat, generację i klucz prezentacji od żądania do wyniku.
+Odczyt wykonuj po commit efektów layout kamery, sceny i odbiorcy. Przy
+szybkim przejściu A→B→A zgodne ID nie gwarantuje zgodnej generacji. Jawne
+zapisanie poprawnego kadru A może dokończyć kodowanie po przejściu do B,
+ale wynik należy do tej samej instancji karty. Usunięcie i ponowne dodanie
+A tworzy inną kartę. Testy są w `src/domain/seatComparison.test.ts`,
+`src/integrations/stadiumCamera.test.ts` i `src/integrations/localVenue.test.ts`.

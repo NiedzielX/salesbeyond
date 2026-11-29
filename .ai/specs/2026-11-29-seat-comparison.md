@@ -129,7 +129,7 @@ Porównanie i koszyk są niezależne.
 - Limit obrazu może wymagać zmniejszenia istniejącego zrzutu; przed zmianą
   sprawdzić aktualny format i korzystać z istniejącego capture, nie z nowej
   pętli renderującej. To limit danych, nie gwarancja całkowitego RAM aplikacji.
-- Spec pozostaje draft do decyzji właściciela. Publikacja jest osobnym krokiem.
+- Publikacja jest osobnym krokiem.
 
 ## Realizacja
 
@@ -137,6 +137,12 @@ Niezależny świeży review Luny wskazał potrzebę jawnego kontekstu capture,
 reguły świeżości metadanych, osobnej akcji odświeżenia i dokładnego limitu
 obrazów. Doprecyzowano wymagania i kryteria, zachowując wersję bez backendu.
 Właściciel zatwierdził29.11 odpowiedzią „Zatwierdzam B6 — wdrażaj porównanie”.
-Nie zaimplementowano jeszcze; implementacja w oddzielnym worktree B6.
 Po drugim odczycie review doprecyzowano per-section timestamp zamiast
 globalnego czasu obecnego inventory; wszystkie wcześniejsze blokady usunięte.
+
+Implementacja `61f8761` na `feat/seat-comparison`. Przyjęty odczyt bloku
+jest zapamiętywany po stronie klienta dla porównania. Istniejący overlay
+aktywnego bloku nadal zasila wybór i scenę. Panel importuje się przy otwarciu,
+a nowe obrazy wykorzystują istniejący renderer i jednorazowe kodowanie 2D.
+Dowody i wynik bramek są w `.ai/runs/2026-11-29-b6-implementation.md`.
+Status pozostaje `in-progress` do niezależnego przedstawienia kryteriów.
