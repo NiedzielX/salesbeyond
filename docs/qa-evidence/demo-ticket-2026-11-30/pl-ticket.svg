@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="438" viewBox="0 0 600 438" role="img" aria-labelledby="ticket-title ticket-description">
+  <title id="ticket-title">Spotkanie demonstracyjne A</title>
+  <desc id="ticket-description">DEMO — NIE JEST BILETEM WSTĘPU</desc>
+  <rect width="600" height="438" rx="20" fill="#fff" stroke="#d1d5db" stroke-width="2"/>
+  <text x="32" y="48" class="brand">Beyond</text>
+  <text x="32" y="83" class="title">Spotkanie demonstracyjne A</text>
+  <text x="32" y="112" class="body muted">Termin demo · jesień 2026</text>
+  <rect x="24" y="132" width="552" height="42" rx="7" fill="#fff1f2"/>
+  <text x="300" y="159" text-anchor="middle" class="warning">DEMO — NIE JEST BILETEM WSTĘPU</text>
+  <text x="32" y="204" class="label">MIEJSCE / TYP</text>
+  <text x="568" y="204" text-anchor="end" class="label">KWOTA</text>
+  <text x="32" y="224" class="body">Sektor 101 · Rząd 1 · Miejsce 1</text>
+  <text x="568" y="224" text-anchor="end" class="body">65,01 zł</text>
+  <text x="32" y="244" class="body muted">Normalny</text>
+  <text x="32" y="276" class="body">Sektor 101 · Rząd 1 · Miejsce 2</text>
+  <text x="568" y="276" text-anchor="end" class="body">55,01 zł</text>
+  <text x="32" y="296" class="body muted">Ulgowy</text>
+  <line x1="32" y1="342" x2="568" y2="342" stroke="#d1d5db"/>
+  <text x="32" y="376" class="total-label">RAZEM</text>
+  <text x="568" y="376" text-anchor="end" class="total">120,02 zł</text>
+  <style>.brand{font:700 22px Arial,sans-serif;fill:#21558c}.title{font:700 21px Arial,sans-serif;fill:#111827}.body{font:14px Arial,sans-serif;fill:#111827}.muted{fill:#4b5563}.label{font:700 11px Arial,sans-serif;letter-spacing:1px;fill:#6b7280}.warning{font:700 12px Arial,sans-serif;fill:#9f1239}.total-label{font:700 15px Arial,sans-serif;fill:#111827}.total{font:700 19px Arial,sans-serif;fill:#111827}</style>
+</svg>

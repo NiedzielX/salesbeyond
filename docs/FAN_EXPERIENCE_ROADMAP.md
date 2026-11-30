@@ -26,9 +26,20 @@ Rzeczywiste hold/recovery/release obu eventów desktop/mobile oraz WebGL i
 porównanie przeszły. [Dowody produkcyjne](qa-evidence/checkout-production-2026-11-30/README.md).
 Rzeczywisty Stripe sandbox E2E pozostaje otwarty: właściciel odłożył konto na później.
 
+## Bilet demonstracyjny — lokalny odbiór C4c 2026-11-30
+
+Zatwierdzone i zaimplementowane: podgląd/SVG/druk PL/EN z własnego order paid,
+ze świeżym odczytem API każdej operacji. Kwoty i typy ze snapshotu, miejsca
+na platformach opisane.330+1, lint/typecheck/build i browser desktop/mobile pass;
+wydruk do10 miejsc na1A4. Kod0f63ae9, jeszcze bez publikacji i aktywacji Stripe.
+[Spec](../.ai/specs/implemented/2026-11-30-test-ticket-fulfillment.md),
+[dowody i ograniczenia](qa-evidence/demo-ticket-2026-11-30/README.md).
+QR/walidacja i e-mail pozostają dalszym zakresem; dokument nie daje wstępu.
+
 ## Dalszy etap: sprzedaż biletów
 
 C4a i kod C4b są wdrożone w opisanym wyżej zakresie; płatności są wyłączone.
+C4c odebrane lokalnie w ograniczonym zakresie dokumentu demo.
 Wydanie QR/e-mail, zwroty i obsługa C5 pozostają dalszymi propozycjami. [Plan całości i wstępne szacunki](../.ai/EXECUTION_PLAN.md#plan-całości-doświadczenie-kibica-i-sprzedaż-biletów--aktualizacja-2026-11-29)
 zapisuje etapy kibic → sprzedaż oraz granice względem pełnego parity platformy.
 

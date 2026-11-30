@@ -17,10 +17,16 @@ i wpięcie przy zamówieniu `paid`.
   `.demo-ticket-dialog`, `.demo-ticket-sheet`.
 
 ## Weryfikacja
-Oczekuje na hook `useDemoTicket` dostarczany równolegle przez root.
+- `git diff --check` — PASS.
+- `npx eslint src/components/DemoTicketPanel.tsx src/components/CheckoutPanel.tsx src/i18n/pl.ts src/i18n/en.ts` — PASS.
+- Typecheck/build i przeglądarka — nie wykonano; komponent zależy od hooka
+  `useDemoTicket` dostarczanego równolegle przez root, którego jeszcze nie ma
+  w tym worktree.
 
 ## Wynik
-Implementacja w toku.
+UI gotowe, oczekuje integracji hooka i końcowych bramek w root.
+
+Commit: `e35c86db478c2597c535b9ce4b1113c085206d69`.
 
 ## Lekcje
 Brak nowej lekcji UI.

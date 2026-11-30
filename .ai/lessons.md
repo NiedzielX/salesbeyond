@@ -1,5 +1,7 @@
 # Lekcje projektu
 
+- [2026-11-30] [Początkowy focus modala i druk](lessons/2026-11-30-modal-initial-focus-and-print.md) — zawijaj także z nagłówka; ogranicz print CSS do portalu i sprawdzaj maksymalny dokument PDF.
+
 - [2026-11-30] [Kompensacja checkoutu i kolejność blokad](lessons/2026-11-30-checkout-compensation-and-lock-order.md) — stan review do potwierdzenia kompensacji; osobne grupy seats nie mogą odwracać globalnej kolejności locków.
 
 - [2026-11-29] [Idempotencja i zaufanie płatności](lessons/2026-11-29-order-idempotency-and-verification.md) — lookup oddzielny od fingerprintu; nominalny brand nie zastępuje weryfikacji adaptera ani kontroli kwoty.

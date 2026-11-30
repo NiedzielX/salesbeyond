@@ -46,10 +46,13 @@ wyłączonym. Produkcyjne hold/recovery/release desktop/mobile i WebGL/porównan
 [późniejsza aktywacja](../docs/CHECKOUT_SANDBOX_SETUP.md).
 
 
-Następny przygotowany przyrost: [C4c — pobranie i druk biletu demo](specs/2026-11-30-test-ticket-fulfillment.md).
-Draft po niezależnym przeglądzie; bez nowego backendu/migracji/sekretów.
+[C4c — pobranie i druk biletu demo](specs/implemented/2026-11-30-test-ticket-fulfillment.md)
+zatwierdzone i zaimplementowane30.11, source0f63ae9. Świeży własny paid order →
+podgląd/SVG/druk PL/EN dla obu eventów, bez nowych zależności/DB/sekretów.
+330+1 i pełne bramki, browser desktop/mobile i1A4 dla10 miejsc pass.
+[Dowody](../docs/qa-evidence/demo-ticket-2026-11-30/README.md).
+Publikacja C4c oczekuje zgody; operator i rzeczywisty Stripe E2E nadal odłożone.
 QR z walidacją wejścia i wysyłka e-mail pozostają późniejszymi przyrostami.
-Implementacja C4c po zatwierdzeniu specyfikacji; konto Stripe pozostaje odłożone.
 
 Docelowy flow: stadion → miejsce → rezerwacja → checkout → płatność → bilet.
 

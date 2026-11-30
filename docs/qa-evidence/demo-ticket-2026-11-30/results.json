@@ -1,0 +1,47 @@
+[
+  {
+    "width": 1440,
+    "eventId": "enea-demo",
+    "subtotalMinor": 12002,
+    "fixtureOnly": true,
+    "queryNotAuthority": true,
+    "freshViewDownloadPrint": true,
+    "deniedReadClears": true,
+    "retry": true,
+    "keyboardReturn": true,
+    "initialFocusTrap": true,
+    "pdfOnePage": true,
+    "regularPrintPreserved": true,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "eventId": "enea-demo-alt",
+    "subtotalMinor": 14602,
+    "fixtureOnly": true,
+    "queryNotAuthority": true,
+    "freshViewDownloadPrint": true,
+    "deniedReadClears": true,
+    "retry": true,
+    "keyboardReturn": true,
+    "initialFocusTrap": true,
+    "pdfOnePage": true,
+    "regularPrintPreserved": true,
+    "errors": []
+  },
+  {
+    "width": 1441,
+    "eventId": "enea-demo",
+    "subtotalMinor": 56010,
+    "fixtureOnly": true,
+    "queryNotAuthority": true,
+    "freshViewDownloadPrint": true,
+    "deniedReadClears": true,
+    "retry": true,
+    "keyboardReturn": true,
+    "initialFocusTrap": true,
+    "pdfOnePage": true,
+    "regularPrintPreserved": true,
+    "errors": []
+  }
+]

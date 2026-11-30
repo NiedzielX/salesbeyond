@@ -1,5 +1,5 @@
 ---
-status: draft
+status: implemented
 created: 2026-11-30
 owner: NiedzielX
 related:
@@ -77,4 +77,19 @@ Luna c4c_spec_review, świeży kontekst, 30.11: uwzględniono dwa eventy, brak v
 odroczenie QR zamiast implementacji pozbawionej walidacji. Root sprawdził draft.
 
 ## Realizacja
-Draft do zatwierdzenia; bez implementacji, zmian DB, sekretów lub publikacji.
+Właściciel zatwierdził 30.11 słowami „zatwierdzam dalej” w odpowiedzi na pytanie C4c.
+Implementacja i lokalny odbiór zakończone: domena65fd45b (agentd0ec07e),
+UI3bedbc7 (agente35c86d/a88efb7), root0f63ae9. Bez nowej publikacji/sekretów/Stripe.
+
+| AC | Dowód |
+|---|---|
+| AC1 | Kontroler7 testów: non-paid/foreign/missing/wrongorder/wrongevent/failure; istniejący checkoutRuntime kontroluje sesję API; browser denied freshread czyści dokument |
+| AC2 | Brak runtime mock switch; browser query success/statuspaid nie pokazuje biletu pending; świeży get każdej operacji |
+| AC3 | Domena5 testów: eventy, dostępne miejsca, snapshot/grosze i escaping XML/prywatność; SVG i PDF obejrzane |
+| AC4 | Desktop1440PL/mobile390EN, powrót Escape/Tab, SVG i print/pdf, grupa10 mieści się1A4; root obejrzał zrzuty |
+| AC5 | lint/typecheck/build oraz330+1 pass, niezależny code review i recheck; fixture jawnie lokalne. C4b E2E nadal odłożony |
+
+Root poprawił znaleziony w review Shift+Tab z nagłówka (RED→GREEN), ograniczył
+CSS druku do portalu i sprawdził zwykły Ctrl+P. Bez zmiany uzgodnionego zakresu.
+Dowody: docs/qa-evidence/demo-ticket-2026-11-30/README.md.
+Log: .ai/runs/2026-11-30-c4c-ticket-integration.md.
