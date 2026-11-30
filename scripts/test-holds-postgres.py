@@ -161,6 +161,7 @@ try:
     print('Checkout migration: existing active v2 snapshot and legacy SQL fixtures preserved',flush=True)
     command(['python3',str(root/'scripts/test-holds-concurrency.py'),name,'hold_test'])
     command(['python3',str(root/'scripts/test-checkout-postgres.py'),name,'hold_test'])
+    command(['node','--experimental-strip-types',str(root/'scripts/test-checkout-api-postgres.mjs'),name,'hold_test'])
     print(json.dumps({'result':'passed','database':'local ephemeral PostgreSQL 17.6','cloudApplied':False}),flush=True)
 except subprocess.CalledProcessError as error:
     if error.stderr: print(error.stderr)

@@ -14,6 +14,15 @@ Po zgodzie właściciela opublikowane: productionREADY
 oraz mobilefallback i poprawna cenaB78PLN odebrane.
 [Dowody produkcyjne](qa-evidence/seat-comparison-production-2026-11-29/README.md).
 
+## Checkout — lokalny przyrost 2026-11-30
+
+C4b: gotowy kod panelu płatności testowej, odzyskiwanie zamówienia, webhook
+z kontrolą podpisu/kwoty oraz prywatne rezerwacje.318+1 testów i pełne bramki,
+realne PG races oraz lokalny browser desktop/mobile przeszły.
+[Dowody i granice](qa-evidence/checkout-local-2026-11-30/README.md).
+Rzeczywisty Stripe sandbox E2E i wdrożenie pozostają otwarte: właściciel odłożył
+konto na później. B6 nadal stanowi aktualną opublikowaną wersję.
+
 ## Dalszy etap: sprzedaż biletów
 
 Checkout, płatności, zamówienia, QR/e-mail i zwroty są propozycją C4,

@@ -13,7 +13,7 @@ related:
 
 ## Status i decyzje
 
-**Draft, bez implementacji.** Root rekomenduje Stripe Checkout w trybie testowym; właściciel nie wybrał jeszcze operatora. Zakres niżej zakłada Stripe wyłącznie do review. Właściciel musi osobno zatwierdzić operatora/merchant model i utworzenie lub użycie konta Stripe przed sandbox E2E. Konto merchant, uprawnienie do sprzedaży w PLN/BLIK i dostępne metody zależą od weryfikacji konta i kraju firmy.
+**Kod odebrany lokalnie; rzeczywisty sandbox E2E pozostaje otwarty.** Po przedstawieniu rekomendacji Stripe i tej specyfikacji właściciel polecił „dzialaj dalej”, a konto Stripe odłożył słowem „potem”. Zaimplementowano opisany lokalny zakres C4b. Utworzenie/połączenie konta, sekrety, zastosowanie migracji w chmurze i publikacja pozostają osobnymi krokami do właściwej zgody. Konto merchant, uprawnienie do sprzedaży w PLN/BLIK i dostępne metody zależą od weryfikacji konta i kraju firmy.
 
 ## Cel i zakres
 
@@ -78,7 +78,7 @@ Model `order`, `order reservation`, provider reference i `webhook inbox` jest pr
 
 ## Realizacja
 
-Nie rozpoczęto. Operator nadal niezatwierdzony; dokument wymaga niezależnego review przed pytaniem właściciela o akceptację. Agent nie zatwierdza własnej specyfikacji.
+Historycznie był to draft; późniejsze polecenie właściciela i odbiór lokalnego kodu opisano poniżej. Agent nie zatwierdza sam zakresu ani publikacji.
 
 ## Niezależny review
 
@@ -102,3 +102,27 @@ Po przedstawieniu gotowego C4a, rekomendacji Stripe i konkretnej specyfikacjiC4b
 właściciel polecił „dzialaj dalej”. Realizujemy ten opisany kolejny etap ze Stripe
 w sandboxie. Nie jest to zgoda na realne obciążenia, nowe konta/sekrety, publikację
 lub zastosowanie nieprzejrzanej migracji na współdzielonej produkcji.
+
+## Odbiór lokalny — 2026-11-30
+
+Backendae25ce0 + poprawkac2db1e3; UI6a465e7; SQLfcbcad2 + poprawka65aae53.
+Root połączył trzy osobne worktree i wykonał pełne bramki: lint/typecheck/build
+oraz318 testów źródła +1 kompilowanego API. C4a type proof pozostaje dostępny.
+
+| AC | Wynik i granice |
+|---|---|
+| AC1 | Realne PG17.6: all-or-nothing, wspólne blokady, pierwotny hold10min, osobny order; legacy fixture przed/po bez regresji |
+| AC2 | API/runtime retry i kompensacja, stablepayload/key, brak URL przedattach; actualAPI→PG potwierdza jedną Session z transportfixture |
+| AC3 | Raw signature, testmode, kwota/waluta/providerref, inbox dedup/deferred, foreign owner; realAPI+PG z podpisanym fixture |
+| AC4 | Realne PG races pay/cancel/deadline/reclaim/staryrelease; old-begin red deadlock odtworzony, nowy green; crash-kompensacja review |
+| AC5 | Desktop1440PL/mobile390EN z atrapami API/hostedpage pass, root obejrzał4PNG. PRAWDZIWY STRIPE E2E NIE ODEBRANY: konto odłożone przez właściciela |
+| AC6 | Pełne bramki pass, niezależny SQL review, realne PG grants/RLS anon/auth denied; brak zmian cloudDB/sekretów/deployu |
+
+Kompensacja: przed zewnętrznym expire zapisuje się review_required z dedykowanym
+checkout_compensation_pending. To blokuje konkurencyjny attach i pozostaje prawdziwe
+po utracie odpowiedzi/crash. Dopiero potwierdzony expired+unpaid i brak paid inbox
+dopuszcza failed; niepewna sesja nie jest przedstawiana jako rozstrzygnięta porażka.
+
+Dowody: docs/qa-evidence/checkout-local-2026-11-30. Instrukcja późniejszej aktywacji:
+docs/CHECKOUT_SANDBOX_SETUP.md. Spec pozostaje in-progress z powodu AC5 i kroków
+chmurowych; nie przenosić do implemented na podstawie mocked hostedpayment.

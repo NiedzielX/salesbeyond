@@ -1,0 +1,14 @@
+{
+  "sourceCommit": "65aae53",
+  "lint": "pass",
+  "typecheck": "pass",
+  "sourceTests": 318,
+  "compiledApiTests": 1,
+  "build": "pass",
+  "postgres": "local Docker PostgreSQL 17.6, full legacy before/after + checkout races",
+  "apiToDatabase": "actual Request handlers and SQL, Stripe transport fixture",
+  "browser": "1440x900 PL and 390x844 EN, API/hosted fixtures",
+  "realStripeSandbox": "deferred by owner",
+  "cloudMigrationApplied": false,
+  "deployed": false
+}

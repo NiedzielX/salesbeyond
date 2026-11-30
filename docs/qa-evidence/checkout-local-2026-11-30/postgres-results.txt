@@ -1,0 +1,24 @@
+Legacy SQL fixture baseline: passed immediately before checkout migration (rolled back)
+Checkout migration: existing active v2 snapshot and legacy SQL fixtures preserved
+race-direct Lock/transactionid -> first active, second held; one hold row
+race-orphan Lock/transactionid -> first active, second single_seat_gap; one hold row
+race-session Lock/advisory -> first active, second active_hold_exists; one hold row
+race-session Lock/advisory -> first active, second same_hold; one hold row
+rate 8 concurrent requests -> 3 allowed, 5 denied; persisted count = 3
+expiry replacement succeeded while old hold was locked; stale release preserved newer pointer
+v2 simultaneous quotes on the same seat -> independent tokens and matching snapshots
+race-v2-key Lock/advisory -> second key rejected; one hold row
+race-v2-replay Lock/advisory -> same hold replayed; one hold row
+Checkout grants: seven service-only RPCs, private deny-all RLS, anon/auth denied
+Checkout exact replay, owned status, original hold expiry/pair snapshot, inventory, and one paid transition
+Webhook before attach deferred once; same-reference paid applied atomically; foreign event ignored
+Mismatched amount/currency and reused provider reference never sold seats or revived a released order
+Expired order seats were reclaimed through v1 and v2; expiry, late payment and stale hold release preserved replacements
+Starting after an elapsed reservation left its seats unlocked and current selects the newest attempt
+Compensation review fenced attach, survived lost-response recovery, and failed only without paid evidence
+A provider response after source hold expiry never attached or touched the replacement hold
+Real pay/cancel lock races resolved safely in both orders
+Payment waited across the reservation deadline; database decision clock prevented sale
+Unknown attempt kept its original payload and aged into review; source hold remained independent
+{"proof":"Web API + real isolated PostgreSQL, Stripe fixture only","snapshot":true,"singleSession":1,"oldReleaseSafe":true,"foreignOwnerRejected":true,"invalidSignatureRejected":true,"duplicateWebhookSafe":true,"paid":true,"soldSeats":2}
+{"result": "passed", "database": "local ephemeral PostgreSQL 17.6", "cloudApplied": false}

@@ -1,0 +1,32 @@
+[
+  {
+    "width": 1440,
+    "eventId": "enea-demo",
+    "subtotalMinor": 12000,
+    "starts": 2,
+    "stableRetry": true,
+    "returnQueryNotProof": true,
+    "recovery": true,
+    "serverPaid": true,
+    "basketCleared": true,
+    "errors": [],
+    "legacyWrites": [],
+    "pending": "/tmp/salesbeyond-c4b-browser/1440-pending.png",
+    "paid": "/tmp/salesbeyond-c4b-browser/1440-paid.png"
+  },
+  {
+    "width": 390,
+    "eventId": "enea-demo-alt",
+    "subtotalMinor": 14100,
+    "starts": 1,
+    "stableRetry": false,
+    "returnQueryNotProof": true,
+    "recovery": true,
+    "serverPaid": true,
+    "basketCleared": true,
+    "errors": [],
+    "legacyWrites": [],
+    "pending": "/tmp/salesbeyond-c4b-browser/390-pending.png",
+    "paid": "/tmp/salesbeyond-c4b-browser/390-paid.png"
+  }
+]

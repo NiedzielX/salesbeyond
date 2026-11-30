@@ -22,7 +22,7 @@ Osobny POST /api/stripe-webhook: raw body, Stripe-Signature, testmode, no browse
 ## Internal RPC (service-role only)
 
 Każdy result: {ok:true,order:InternalOrder|null} lub {ok:false,code:string}.
-InternalOrder jest public view + providerReference:string|null,
+InternalOrder jest public view + version:number, holdExpiresAt:ISOstring (niezmienny pierwotny hold), providerReference:string|null,
 firstAttemptAt:ISOstring, requestedExpiresAt:integer Unixseconds;
 checkoutUrl może być null wewnętrznie. Brak sessionHash w payloadzie.
 Snapshot pełny z holda: IDs/kwoty/typy/optional accessibility metadata, bez float.
@@ -37,7 +37,7 @@ Snapshot pełny z holda: IDs/kwoty/typy/optional accessibility metadata, bez flo
   status cancelled/expired/failed, tylko po serwerowym potwierdzeniu expire Session.
 - sb_checkout_apply(p_provider_event_id,p_provider_reference,p_order_id,p_kind,p_amount_minor,p_currency)
   verified provider event, kind paid/failed, amount/currency null dla failed.
-  duplicate/mismatch/foreign/deferred muszą mieć jawny wynik bez błędnego confirm.
+  duplicate/mismatch/foreign/deferred mają jawny wynik bez błędnego confirm; apply zwraca opcjonalny disposition: applied/deferred/duplicate/ignored.
 
 Tabele private sb_hold + RLS, wąskie public.sb_checkout_* wrappers service_roleonly.
 Nie zmieniać innych aplikacji. SQL przygotować/zweryfikować na izolowanym PostgreSQL,
@@ -55,7 +55,7 @@ begin utrwala próbę i requestedExpiresAt=firstAttemptAt+31min. Retry identyczn
 requestu/Stripepayloadu tylko w budżecie30s. Po niepewnym timeout >30s unknown/review,
 bez nowego klucza/create. Stripekey checkout:create:ORDER_ID. URL nie wychodzi przed attach.
 Webhook przed attach zapisać jako deferred; attach musi atomowo zużyć inbox.
-Przy nieudanym attach serwer wygasza znaną open Session i zapisuje failure/review,
+Przy znanym odrzuceniu attach serwer najpierw atomowo stawia review/checkout_compensation_pending; dopiero potem wygasza znaną open Session. Failed wymaga potwierdzonego expired+unpaid i braku paid evidence; niepewny/crash wynik zostaje review.
 nie zwalnia cudzych claimów. Cancel completed/paid czeka na webhook, nie zwalnia miejsc.
 Backend disabled bez CHECKOUT_ENABLED=1 i sandbox credentials; nie udawać sukcesu.
 Dopuszczalne env names do osobnej konfiguracji: STRIPE_SECRET_KEY (wyłącznie sk_test_),

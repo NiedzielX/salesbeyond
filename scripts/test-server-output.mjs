@@ -10,11 +10,17 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 test('compiled API loads in Node and serves disabled status without TypeScript sources',async()=>{
  const output=await mkdtemp(join(tmpdir(),'salesbeyond-emitted-api-'));
  const priorEnabled=process.env.SEAT_HOLDS_ENABLED;process.env.SEAT_HOLDS_ENABLED='0';
+ const priorCheckoutEnabled=process.env.CHECKOUT_ENABLED;process.env.CHECKOUT_ENABLED='0';
  try{
   const config=ts.readConfigFile(join(root,'tsconfig.json'),ts.sys.readFile);
   const {options}=ts.parseJsonConfigFileContent(config.config,ts.sys,root);
   await writeFile(join(output,'package.json'),JSON.stringify({type:'module'}));
-  for(const source of ['api/seat-api.ts','src/server/holdRuntime.ts','src/server/holdApi.ts','src/server/holdStore.ts']){
+  for(const source of [
+   'api/seat-api.ts','src/server/holdRuntime.ts','src/server/holdApi.ts','src/server/holdStore.ts',
+   'api/checkout.ts','api/stripe-webhook.ts','src/server/checkoutRuntime.ts',
+   'src/server/checkoutApi.ts','src/server/checkoutStore.ts','src/server/stripeCheckout.ts',
+   'src/domain/checkout.ts','src/domain/orderContract.ts','src/domain/checkoutProviderContract.ts',
+  ]){
    const emitted=ts.transpileModule(await readFile(join(root,source),'utf8'),{compilerOptions:options,fileName:source});
    const target=join(output,source.replace(/\.ts$/,'.js'));
    await mkdir(dirname(target),{recursive:true});await writeFile(target,emitted.outputText);
@@ -26,5 +32,16 @@ test('compiled API loads in Node and serves disabled status without TypeScript s
   assert.equal(unavailable.status,503);assert.equal((await unavailable.json()).error.code,'backend_not_configured');
   const current=await api.fetch(new Request('https://salesbeyond.vercel.app/api/seat-api?op=current&eventId=enea-demo'));
   assert.equal(current.status,503);assert.equal((await current.json()).error.code,'backend_not_configured');
- }finally{if(priorEnabled===undefined)delete process.env.SEAT_HOLDS_ENABLED;else process.env.SEAT_HOLDS_ENABLED=priorEnabled;await rm(output,{recursive:true,force:true});}
+  const {default:checkout}=await import(pathToFileURL(join(output,'api/checkout.js')).href);
+  const checkoutStatus=await checkout.fetch(new Request('https://salesbeyond.vercel.app/api/checkout?op=status'));
+  assert.equal(checkoutStatus.status,200);
+  assert.deepEqual(await checkoutStatus.json(),{ok:true,configured:false,mode:'unavailable'});
+  const {default:webhook}=await import(pathToFileURL(join(output,'api/stripe-webhook.js')).href);
+  const disabledWebhook=await webhook.fetch(new Request('https://salesbeyond.vercel.app/api/stripe-webhook',{method:'POST',body:'{}'}));
+  assert.equal(disabledWebhook.status,503);
+ }finally{
+  if(priorEnabled===undefined)delete process.env.SEAT_HOLDS_ENABLED;else process.env.SEAT_HOLDS_ENABLED=priorEnabled;
+  if(priorCheckoutEnabled===undefined)delete process.env.CHECKOUT_ENABLED;else process.env.CHECKOUT_ENABLED=priorCheckoutEnabled;
+  await rm(output,{recursive:true,force:true});
+ }
 });

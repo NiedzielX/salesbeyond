@@ -31,11 +31,15 @@ idempotencja i obsługa późnych zdarzeń. [C4a](specs/implemented/2026-11-29-s
 oraz zaimplementowane: czysta domena zamówienia/kontrakty, bez runtime/UI/DB/API.
 Kodcab40cb, pełne bramki283+1 i niezależny review oraz root typeproof/focused/build
 pass. [Rekomendacja operatora](../docs/PAYMENT_PROVIDER_RECOMMENDATION.md):
-Stripe Checkout sandbox, karty/BLIK; wybór nadal do właściciela.
+Stripe Checkout sandbox, karty/BLIK; po poleceniu kontynuacji realizowany lokalnie, konto odłożone przez właściciela.
 C4b musi połączyć model z operatorem i atomową rezerwacją całej grupy.
-[Draft C4b](specs/2026-11-29-stripe-sandbox-checkout.md) opisuje widoczny
-sandbox checkout i osobną rezerwację zamówienia na około 30 minut (propozycja 31 minut z buforem). Stripe i zakres nadal do
-wyboru/zatwierdzenia; nie wdrożono realnych płatności ani nowego backendu.
+[C4b](specs/2026-11-29-stripe-sandbox-checkout.md) ma gotowy i odebrany lokalnie
+kod (30.11): UI, backend, podpisany webhook i migracja prywatnych rezerwacji.
+Pełne318+1 oraz realne PG legacy/races i actualAPI→PG pass; browser desktop/mobile
+z fixture przejścia Stripe pass. Status in-progress: konto Stripe właściciel odłożył
+„potem”, rzeczywisty sandbox E2E, cloud migration/secrets/deploy nie wykonane.
+[Dowody](../docs/qa-evidence/checkout-local-2026-11-30/README.md) oraz
+[późniejsza aktywacja](../docs/CHECKOUT_SANDBOX_SETUP.md).
 
 
 Docelowy flow: stadion → miejsce → rezerwacja → checkout → płatność → bilet.

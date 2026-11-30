@@ -1,5 +1,7 @@
 # Lekcje projektu
 
+- [2026-11-30] [Kompensacja checkoutu i kolejność blokad](lessons/2026-11-30-checkout-compensation-and-lock-order.md) — stan review do potwierdzenia kompensacji; osobne grupy seats nie mogą odwracać globalnej kolejności locków.
+
 - [2026-11-29] [Idempotencja i zaufanie płatności](lessons/2026-11-29-order-idempotency-and-verification.md) — lookup oddzielny od fingerprintu; nominalny brand nie zastępuje weryfikacji adaptera ani kontroli kwoty.
 
 - [2026-11-28] [Symbol dostępnego miejsca wybiera własne ID](lessons/2026-11-28-accessible-marker-picking.md) — ekranowy pin nie może polegać na trafieniu w przesuniętą geometrię za nim.
