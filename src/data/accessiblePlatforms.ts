@@ -1,53 +1,79 @@
-import {eneaLayout,standRow,straightPoint} from './eneaLayout.ts';
+import {eneaLayout, standRow, type Vec3} from './eneaLayout.ts';
 
-type Vec3=[number,number,number];
+export type TerraceBounds=Readonly<{left:number;right:number;front:number;back:number}>;
+type TerraceSurface=Readonly<{center:Vec3;width:number;depth:number}>;
+export type AccessibleTerrace=Readonly<{
+ id:string;
+ sectorId:string;
+ side:0|1;
+ row:number;
+ surfaceY:number;
+ deckBounds:TerraceBounds;
+ approachBounds:TerraceBounds;
+ deck:TerraceSurface;
+ approach:TerraceSurface;
+ portalRow:number;
+ portalHeight:number;
+ guardHeight:number;
+}>;
 export type AccessiblePlatform=Readonly<{
- id:string;pairId:string;pairedSeatId:string;platformId:string;sectorId:string;center:Vec3;heading:number;width:number;depth:number;companionCenter:Vec3;companionHeading:number;
- deck:Readonly<{id:string;center:Vec3;width:number;depth:number;thickness:number}>;
- support:Readonly<{center:Vec3;width:number;depth:number;height:number}>;
- access:Readonly<{center:Vec3;heading:number;width:number;depth:number}>;
+ id:string;
+ pairId:string;
+ pairedSeatId:string;
+ sectorId:string;
+ terrace:AccessibleTerrace;
+ center:Vec3;
+ heading:number;
+ width:number;
+ depth:number;
+ companionCenter:Vec3;
 }>;
 
-const accessibleBlocks=[
- {sectorId:'II-2',side:2,seatPrefix:'II-2'},
- {sectorId:'III-2',side:1,seatPrefix:'III-2'},
-] as const;
-const deckWidth=3.2,deckDepth=1.4,deckThickness=.2,accessWidth=1.2,accessDepth=1.4;
-function fixtureForBlock(block:typeof accessibleBlocks[number]):AccessiblePlatform[]{
- const {side,sectorId,seatPrefix}=block;
- const count=Math.floor((side<2?108:70)/eneaLayout.seatSpacing);
- const aisleIndex=67; // First generated lateral aisle in the middle block's row 1.
- const along=(aisleIndex-(count-1)/2)*eneaLayout.seatSpacing;
- const base=straightPoint(side,0,along),deckY=standRow(side,0).deckY;
- const heading=side===1?Math.PI:Math.PI/2;
- const front:Vec3=[-Math.sin(heading),0,-Math.cos(heading)];
- const tangent:Vec3=[-Math.cos(heading),0,Math.sin(heading)];
- const deckCenter:Vec3=[base[0]+front[0]*1.45,deckY,base[2]+front[2]*1.45];
- const supportHeight=Math.max(.1,deckY-deckThickness);
- const supportCenter:Vec3=[deckCenter[0],supportHeight/2,deckCenter[2]];
- const accessOffset=deckDepth/2+accessDepth/2;
- const accessCenter:Vec3=[deckCenter[0]-front[0]*accessOffset,deckY,deckCenter[2]-front[2]*accessOffset];
- const deckId=`${sectorId}-r1-access-platform`;
- return [1,3].map((bayNumber,index)=>{
-  const bayOffset=(index===0?-1.125:.375);
-  const companionOffset=bayOffset+.75;
-  const center:Vec3=[deckCenter[0]+tangent[0]*bayOffset,deckY,deckCenter[2]+tangent[2]*bayOffset];
-  const companionCenter:Vec3=[deckCenter[0]+tangent[0]*companionOffset,deckY,deckCenter[2]+tangent[2]*companionOffset];
-  const id=`${seatPrefix}-1-${bayNumber}`;
-  const pairedSeatId=`${seatPrefix}-1-${bayNumber+1}`;
-  return {id,pairId:`${seatPrefix}-r1-p${index+1}`,pairedSeatId,platformId:deckId,sectorId,center,heading,width:.9,depth:1.4,companionCenter,companionHeading:heading,
-   deck:{id:deckId,center:deckCenter,width:deckWidth,depth:deckDepth,thickness:deckThickness},
-   support:{center:supportCenter,width:.36,depth:.36,height:supportHeight},
-   access:{center:accessCenter,heading,width:accessWidth,depth:accessDepth},
-  };
- });
-}
-export const accessiblePlatforms:readonly AccessiblePlatform[]=Object.freeze(accessibleBlocks.flatMap(fixtureForBlock));
+const terraceRow=23;
+const portalRow=28;
+const firstBay=35;
+const stepHalf=eneaLayout.rowDepth/2;
+const spacing=eneaLayout.seatSpacing;
+const standColumns=Math.floor(2*eneaLayout.straightHalfX/spacing);
+const aisleCenter=(5*33+1-(standColumns-1)/2)*spacing;
+const halfSeat=eneaLayout.seatWidth/2;
+const deckZ=(side:0|1,radial:number)=>(side===0?1:-1)*(eneaLayout.straightHalfZ+eneaLayout.cornerRadius+radial);
+const surface=(side:0|1,bounds:TerraceBounds,y:number):TerraceSurface=>({
+ center:[(bounds.left+bounds.right)/2,y,deckZ(side,(bounds.front+bounds.back)/2)],
+ width:bounds.right-bounds.left,
+ depth:bounds.back-bounds.front,
+});
+
+// Four row-23 places at the edge of each seating block adjoin an existing lateral aisle.
+export const accessibleTerraces:readonly AccessibleTerrace[]=([0,1] as const).map(side=>{
+ const sectorId=side===0?'I-3':'III-3';
+ const {deckY,radial}=standRow(side,terraceRow-1);
+ const deckBounds={
+  left:aisleCenter-6*spacing+halfSeat+.01,right:aisleCenter+2*spacing-halfSeat-.03,
+  front:standRow(side,terraceRow-2).radial+stepHalf,back:radial+stepHalf,
+ };
+ const approachBounds={left:deckBounds.right-1.28,right:deckBounds.right,front:deckBounds.back,back:standRow(side,portalRow-2).radial+stepHalf};
+ return {
+  id:`${sectorId}-r${terraceRow}-terrace`,sectorId,side,row:terraceRow,surfaceY:deckY,deckBounds,approachBounds,
+  deck:surface(side,deckBounds,deckY),approach:surface(side,approachBounds,deckY),portalRow,portalHeight:2.22,guardHeight:1.02,
+ };
+});
+
+export const accessiblePlatforms:readonly AccessiblePlatform[]=accessibleTerraces.flatMap(terrace=>[0,1].map(index=>{
+ const {sectorId,row,side,deckBounds}=terrace;
+ const number=firstBay+index*2;
+ const along=deckBounds.left+.46+index*1.4;
+ const z=deckZ(side,deckBounds.front+.76);
+ return {
+  id:`${sectorId}-${row}-${number}`,pairedSeatId:`${sectorId}-${row}-${number+1}`,pairId:`${sectorId}-r${row}-p${index+1}`,
+  sectorId,terrace,center:[along,terrace.surfaceY,z],heading:side===0?0:Math.PI,width:.9,depth:1.4,
+  companionCenter:[along+.7,terrace.surfaceY,z],
+ };
+}));
+
 const bySeatId=new Map<string,AccessiblePlatform>();
-for(const platform of accessiblePlatforms){bySeatId.set(platform.id,platform);bySeatId.set(platform.pairedSeatId,platform);}
-export function accessiblePlatformForSeat(id:string):AccessiblePlatform|undefined{return bySeatId.get(id);}
-/** Surface-level center for either the bay or its companion. */
-export function accessiblePlatformSurfaceForSeat(id:string):Vec3|undefined{
- const platform=accessiblePlatformForSeat(id);if(!platform)return undefined;
- return id===platform.pairedSeatId?[...platform.companionCenter]:[...platform.center];
+for(const platform of accessiblePlatforms){
+ bySeatId.set(platform.id,platform);
+ bySeatId.set(platform.pairedSeatId,platform);
 }
+export function accessiblePlatformForSeat(id:string){return bySeatId.get(id);}

@@ -47,12 +47,13 @@ test('accessible platform and companion labels keep the snapshot ticket type', (
   const accessible = order({
     subtotalMinor: 10000,
     items: [
-      {seatId: 'II-2-1-1', priceMinor: 6000, ticketTypeId: 'reduced', kind: 'wheelchair_bay'},
-      {seatId: 'II-2-1-2', priceMinor: 4000, ticketTypeId: 'standard', kind: 'companion_seat'},
+      {seatId: 'I-3-23-35', priceMinor: 6000, ticketTypeId: 'reduced', kind: 'wheelchair_bay'},
+      {seatId: 'I-3-23-36', priceMinor: 4000, ticketTypeId: 'standard', kind: 'companion_seat'},
     ],
   });
   const ticket = createDemoTicket(accessible, 'enea-demo', 'en');
   assert.ok(ticket);
+  assert.equal(ticket.items[0].place, 'Section I-3 · Row 23 · Seat 35');
   assert.equal(ticket.items[0].ticketType, 'Concession · Wheelchair space');
   assert.equal(ticket.items[1].ticketType, 'Standard · Companion seat');
 });

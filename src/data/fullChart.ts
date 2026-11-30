@@ -1,7 +1,7 @@
 import type {ChartDoc,ChartObject,RowObject,Point,SectionObject} from '@seatlayer/core';
 import {allSectors,sectors,sectorSeats,sectorRows,seatsInRow,layout,type Seat} from './stadium.ts';
 import {chartUnitsPerMetre} from './venueChart.ts';
-import {accessiblePlatforms} from './accessiblePlatforms.ts';
+import {accessibleTerraces} from './accessiblePlatforms.ts';
 import {seatLabelColor,type ClubPresentationColors} from './clubPresentation.ts';
 const unit=(n:number)=>n*chartUnitsPerMetre;
 function hull(points:Point[]):Point[]{
@@ -14,14 +14,10 @@ export function createFullChart(legacyOnly=false,colors?:ClubPresentationColors)
  const selected=allSectors.filter(s=>!legacyOnly||sectors.some(legacy=>legacy.id===s.id));
  const domainByNative=new Map<string,Seat>(),nativeByDomain=new Map<string,string>();
  const objects:ChartObject[]=[{type:'shape',id:'pitch',kind:'rect',role:'stage',stageKind:'pitch-football',x:unit(-52.5),y:unit(-34),width:unit(105),height:unit(68),fill:'#5e966b',heightM:0}];
- const platformShapes=new Set<string>();
- for(const platform of accessiblePlatforms.filter(p=>selected.some(s=>s.id===p.sectorId))){
-  for(const [part,surface] of [['deck',platform.deck],['access',platform.access]] as const){
-   const key=`${part}:${surface.center.join(':')}`;if(platformShapes.has(key))continue;platformShapes.add(key);
-   const heading=part==='deck'?platform.heading:platform.access.heading;
-   const width=Math.abs(Math.cos(heading))*surface.width+Math.abs(Math.sin(heading))*surface.depth;
-   const depth=Math.abs(Math.sin(heading))*surface.width+Math.abs(Math.cos(heading))*surface.depth;
-   objects.push({type:'shape',id:`accessible:${platform.id}:${part}`,kind:'rect',x:unit(surface.center[0]-width/2),y:unit(surface.center[2]-depth/2),width:unit(width),height:unit(depth),fill:part==='deck'?'#dae3ed':'#cbd7e2',label:''});
+ for(const terrace of accessibleTerraces.filter(terrace=>selected.some(sector=>sector.id===terrace.sectorId))){
+  for(const [part,surface] of [['deck',terrace.deck],['approach',terrace.approach]] as const){
+   const {center,width,depth}=surface;
+   objects.push({type:'shape',id:`accessible:${terrace.id}:${part}`,kind:'rect',x:unit(center[0]-width/2),y:unit(center[2]-depth/2),width:unit(width),height:unit(depth),fill:part==='deck'?'#dae3ed':'#cbd7e2',label:''});
   }
  }
  for(const sector of selected){

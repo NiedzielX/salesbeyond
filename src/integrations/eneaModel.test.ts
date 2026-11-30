@@ -1,10 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {DoubleSide,Mesh,MeshBasicMaterial,PerspectiveCamera,Raycaster,Vector3} from 'three';
+import {Box3,DoubleSide,Mesh,MeshBasicMaterial,PerspectiveCamera,Raycaster,Vector3} from 'three';
 import {createEneaModel} from './eneaModel.ts';
-import {roofPoint,standProfiles,standRow} from '../data/eneaLayout.ts';
-import {allSectors,sectorSeats,sectorRows,seatsInRow,sectorFrame,layout} from '../data/stadium.ts';
+import {eneaLayout,roofPoint,standProfiles,standRow} from '../data/eneaLayout.ts';
+import {allSectors,sectorSeats,sectorRows,seatsInRow,sectorFrame,layout,resolveSeat,stadiumSeats} from '../data/stadium.ts';
 import {eyePosition,overviewPosition} from '../domain/camera.ts';
+import {accessiblePlatforms,accessibleTerraces} from '../data/accessiblePlatforms.ts';
+import {seatsWithChairs} from './seatInstances.ts';
 
 test('autorski model ma ciągły łukowy dach i zróżnicowane kondygnacje zamiast czterech płyt',()=>{
  for(const v of [0,.25,.5,1])assert.deepEqual(roofPoint(0,v),roofPoint(8,v));
@@ -14,7 +16,7 @@ test('autorski model ma ciągły łukowy dach i zróżnicowane kondygnacje zamia
  assert.ok(standRow(2,53).deckY>standRow(3,31).deckY+15);
  const parts=createEneaModel();let triangles=0;
  for(const part of parts){const p=part.geometry.getAttribute('position');triangles+=p.count/3;assert.ok(Array.from(p.array).every(Number.isFinite));part.geometry.dispose();}
- assert.ok(triangles<60000);
+ assert.ok(triangles<60100,`compact stadium mesh uses ${triangles} triangles`);
 });
 test('fotele proste i w narożnikach opierają się na rzeczywiście renderowanych stopniach',()=>{
  const parts=createEneaModel(),deck=parts.find(p=>p.name==='Stepped bowl')!;
@@ -61,5 +63,58 @@ test('dach, pogrubiona kratownica i elewacja pozostawiają oś widoku z foteli n
  }
  }
  assert.ok(checked>=171);
+ }finally{material.dispose();parts.forEach(p=>p.geometry.dispose());}
+});
+
+test('platform surface and aisle render flush, with open access into the stand',()=>{
+ const parts=createEneaModel(),material=new MeshBasicMaterial({side:DoubleSide});
+ const meshes=parts.filter(p=>p.layer==='bowl').map(p=>new Mesh(p.geometry,material));
+ for(const mesh of meshes)mesh.updateMatrixWorld();
+ const ray=new Raycaster();
+ try{
+  for(const terrace of accessibleTerraces){
+   const {deck,approach,approachBounds,surfaceY,side}=terrace;
+   const entranceX=approach.center[0],sign=side===0?1:-1;
+   const lastVisibleZ=sign*(eneaLayout.straightHalfZ+eneaLayout.cornerRadius+approachBounds.back+1);
+   for(const z of [deck.center[2],approach.center[2],lastVisibleZ]){
+    ray.set(new Vector3(entranceX,surfaceY+1,z),new Vector3(0,-1,0));
+    const hit=ray.intersectObjects(meshes)[0];
+    assert.ok(hit&&Math.abs(hit.point.y-surfaceY)<.001,`${terrace.id} interpolated floor at ${z}`);
+   }
+   ray.set(new Vector3(entranceX,surfaceY+1,deck.center[2]),new Vector3(0,0,sign));
+   const hit=ray.intersectObjects(meshes)[0];
+   assert.ok(hit&&sign*(hit.point.z-lastVisibleZ)>0,`${terrace.id} has a clear level route into the portal`);
+  }
+ }finally{material.dispose();parts.forEach(p=>p.geometry.dispose());}
+});
+
+test('wheelchair and adjacent companion see the field past terrain, guard rails and nearby spectators',()=>{
+ const parts=createEneaModel(),material=new MeshBasicMaterial({side:DoubleSide});
+ const meshes=parts.filter(p=>p.opacity===undefined).map(p=>{
+  const mesh=new Mesh(p.geometry,material);
+  mesh.name=p.name;
+  return mesh;
+ });
+ for(const mesh of meshes)mesh.updateMatrixWorld();
+ const chairSeats=seatsWithChairs(stadiumSeats());
+ const spectatorMin=new Vector3(),spectatorMax=new Vector3(),hit=new Vector3();
+ const occupied=new Box3(spectatorMin,spectatorMax);
+ const ray=new Raycaster();
+ try{
+  for(const platform of accessiblePlatforms)for(const id of [platform.id,platform.pairedSeatId]){
+   const seat=resolveSeat(id)!,origin=new Vector3(...eyePosition(seat));
+   for(const target of [[0,1,0],[-46,.2,0],[46,.2,0],[17,.2,platform.terrace.side===0?33.8:-33.8]] as const){
+    const direction=new Vector3(...target).sub(origin);
+    ray.set(origin,direction.clone().normalize());ray.far=direction.length();
+    const blocker=ray.intersectObjects(meshes)[0];
+    assert.equal(blocker?.object.name,undefined,`${id} architecture blocks ${target}`);
+    for(const other of chairSeats){
+     if(other.id===id||other.position[1]>seat.position[1]+.2)continue;
+     const [x,y,z]=other.position;
+     spectatorMin.set(x-.21,y,z-.21);spectatorMax.set(x+.21,y+1.72,z+.21);
+     assert.ok(!ray.ray.intersectBox(occupied,hit)||hit.distanceTo(origin)>=ray.far,`${id} view to ${target} passes through ${other.id}`);
+    }
+   }
+  }
  }finally{material.dispose();parts.forEach(p=>p.geometry.dispose());}
 });

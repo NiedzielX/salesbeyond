@@ -2,7 +2,7 @@ import {useMemo,useRef,useState} from 'react';
 import {Plus,Minus,LocateFixed} from 'lucide-react';
 import {allSectors,sectors,sectorSeats,type Seat,type SectorId} from '../data/stadium';
 import {mapBounds,seatBounds} from '../domain/map';
-import {accessiblePlatformForSeat} from '../data/accessiblePlatforms';
+import {accessiblePlatformForSeat,accessibleTerraces} from '../data/accessiblePlatforms';
 import {useI18n} from './I18nProvider';
 import {useClubPresentation} from './useClubPresentation';
 
@@ -13,7 +13,14 @@ export default function FallbackMap({sector,seat,row,chosenIds,inventory,legacyO
  const chosen=useMemo(()=>new Set(chosenIds),[chosenIds]);
  const svg=useRef<SVGSVGElement>(null);const drag=useRef<{id:number;x:number;y:number}|null>(null);const moved=useRef(false);
  const [zoom,setZoom]=useState(1),[pan,setPan]=useState({x:0,y:0});
- const bounds=useMemo(()=>seat?.kind==='wheelchair_bay'?{x:seat.position[0]-3,y:seat.position[2]-3,width:6,height:6}:mapBounds(sector),[sector,seat?.id]);
+ const terrace=seat&&accessiblePlatformForSeat(seat.id)?.terrace;
+ const bounds=useMemo(()=>{
+  if(!terrace)return mapBounds(sector);
+  const {deck,approach}=terrace;
+  const top=Math.min(deck.center[2]-deck.depth/2,approach.center[2]-approach.depth/2);
+  const bottom=Math.max(deck.center[2]+deck.depth/2,approach.center[2]+approach.depth/2);
+  return {x:deck.center[0]-deck.width/2-1,y:top-1,width:deck.width+2,height:bottom-top+2};
+ },[sector,terrace]);
  const blocks=useMemo(()=>[...allSectors].sort((a,b)=>Number(sectors.some(s=>s.id===a.id))-Number(sectors.some(s=>s.id===b.id))).filter(s=>!legacyOnly||sectors.some(legacy=>legacy.id===s.id)).map(s=>({...s,bounds:seatBounds(sectorSeats(s.id),.8)})),[legacyOnly]);
  const seats=useMemo(()=>sector?sectorSeats(sector):[],[sector]);
  const width=bounds.width/zoom,height=bounds.height/zoom;
@@ -31,6 +38,9 @@ export default function FallbackMap({sector,seat,row,chosenIds,inventory,legacyO
  <rect x={-52.5} y={-34} width={105} height={68} fill="#629e70" stroke="#eef6ec" strokeWidth={.35}/>
  <path d="M0 -34V34M-52.5 -20.16H-36V20.16H-52.5M52.5 -20.16H36V20.16H52.5" fill="none" stroke="#eef6ec" strokeWidth={.35}/><circle r={9.15} fill="none" stroke="#eef6ec" strokeWidth={.35}/>
  {blocks.map(block=><g key={block.id} opacity={sector&&sector!==block.id? .2:1}><rect x={block.bounds.x} y={block.bounds.y} width={block.bounds.width} height={block.bounds.height} rx={.6} fill={sector===block.id?profile.colors.selected:profile.colors.seat} fillOpacity={.2} stroke={profile.colors.seat} strokeWidth={.5} role="button" tabIndex={sector?-1:0} aria-label={t('map.block',{sector:block.id})} onClick={e=>{e.stopPropagation();pick(()=>onSector(block.id))}} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onSector(block.id)}}}/>{!sector&&<text x={block.bounds.x+block.bounds.width/2} y={block.bounds.y+block.bounds.height/2} textAnchor="middle" dominantBaseline="middle" fontSize={2.6} fill="#173d70" fontWeight={650} pointerEvents="none">{block.id}</text>}</g>)}
+ {accessibleTerraces.filter(terrace=>terrace.sectorId===sector).map(terrace=><g key={terrace.id} pointerEvents="none">
+  {[terrace.deck,terrace.approach].map(({center,width,depth},index)=><rect key={index} x={center[0]-width/2} y={center[2]-depth/2} width={width} height={depth} fill={index===0?'#dae3ed':'#cbd7e2'}/>)}
+ </g>)}
  {seats.map(s=>{
   const displayed=inventory?.get(s.id)??s,accessible=s.kind!=='seat';
   const platform=s.kind==='wheelchair_bay'?accessiblePlatformForSeat(s.id):undefined;

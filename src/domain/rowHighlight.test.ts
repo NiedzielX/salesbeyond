@@ -4,12 +4,12 @@ import {rowHighlightPaths} from './rowHighlight.ts';
 import {allSectors,sectorRows,sectorSeats} from '../data/stadium.ts';
 import {eneaLayout} from '../data/eneaLayout.ts';
 
-test('row 1 path includes wheelchair bays and occupied seats',()=>{
- const row=sectorSeats('II-2').filter(seat=>seat.row===1);
+test('row 23 path includes wheelchair bays and occupied seats',()=>{
+ const row=sectorSeats('I-3').filter(seat=>seat.row===23);
  const bays=row.filter(seat=>seat.kind==='wheelchair_bay');
  assert.ok(bays.length>0);
  assert.ok(row.some(seat=>!seat.available));
- const paths=rowHighlightPaths(row,1,eneaLayout.seatSpacing);
+ const paths=rowHighlightPaths(row,23,eneaLayout.seatSpacing);
  const points=paths.flat();
  assert.equal(points.length,row.length);
  assert.ok(bays.every(bay=>points.some(point=>point[0]===bay.position[0]&&point[2]===bay.position[2])));

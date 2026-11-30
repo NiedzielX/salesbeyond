@@ -1,12 +1,13 @@
 import {useLayoutEffect,useMemo,useRef} from 'react';
 import type {InstancedMesh} from 'three';
 import {stadiumSeats} from '../data/stadium';
+import {seatsWithChairs} from '../integrations/seatInstances';
 import type {View} from '../domain/selection';
 import {createCrowdGeometry,crowdColor,crowdMaskTransition,writeCrowdInstances} from '../integrations/crowd';
 
 function CrowdMesh({hiddenIds}:{hiddenIds:readonly string[]}){
  const mesh=useRef<InstancedMesh>(null);
- const seats=useMemo(()=>stadiumSeats(),[]);
+ const seats=useMemo(()=>seatsWithChairs(stadiumSeats()),[]);
  const geometry=useMemo(()=>createCrowdGeometry(),[]);
  const controller=useRef<ReturnType<typeof writeCrowdInstances>|null>(null);
  useLayoutEffect(()=>{

@@ -1,8 +1,8 @@
 import {BufferGeometry,Float32BufferAttribute,Vector3} from 'three';
-import {standProfiles,standRow,corners,cornerRow,cornerPoint,roofPoint,type Vec3} from '../data/eneaLayout.ts';
-import {accessiblePlatforms} from '../data/accessiblePlatforms.ts';
+import {eneaLayout,standProfiles,standRow,corners,cornerRow,cornerPoint,roofPoint,type Vec3} from '../data/eneaLayout.ts';
+import {accessibleTerraces,type TerraceBounds} from '../data/accessiblePlatforms.ts';
 export type ModelLayer='bowl'|'roof'|'frame';
-export type ModelPart={name:string;layer:ModelLayer;color:string;geometry:BufferGeometry;castShadow?:boolean};
+export type ModelPart={name:string;layer:ModelLayer;color:string;geometry:BufferGeometry;castShadow?:boolean;opacity?:number};
 class Surface{
  positions:number[]=[];
  quad(a:Vec3,b:Vec3,c:Vec3,d:Vec3){this.positions.push(...a,...b,...c,...a,...c,...d);}
@@ -20,17 +20,53 @@ const place=(side:number,along:number,radial:number,y:number):Vec3=>side<2?[alon
 /** Code-authored Enea reconstruction. Rendering/export use the identical buffers. */
 export function createEneaModel():ModelPart[]{
  const concrete=new Surface(),riser=new Surface(),fascia=new Surface(),openings=new Surface(),facade=new Surface(),roof=new Surface(),frame=new Surface(),glass=new Surface(),seams=new Surface(),concourse=new Surface(),windows=new Surface();
+ const terraceFloor=new Surface(),terraceRails=new Surface(),terraceGlazing=new Surface();
+ const stepHalf=eneaLayout.rowDepth/2;
  for(const profile of standProfiles){
  const side=profile.side,half=side<2?54:35;
+ const terrace=accessibleTerraces.find(site=>site.side===side);
+ const floor=(surface:Surface,{left,right,front,back}:TerraceBounds,y:number)=>
+  surface.quad(place(side,left,front,y),place(side,left,back,y),place(side,right,back,y),place(side,right,front,y));
  for(let r=0;r<profile.rows;r++){
- const current=standRow(side,r),previous=r?standRow(side,r-1):{radial:-.82,deckY:0,tier:0};
- const front=r?previous.radial+.41:current.radial-.41,back=current.radial+.41;
- concrete.quad(place(side,-half,front,current.deckY),place(side,-half,back,current.deckY),place(side,half,back,current.deckY),place(side,half,front,current.deckY));
- riser.quad(place(side,-half,front,previous.deckY),place(side,half,front,previous.deckY),place(side,half,front,current.deckY),place(side,-half,front,current.deckY));
- if(profile.tierBreaks.includes(r)){
- fascia.quad(place(side,-half,front-.01,current.deckY-.4),place(side,half,front-.01,current.deckY-.4),place(side,half,front-.01,current.deckY+.12),place(side,-half,front-.01,current.deckY+.12));
- for(let along=-half+8;along<half-3;along+=18)openings.quad(place(side,along-1.4,front-.025,current.deckY-2.25),place(side,along+1.4,front-.025,current.deckY-2.25),place(side,along+1.4,front-.025,current.deckY-.45),place(side,along-1.4,front-.025,current.deckY-.45));
+  const row=r+1;
+  const current=standRow(side,r),previous=r?standRow(side,r-1):{radial:-eneaLayout.rowDepth,deckY:0};
+  const front=previous.radial+stepHalf,back=current.radial+stepHalf;
+  const atTerrace=terrace&&row===terrace.row;
+  const cut=terrace&&row>terrace.row&&row<terrace.portalRow?terrace.approachBounds:undefined;
+  const footprint=atTerrace?terrace.deckBounds:cut;
+  const spans=footprint?[[-half,footprint.left],[footprint.right,half]]:[[-half,half]];
+  for(const [left,right] of spans){
+   floor(concrete,{left,right,front,back},current.deckY);
+   riser.quad(place(side,left,front,previous.deckY),place(side,right,front,previous.deckY),place(side,right,front,current.deckY),place(side,left,front,current.deckY));
+   if(profile.tierBreaks.includes(r))fascia.quad(place(side,left,front-.01,current.deckY-.4),place(side,right,front-.01,current.deckY-.4),place(side,right,front-.01,current.deckY+.12),place(side,left,front-.01,current.deckY+.12));
+  }
+  if(atTerrace){
+   const {left,right}=terrace.deckBounds;
+   floor(terraceFloor,terrace.deckBounds,current.deckY);
+   riser.quad(place(side,left,front,previous.deckY),place(side,right,front,previous.deckY),place(side,right,front,current.deckY),place(side,left,front,current.deckY));
+  }
+  if(cut&&terrace){
+   for(const x of [cut.left,cut.right])riser.quad(place(side,x,front,terrace.surfaceY),place(side,x,back,terrace.surfaceY),place(side,x,back,current.deckY),place(side,x,front,current.deckY));
+  }
+  if(profile.tierBreaks.includes(r))for(let along=-half+8;along<half-3;along+=18)openings.quad(place(side,along-1.4,front-.025,current.deckY-2.25),place(side,along+1.4,front-.025,current.deckY-2.25),place(side,along+1.4,front-.025,current.deckY-.45),place(side,along-1.4,front-.025,current.deckY-.45));
  }
+ if(terrace){
+  const {deckBounds,approachBounds,surfaceY,portalHeight,guardHeight}=terrace;
+  const {left:doorLeft,right:doorRight,back:door}=approachBounds;
+  const inside=door+2.4,lintel=surfaceY+portalHeight,upperStep=standRow(side,terrace.portalRow-2).deckY;
+  floor(terraceFloor,{...approachBounds,back:inside},surfaceY);
+  floor(openings,{left:doorLeft,right:doorRight,front:door,back:inside},lintel);
+  openings.quad(place(side,doorLeft,inside,surfaceY),place(side,doorRight,inside,surfaceY),place(side,doorRight,inside,lintel),place(side,doorLeft,inside,lintel));
+  for(const x of [doorLeft,doorRight])riser.quad(place(side,x,door,surfaceY),place(side,x,inside,surfaceY),place(side,x,inside,lintel),place(side,x,door,lintel));
+  fascia.quad(place(side,doorLeft,door,lintel),place(side,doorRight,door,lintel),place(side,doorRight,door,upperStep),place(side,doorLeft,door,upperStep));
+  const {left,right,front}=deckBounds;
+  // Recessed base channels hold frameless glazing out of seated sightlines.
+  const guard=(surface:Surface,bottom:number,top:number)=>surface.quad(
+   place(side,left,front,surfaceY+bottom),place(side,right,front,surfaceY+bottom),
+   place(side,right,front,surfaceY+top),place(side,left,front,surfaceY+top),
+  );
+  guard(terraceRails,0,.1);
+  guard(terraceGlazing,.1,guardHeight);
  }
  const last=standRow(side,profile.rows-1),back=last.radial+.45;
  facade.quad(place(side,-half,back,0),place(side,-half,back,last.deckY),place(side,half,back,last.deckY),place(side,half,back,0));
@@ -50,16 +86,6 @@ export function createEneaModel():ModelPart[]{
  if(r===count-1){const ba=edge(r,a,true),bb=edge(r,b,true);facade.quad(withY(ba,0),ba,bb,withY(bb,0));}
  }
  }
- // Accessible demo landings share the same authored surfaces as the bowl.
- const landings=new Set<string>();
- const landing=(center:readonly [number,number,number],width:number,depth:number,heading:number)=>{
-  const key=`${center.join(':')}:${width}:${depth}:${heading}`;if(landings.has(key))return;landings.add(key);
-  const point=(x:number,z:number,y=center[1]):Vec3=>[center[0]+Math.cos(heading)*x+Math.sin(heading)*z,y,center[2]-Math.sin(heading)*x+Math.cos(heading)*z];
-  const corners=[point(-width/2,-depth/2),point(width/2,-depth/2),point(width/2,depth/2),point(-width/2,depth/2)];
-  concrete.quad(corners[0],corners[1],corners[2],corners[3]);
-  for(let i=0;i<4;i++){const a=corners[i],b=corners[(i+1)%4];riser.quad(withY(a,0),withY(b,0),b,a);}
- };
- for(const platform of accessiblePlatforms){landing(platform.deck.center,platform.deck.width,platform.deck.depth,platform.heading);landing(platform.access.center,platform.access.width,platform.access.depth,platform.access.heading);}
  const segments=384,rings=12;
  for(let i=0;i<segments;i++){
  const u=i/segments*8,next=(i+1)/segments*8;
@@ -108,6 +134,9 @@ export function createEneaModel():ModelPart[]{
  }
  return [
  {name:'Stepped bowl',layer:'bowl',color:'#aebbc9',geometry:concrete.geometry()},
+ {name:'Accessible terraces',layer:'bowl',color:'#9bafc5',geometry:terraceFloor.geometry()},
+ {name:'Accessible terrace guard base',layer:'bowl',color:'#a7bacb',geometry:terraceRails.geometry()},
+ {name:'Accessible terrace glass',layer:'bowl',color:'#9bc1dc',geometry:terraceGlazing.geometry(),opacity:.19,castShadow:false},
  {name:'Risers',layer:'bowl',color:'#d1d9e2',geometry:riser.geometry()},
  {name:'Blue tier fascia',layer:'bowl',color:'#204c82',geometry:fascia.geometry()},
  {name:'Concourse portals',layer:'bowl',color:'#24394e',geometry:openings.geometry()},

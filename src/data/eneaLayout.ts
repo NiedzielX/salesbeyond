@@ -7,10 +7,13 @@ export const standProfiles=[
  {side:2,rows:54,rise:.64,tierBreaks:[18,36],name:'Trybuna II'},
  {side:3,rows:32,rise:.51,tierBreaks:[16],name:'Trybuna IV'},
 ];
+const originalStandRadial=(index:number)=>index*eneaLayout.rowDepth+Math.floor(index/18)*2;
 export function standRow(side:number,index:number){
  const profile=standProfiles[side];
  const tier=profile.tierBreaks.filter(split=>index>=split).length;
- return {radial:index*eneaLayout.rowDepth+Math.floor(index/18)*2,deckY:eneaLayout.firstDeckY+index*profile.rise+tier*2.4,tier:tier+1};
+ // On the long stands, the horizontal concourse begins at the vertical tier change.
+ const floorAlignment=side<2&&index>=18&&index<profile.tierBreaks[0]?2:0;
+ return {radial:originalStandRadial(index)-floorAlignment,deckY:eneaLayout.firstDeckY+index*profile.rise+tier*2.4,tier:tier+1};
 }
 export function straightPoint(side:number,index:number,along:number):Vec3{
  const {radial,deckY}=standRow(side,index);
@@ -35,9 +38,18 @@ export function cornerPoint(corner:typeof corners[number],index:number,angle:num
 }
 /** Equal arc-length spacing also works where the low end stand meets a taller side. */
 export function cornerSeats(corner:typeof corners[number],index:number){
+ const {count:rows,long}=cornerRow(corner,index);
+ const originalLongRadial=originalStandRadial(index/Math.max(1,rows-1)*(standProfiles[corner.longSide].rows-1));
+ const catalogDepthScale=(8+originalLongRadial)/(8+long.radial);
  const samples=Array.from({length:129},(_,i)=>{const angle=.04+i/128*(Math.PI/2-.08);return {angle,point:cornerPoint(corner,index,angle),distance:0};});
- for(let i=1;i<samples.length;i++)samples[i].distance=samples[i-1].distance+Math.hypot(samples[i].point[0]-samples[i-1].point[0],samples[i].point[2]-samples[i-1].point[2]);
- const length=samples.at(-1)!.distance,count=Math.max(1,Math.floor(length/eneaLayout.seatSpacing));
+ let catalogLength=0;
+ for(let i=1;i<samples.length;i++){
+  const dx=samples[i].point[0]-samples[i-1].point[0],dz=samples[i].point[2]-samples[i-1].point[2];
+  samples[i].distance=samples[i-1].distance+Math.hypot(dx,dz);
+  catalogLength+=Math.hypot(dx,dz*catalogDepthScale);
+ }
+ // Keep the original inventory count as the rebuilt transition bends into the concourse.
+ const length=samples.at(-1)!.distance,count=Math.max(1,Math.floor(catalogLength/eneaLayout.seatSpacing));
  return Array.from({length:count},(_,i)=>{
  const distance=(i+.5)*length/count;let j=1;while(samples[j].distance<distance)j++;
  const before=samples[j-1],after=samples[j],t=(distance-before.distance)/(after.distance-before.distance);

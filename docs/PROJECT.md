@@ -99,3 +99,9 @@ bloków. Po 30 sekundach, błędzie odświeżenia lub zmianie wersji katalogu
 wraca do cen z katalogu demo i oznacza dostępność jako niepotwierdzoną.
 Czas ostatniego odczytu pozostaje widoczny. Zmiana wydarzenia czyści karty,
 a zmiana języka lub profilu zachowuje je i aktualizuje etykiety.
+
+## Dostępne miejsca na trybunach I i III
+
+Bloki I-3 i III-3 mają po dwie pary w rzędzie 23. Numery 35 i 37 oznaczają zatoki, a 36 i 38 sąsiadujące fotele opiekunów. Tarasy leżą na krawędzi wyższej kondygnacji, z dojściem na tym samym poziomie przez boczną alejkę i otwarcie w trybunie. Bezramowa przegroda zachowuje pole widzenia z pozycji siedzącej. Plan 2D i widok 3D korzystają z tych samych współrzędnych. Symulowana widownia zajmuje tylko miejsca z krzesłami.
+
+Rozmieszczenie w trybunach I i III oraz pary oparto na materiałach klubu. Wymiary tarasów, numeracja i przebieg dojścia są elementami rekonstrukcji demo. Migracja przywraca osiem dawnych pozycji jako zwykłe fotele, zachowuje ceny obydwu wydarzeń i odmawia zmiany miejsc z aktywną rezerwacją lub nierozstrzygniętym zamówieniem. [Lech Poznań](https://bilety.lechpoznan.pl/CMS?page=bezbarier) · [Wytyczne dostępności UEFA](https://editorial.uefa.com/resources/0291-1bc63c80c17d-3b06fdde0dbe-1000/uefa_accessibility_guidelines.pdf)
