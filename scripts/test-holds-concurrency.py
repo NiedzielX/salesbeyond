@@ -155,7 +155,7 @@ def race_v2(event, second_key, same_key):
         first = pool.submit(query, consume_v2('a', 'race-key-a', 3.0))
         wait_until('sb-v2-a', 'Timeout/PgSleep')
         second = pool.submit(query, consume_v2('b', second_key))
-        wait_until('sb-v2-b', 'Lock/transactionid')
+        wait_until('sb-v2-b', 'Lock/advisory')
         winner, follower = (json.loads(future.result()) for future in (first, second))
     assert winner["ok"], winner
     if same_key:
@@ -167,7 +167,7 @@ def race_v2(event, second_key, same_key):
       join sb_hold.seats s on s.active_hold=h.id where q.id='{token}';
     """) == '1'
     assert query(f"select count(*) from sb_hold.holds where event_id='{event}';") == '1'
-    print(f'{event} Lock/transactionid -> {"same hold replayed" if same_key else "second key rejected"}; one hold row')
+    print(f'{event} Lock/advisory -> {"same hold replayed" if same_key else "second key rejected"}; one hold row')
 
 
 race_v2('race-v2-key', 'race-key-b', False)

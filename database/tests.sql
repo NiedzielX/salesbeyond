@@ -326,7 +326,9 @@ begin
       and not has_table_privilege('anon', 'sb_hold.ticket_types', 'select'),
     'ordinary roles have no private schema or direct write grants');
   perform pg_temp.assert_true((
-    select count(*) = 6 and bool_and(c.relrowsecurity)
+    select count(*) filter (where c.relname in (
+      'events', 'seats', 'holds', 'request_buckets', 'ticket_types', 'quotes'
+    )) = 6 and bool_and(c.relrowsecurity)
     from pg_class as c join pg_namespace as n on n.oid = c.relnamespace
     where n.nspname = 'sb_hold' and c.relkind = 'r'
   ), 'RLS is enabled on every table');

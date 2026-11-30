@@ -14,7 +14,7 @@ def sql(text):
     return command(['docker','exec','-i',name,'psql','-X','-qAt','-U','postgres','-d','hold_test','-v','ON_ERROR_STOP=1'],input=text,capture_output=True)
 
 try:
-    created=command(['docker','run','--detach','--name',name,'--label','salesbeyond.test=true','--network','none','--read-only','--tmpfs','/var/lib/postgresql/data:rw','--tmpfs','/var/run/postgresql:rw','--tmpfs','/tmp:rw','-e','POSTGRES_PASSWORD=local-test-only','-e','POSTGRES_DB=hold_test',image],capture_output=True).stdout.strip()
+    created=command(['docker','run','--detach','--name',name,'--label','salesbeyond.test=true','--network','none','--read-only','--tmpfs','/var/lib/postgresql/data:rw,size=180m','--tmpfs','/var/run/postgresql:rw','--tmpfs','/tmp:rw','-e','POSTGRES_PASSWORD=local-test-only','-e','POSTGRES_DB=hold_test',image],capture_output=True).stdout.strip()
     if not re.fullmatch('[0-9a-f]{64}',created):
         raise RuntimeError('Unexpected Docker container identifier')
     for _ in range(60):
@@ -80,6 +80,8 @@ try:
     print('Second event migration: copied 38,078 seats with rounded +20% prices; rerun preserved both events’ holds',flush=True)
     b5a_migration=(root/'database/20261125105833_ticket_types_and_quotes.sql').read_text()
     sql(b5a_migration)
+    for index_migration in sorted((root/'database').glob('*_foreign_key_index.sql')):
+        sql(index_migration.read_text())
     b2_migration=(root/'database/20261126120000_accessible_seating_and_event_config.sql').read_text()
     sql(b2_migration)
     sql((root/'database/tests.sql').read_text())
@@ -88,7 +90,7 @@ try:
     with quoted as (
       select public.sb_quote_v2('enea-demo',repeat('d',64),jsonb_build_array(
         jsonb_build_object('seatId',(select seat_id from sb_hold.seats where event_id='enea-demo'
-          and state='available' and active_hold is null order by seat_id limit 1),'ticketTypeId','reduced')
+          and state='available' and active_hold is null and kind='seat' order by seat_id limit 1),'ticketTypeId','reduced')
       ),3,false) as result
     )
     select public.sb_create_hold_v2('enea-demo',repeat('d',64),(result#>>'{quote,quoteToken}')::uuid,'b5a-proof') from quoted;
@@ -112,6 +114,9 @@ try:
     """)
     sql(b5a_migration)
     sql(b5a_migration)
+    # B5a replaces the quote helpers. Restore the later accessibility definitions
+    # after exercising the older migration's rerun behavior.
+    sql(b2_migration)
     assert sql("""
       select (select version=3 from sb_hold.events where id='enea-demo')
         and (select version=4 and min_seats=2 from sb_hold.events where id='enea-demo-alt')
@@ -143,7 +148,19 @@ try:
     assert json.loads(sql("select public.sb_current_hold('enea-demo',repeat('d',64));").stdout)['hold']==active_v2
     assert json.loads(sql(f"select public.sb_release_hold('{platform_hold['hold']['id']}'::uuid,{session});").stdout)['hold']['status']=='released'
     print('Accessible platform topology: idempotent, versioned, active pair hold and legacy hold preserved',flush=True)
+    legacy_fixtures=(root/'database/tests.sql').read_text()
+    sql(legacy_fixtures)
+    print('Legacy SQL fixture baseline: passed immediately before checkout migration (rolled back)',flush=True)
+    checkout_migration, = (root/'database').glob('*_checkout_reservations.sql')
+    sql(checkout_migration.read_text())
+    assert json.loads(sql(f"select public.sb_current_hold('enea-demo',{session});").stdout) == {
+        'ok': False, 'code': 'not_found'
+    }
+    assert json.loads(sql("select public.sb_current_hold('enea-demo',repeat('d',64));").stdout)['hold']==active_v2
+    sql(legacy_fixtures)
+    print('Checkout migration: existing active v2 snapshot and legacy SQL fixtures preserved',flush=True)
     command(['python3',str(root/'scripts/test-holds-concurrency.py'),name,'hold_test'])
+    command(['python3',str(root/'scripts/test-checkout-postgres.py'),name,'hold_test'])
     print(json.dumps({'result':'passed','database':'local ephemeral PostgreSQL 17.6','cloudApplied':False}),flush=True)
 except subprocess.CalledProcessError as error:
     if error.stderr: print(error.stderr)
