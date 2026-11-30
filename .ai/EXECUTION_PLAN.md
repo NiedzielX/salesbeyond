@@ -4,7 +4,8 @@
 
 Płatności i realizacja biletów były już zapisane jako **propozycja C4** w
 [planie funkcji referencyjnych](specs/2026-11-21-seatlayer-feature-parity.md),
-a obsługa operacyjna jako C5. Nie są wdrożone ani zatwierdzone do implementacji.
+a obsługa operacyjna jako C5. Aktualny zakres C4a/C4b opisano poniżej; pozostałe
+części sprzedaży nie są jeszcze wdrożone ani zatwierdzone do implementacji.
 Poniżej zapis rozszerzenia omawianego z właścicielem oraz szacunków z rozmowy;
 pytanie o obecność w planie nie jest akceptacją nowej specyfikacji.
 
@@ -37,10 +38,18 @@ C4b musi połączyć model z operatorem i atomową rezerwacją całej grupy.
 kod (30.11): UI, backend, podpisany webhook i migracja prywatnych rezerwacji.
 Pełne318+1 oraz realne PG legacy/races i actualAPI→PG pass; browser desktop/mobile
 z fixture przejścia Stripe pass. Status in-progress: konto Stripe właściciel odłożył
-„potem”, rzeczywisty sandbox E2E, cloud migration/secrets/deploy nie wykonane.
+„potem”; rzeczywisty sandbox E2E i sekrety nadal odłożone. Po jawnej zgodzie
+30.11 migracja została zastosowana, a kod e934eae opublikowany z checkoutem
+wyłączonym. Produkcyjne hold/recovery/release desktop/mobile i WebGL/porównanie pass.
+[Dowody publikacji](../docs/qa-evidence/checkout-production-2026-11-30/README.md).
 [Dowody](../docs/qa-evidence/checkout-local-2026-11-30/README.md) oraz
 [późniejsza aktywacja](../docs/CHECKOUT_SANDBOX_SETUP.md).
 
+
+Następny przygotowany przyrost: [C4c — pobranie i druk biletu demo](specs/2026-11-30-test-ticket-fulfillment.md).
+Draft po niezależnym przeglądzie; bez nowego backendu/migracji/sekretów.
+QR z walidacją wejścia i wysyłka e-mail pozostają późniejszymi przyrostami.
+Implementacja C4c po zatwierdzeniu specyfikacji; konto Stripe pozostaje odłożone.
 
 Docelowy flow: stadion → miejsce → rezerwacja → checkout → płatność → bilet.
 

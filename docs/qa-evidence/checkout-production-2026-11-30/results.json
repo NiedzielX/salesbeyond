@@ -1,0 +1,30 @@
+[
+  {
+    "width": 1440,
+    "eventId": "enea-demo",
+    "checkoutDisabled": true,
+    "webhookDisabled": true,
+    "priceMinor": 13000,
+    "quote": true,
+    "create": true,
+    "recovery": true,
+    "screenshot": "/tmp/salesbeyond-c4b-production/1440-hold.png",
+    "release": true,
+    "errors": [],
+    "cleanup": true
+  },
+  {
+    "width": 390,
+    "eventId": "enea-demo-alt",
+    "checkoutDisabled": true,
+    "webhookDisabled": true,
+    "priceMinor": 15600,
+    "quote": true,
+    "create": true,
+    "recovery": true,
+    "screenshot": "/tmp/salesbeyond-c4b-production/390-hold.png",
+    "release": true,
+    "errors": [],
+    "cleanup": true
+  }
+]

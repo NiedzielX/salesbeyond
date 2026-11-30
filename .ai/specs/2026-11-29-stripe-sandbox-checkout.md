@@ -13,7 +13,7 @@ related:
 
 ## Status i decyzje
 
-**Kod odebrany lokalnie; rzeczywisty sandbox E2E pozostaje otwarty.** Po przedstawieniu rekomendacji Stripe i tej specyfikacji właściciel polecił „dzialaj dalej”, a konto Stripe odłożył słowem „potem”. Zaimplementowano opisany lokalny zakres C4b. Utworzenie/połączenie konta, sekrety, zastosowanie migracji w chmurze i publikacja pozostają osobnymi krokami do właściwej zgody. Konto merchant, uprawnienie do sprzedaży w PLN/BLIK i dostępne metody zależą od weryfikacji konta i kraju firmy.
+**Kod odebrany lokalnie; rzeczywisty sandbox E2E pozostaje otwarty.** Po przedstawieniu rekomendacji Stripe i tej specyfikacji właściciel polecił „dzialaj dalej”, a konto Stripe odłożył słowem „potem”. Zaimplementowano opisany lokalny zakres C4b. Utworzenie/połączenie konta i sekrety pozostają odłożone. Po odrębnej jawnej zgodzie 30.11 zastosowano migrację i opublikowano kod z checkoutem wyłączonym; szczegóły poniżej. Konto merchant, uprawnienie do sprzedaży w PLN/BLIK i dostępne metody zależą od weryfikacji konta i kraju firmy.
 
 ## Cel i zakres
 
@@ -124,5 +124,18 @@ po utracie odpowiedzi/crash. Dopiero potwierdzony expired+unpaid i brak paid inb
 dopuszcza failed; niepewna sesja nie jest przedstawiana jako rozstrzygnięta porażka.
 
 Dowody: docs/qa-evidence/checkout-local-2026-11-30. Instrukcja późniejszej aktywacji:
-docs/CHECKOUT_SANDBOX_SETUP.md. Spec pozostaje in-progress z powodu AC5 i kroków
-chmurowych; nie przenosić do implemented na podstawie mocked hostedpayment.
+docs/CHECKOUT_SANDBOX_SETUP.md. Spec pozostaje in-progress z powodu AC5 i aktywacji
+sandboxu; nie przenosić do implemented na podstawie mocked hostedpayment.
+
+
+## Publikacja z wyłączonym checkoutem — 2026-11-30
+
+Właściciel jawnie zatwierdził migrację i publikację C4b. Zastosowano migrację
+jako version20261130144433; prywatne tabele mają RLS, siedem RPC nie pozwala
+anon/authenticated na EXECUTE. Katalogi obu eventów i czas holda bez zmian.
+Production READY dpl_D3Eg2KomMPofbFJTeDaSwid4raMj, źródła e934eae, alias potwierdzony.
+Bez konta Stripe/nowych sekretów: status configured=false, webhook503.
+Prawdziwe produkcyjne quote/hold/reload/release desktop/mobile obu eventów oraz
+WebGL/porównanie przeszły; root obejrzał cztery PNG, 0 aktywnych holdów po cleanup.
+Nie jest to AC5 hosted Stripe sandbox E2E; spec nadal in-progress.
+Dowody: docs/qa-evidence/checkout-production-2026-11-30/README.md.

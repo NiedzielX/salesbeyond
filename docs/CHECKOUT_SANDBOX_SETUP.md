@@ -3,11 +3,11 @@
 Właściciel odłożył konto Stripe na później. Poniższe kroki są planem aktywacji,
 nie informacją o wykonanym połączeniu lub zgodą na realne płatności.
 
-1. Zatwierdzić i zastosować przejrzaną migrację
-   database/20261129193139_checkout_reservations.sql w projekcie
-   supabase-cerise-bucket/pnexqoyhazwlobzgdmzt. Zmiany danych tylko sb_hold;
-   publiczne entrypointy sb_checkout_* mają EXECUTE wyłącznie service_role.
-   Nie zmieniać innych aplikacji, publicznych tabel ani schematu wine.
+1. **Wykonane 30.11 po zgodzie właściciela:** migracja
+   database/20261129193139_checkout_reservations.sql, cloud version20261130144433,
+   projekt supabase-cerise-bucket/pnexqoyhazwlobzgdmzt. Prywatne tabele z RLS,
+   publiczne sb_checkout_* wyłącznie service_role. Kod e934eae opublikowany,
+   checkout wyłączony. [Dowody](qa-evidence/checkout-production-2026-11-30/README.md).
 2. Przygotować Stripe sandbox/test-mode dla jednego sprzedawcy. Kod dopuszcza
    sk_test_, odrzuca live keys i livemode=true. Uprawnienia/metody konta trzeba
    sprawdzić; nie obiecywać BLIK przed ich aktywacją.
@@ -23,7 +23,9 @@ nie informacją o wykonanym połączeniu lub zgodą na realne płatności.
    Wersja API w adapterze przypięta do2026-11-18.endive według zweryfikowanych docs.
    Zabezpieczony preview musi pozwolić Stripe dotrzeć do webhooka; nie wyłączać
    ochrony wdrożenia po cichu.
-5. Zatwierdzić publikację konkretnego commitu i sprawdzić status /api/checkout?op=status.
+5. Obecna publikacja e934eae jest zatwierdzona i gotowa. Późniejsze włączenie
+   sandboxu/zmiany sekretów wymagają osobnej zgody. Po aktywacji sprawdzić
+   /api/checkout?op=status.
    Brak konfiguracji daje unavailable i nie udaje udanej płatności.
 6. Wykonać rzeczywisty sandbox E2E: własny hold→zamówienie→hostedCheckout→
    testowa metoda→podpisany webhook→paid. Powtórzyć anulowanie/timeout/reload,

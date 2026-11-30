@@ -14,20 +14,22 @@ Po zgodzie właściciela opublikowane: productionREADY
 oraz mobilefallback i poprawna cenaB78PLN odebrane.
 [Dowody produkcyjne](qa-evidence/seat-comparison-production-2026-11-29/README.md).
 
-## Checkout — lokalny przyrost 2026-11-30
+## Checkout — publikacja z wyłączonym checkoutem 2026-11-30
 
 C4b: gotowy kod panelu płatności testowej, odzyskiwanie zamówienia, webhook
 z kontrolą podpisu/kwoty oraz prywatne rezerwacje.318+1 testów i pełne bramki,
 realne PG races oraz lokalny browser desktop/mobile przeszły.
 [Dowody i granice](qa-evidence/checkout-local-2026-11-30/README.md).
-Rzeczywisty Stripe sandbox E2E i wdrożenie pozostają otwarte: właściciel odłożył
-konto na później. B6 nadal stanowi aktualną opublikowaną wersję.
+Po jawnej zgodzie właściciela migracja i kod e934eae są na produkcji:
+`dpl_D3Eg2KomMPofbFJTeDaSwid4raMj` READY. Checkout wyłączony, bez nowych sekretów.
+Rzeczywiste hold/recovery/release obu eventów desktop/mobile oraz WebGL i
+porównanie przeszły. [Dowody produkcyjne](qa-evidence/checkout-production-2026-11-30/README.md).
+Rzeczywisty Stripe sandbox E2E pozostaje otwarty: właściciel odłożył konto na później.
 
 ## Dalszy etap: sprzedaż biletów
 
-Checkout, płatności, zamówienia, QR/e-mail i zwroty są propozycją C4,
-uzupełnioną o obsługę z C5; nie są częścią wdrożonego demo ani zatwierdzoną
-specyfikacją implementacyjną. [Plan całości i wstępne szacunki](../.ai/EXECUTION_PLAN.md#plan-całości-doświadczenie-kibica-i-sprzedaż-biletów--aktualizacja-2026-11-29)
+C4a i kod C4b są wdrożone w opisanym wyżej zakresie; płatności są wyłączone.
+Wydanie QR/e-mail, zwroty i obsługa C5 pozostają dalszymi propozycjami. [Plan całości i wstępne szacunki](../.ai/EXECUTION_PLAN.md#plan-całości-doświadczenie-kibica-i-sprzedaż-biletów--aktualizacja-2026-11-29)
 zapisuje etapy kibic → sprzedaż oraz granice względem pełnego parity platformy.
 
 ## Kolejność i stan

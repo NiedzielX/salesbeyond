@@ -1,0 +1,8 @@
+{
+  "seatId": "II-2-12-16",
+  "webgl2": true,
+  "comparison": true,
+  "checkoutHidden": true,
+  "errors": [],
+  "renderer": "SwiftShader, test RAF throttle; no hardware performance claim"
+}
