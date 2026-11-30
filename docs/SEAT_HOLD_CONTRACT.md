@@ -64,3 +64,27 @@ Przed nazwaniem tego działającą rezerwacją wymagane są testy na rzeczywiste
 
 ## Bezpieczeństwo współdzielonego projektu
 Przed migracją potwierdzono brak kolizji nazw, po migracji service_role EXECUTE=true, anon/authenticated=false dla sześciu RPC. Cztery prywatne tabele mają RLS i celowo brak polityk bezpośredniego dostępu. Wspólna baza nadal zawiera istniejące 19 tabel public aplikacji wine z RLS off i grantami anon SELECT/INSERT; właściciel został poinformowany. Nie poprawiano automatycznie cudzych polityk. Wymaga to osobnego przeglądu aplikacji wine: https://supabase.com/docs/guides/database/database-linter?lint=0013_rls_disabled_in_public . Nie jest to ostrzeżenie o tabelach SalesBeyond.
+
+## Atomowa synchronizacja koszyka
+
+`GET /api/cart?op=status` potwierdza konfigurację usługi i dostępność nowego
+RPC. `POST /api/cart` przyjmuje cały docelowy koszyk z polami `eventId`, `items`
+(pary `seatId`/`ticketTypeId`), `expectedCatalogVersion`, `expectedHoldId`,
+`idempotencyKey` oraz opcjonalnym `avoidSingle`. Żądanie używa istniejącej
+sesji kibica i wspólnego limitera rezerwacji. Sukces zwraca `{ok:true,hold}`.
+Pusta lista zwalnia własny hold i zwraca `hold:null` również po zmianie wersji
+lub zamknięciu wydarzenia.
+
+Serwer sprawdza aktualny hold sesji i blokuje razem dotychczasowe i docelowe
+miejsca w kanonicznej kolejności. Każda udana edycja tworzy nową migawkę
+z terminem wcześniejszego holda. Pierwszą blokadę ogranicza ustawienie
+wydarzenia. Wersja, ceny, dostępność, typy biletów, pary i limit miejsc są
+weryfikowane dla docelowego zestawu. Minimum liczby miejsc jest wymagane
+dopiero przy rozpoczęciu checkoutu, przed utworzeniem zamówienia.
+
+Po utracie odpowiedzi klient ponawia identyczne żądanie z tym samym kluczem
+albo odczytuje własny aktywny hold przez `/api/seat-api?op=current-v2&eventId=…`.
+`cart_conflict` oznacza, że oczekiwany lub zapisany wynik nie jest już
+aktywną migawką. `active_order_exists` blokuje edycję i czyszczenie w trakcie
+checkoutu, także podczas ograniczonego terminem oczekiwania na wyjaśnienie
+wyniku płatności.

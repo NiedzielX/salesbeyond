@@ -54,7 +54,7 @@ function pricedRecord(value:Obj,version:1|2,requireTicketType=false){
   ||items.reduce((sum,item)=>sum+item.priceMinor,0)!==value.subtotalMinor)throw new Error('Invalid backend items');
  return {eventId:value.eventId,expiresAt:value.expiresAt,version:value.version,currency:value.currency,subtotalMinor:value.subtotalMinor,items};
 }
-function holdRecord(value:unknown,version:1|2,requireTicketType:boolean){
+export function holdRecord(value:unknown,version:1|2,requireTicketType:boolean){
  if(!object(value)||!uuidId(value.id)||typeof value.status!=='string'||!['active','released','expired'].includes(value.status))throw new Error('Invalid backend hold');
  return {id:value.id,status:value.status,...pricedRecord(value,version,requireTicketType)};
 }
@@ -66,8 +66,8 @@ function quoteRecord(value:unknown,request:CreateQuote){
   ||quote.items.some(item=>!('ticketTypeId' in item)||requested.get(item.seatId)!==item.ticketTypeId))throw new Error('Invalid backend quote selection');
  return quote;
 }
-function quoteItems(value:unknown):TicketSelection[]|null{
- if(!Array.isArray(value)||value.length<1||value.length>100)return null;
+export function readTicketSelections(value:unknown,min:number,max:number):TicketSelection[]|null{
+ if(!Array.isArray(value)||value.length<min||value.length>max)return null;
  const items:TicketSelection[]=[];
  for(const item of value){
   if(!object(item)||Object.keys(item).length!==2||!safeId(item.seatId)||!safeId(item.ticketTypeId))return null;
@@ -161,7 +161,7 @@ export function createHoldApi(config:{store:HoldStore|null;origin:string;rateKey
 
    let mutate:()=>Promise<unknown>;
    if(operation==='quotes'){
-    const items=quoteItems(body.items);
+    const items=readTicketSelections(body.items,1,100);
     if(Object.keys(body).length!==3||!items||!integer(body.expectedCatalogVersion)
      ||Number(body.expectedCatalogVersion)<1||typeof body.avoidSingle!=='boolean')return fail('invalid_request',400);
     const input={eventId,sessionHash:owner,items,expectedVersion:Number(body.expectedCatalogVersion),avoidSingle:body.avoidSingle};

@@ -181,6 +181,11 @@ try:
     print('Checkout migration: existing active v2 snapshot and legacy SQL fixtures preserved',flush=True)
     command(['python3',str(root/'scripts/test-holds-concurrency.py'),name,'hold_test'])
     command(['python3',str(root/'scripts/test-checkout-postgres.py'),name,'hold_test'])
+    cart_migration, = (root/'database').glob('*_atomic_cart_sync.sql')
+    sql(cart_migration.read_text())
+    sql((root/'database/cart-sync-tests.sql').read_text())
+    print('Cart SQL: snapshots, deadline, idempotency, checkout fences and privileges passed (rolled back)',flush=True)
+    command(['python3',str(root/'scripts/test-cart-concurrency.py'),name,'hold_test'])
     command(['node','--experimental-strip-types',str(root/'scripts/test-checkout-api-postgres.mjs'),name,'hold_test'])
     print(json.dumps({'result':'passed','database':'local ephemeral PostgreSQL '+pg_version,'cloudApplied':False}),flush=True)
 except subprocess.CalledProcessError as error:

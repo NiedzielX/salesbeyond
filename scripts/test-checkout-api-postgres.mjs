@@ -4,6 +4,7 @@ import {execFileSync} from 'node:child_process';
 import {resolve,dirname,basename,join} from 'node:path';
 import {createHoldRuntime} from '../src/server/holdRuntime.ts';
 import {createCheckoutRuntime} from '../src/server/checkoutRuntime.ts';
+import {createCartRuntime} from '../src/server/cartRuntime.ts';
 
 const [container,database]=process.argv.slice(2);
 assert.match(container??'',/^sb-holds-test-[a-f0-9]{10}$/);
@@ -36,7 +37,7 @@ const env={SEAT_HOLDS_ENABLED:'1',CHECKOUT_ENABLED:'1',APP_ORIGIN:origin,
  SUPABASE_URL:'https://fixture.supabase.co',SUPABASE_SERVICE_ROLE_KEY:`e30.${role}.fixture`,
  HOLD_RATE_LIMIT_SECRET:'local-test-only-rate-secret-32-characters',
  STRIPE_SECRET_KEY:'sk_test_LocalFixtureOnly',STRIPE_WEBHOOK_SECRET:signingSecret};
-let session=null,createCount=0;
+let session=null,createCount=0,loseCartResponse=false;
 const fetcher=async(input,init={})=>{
  const url=new URL(input);
  if(url.hostname==='fixture.supabase.co'){
@@ -45,6 +46,10 @@ const fetcher=async(input,init={})=>{
    assert.match(key,/^p_[a-z_0-9]+$/);return `${key} => ${literal(value,key)}`;
   });
   const result=query(`set role service_role;select public.${fn}(${args.join(',')});`);
+  if(fn==='sb_sync_cart'&&loseCartResponse){
+   loseCartResponse=false;
+   throw new Error('Simulated transport loss after Postgres commit');
+  }
   return Response.json(JSON.parse(result));
  }
  assert.equal(url.origin,'https://api.stripe.com','unexpected outbound request');
@@ -108,3 +113,44 @@ assert.equal(paid.order.status,'paid');assert.equal(paid.order.subtotalMinor,sou
 assert.equal(paid.order.checkoutUrl,undefined);
 assert.equal(query(`select count(*) from sb_hold.seats where event_id='${eventId}' and state='sold' and active_hold is null and active_order is null;`),'2');
 console.log(JSON.stringify({proof:'Web API + real isolated PostgreSQL, Stripe fixture only',snapshot:true,singleSession:createCount,oldReleaseSafe:true,foreignOwnerRejected:true,invalidSignatureRejected:true,duplicateWebhookSafe:true,paid:true,soldSeats:2}));
+
+
+const cartEvent='cart-api-proof';
+query(`insert into sb_hold.events(id,status,min_seats) values('${cartEvent}','open',2);
+ insert into sb_hold.ticket_types(event_id,id,label,adjustment_minor,sort_order) values('${cartEvent}','standard','Standard',0,0);
+ insert into sb_hold.seats(event_id,seat_id,section_id,row,number,run_id,run_order,price_minor)
+ values('${cartEvent}','a','test',1,1,'test',0,6500),('${cartEvent}','b','test',1,2,'test',1,6500);`);
+const cart=createCartRuntime(env,fetcher);
+const status=await response(cart,'/api/cart?op=status');
+assert.equal(status.configured,true);
+const firstAdd={eventId:cartEvent,items:[{seatId:'a',ticketTypeId:'standard'}],expectedCatalogVersion:1,
+ expectedHoldId:null,idempotencyKey:'cart-first-add'};
+loseCartResponse=true;
+const lost=await cart(request('/api/cart','POST',firstAdd));
+assert.equal(lost.status,502);
+assert.equal((await lost.json()).error.code,'backend_unavailable');
+const restored=await response(holdApi,`/api/seat-api?op=current-v2&eventId=${cartEvent}`);
+assert.equal(restored.hold.items.length,1);
+assert.deepEqual((await response(cart,'/api/cart','POST',firstAdd)).hold,restored.hold);
+const attemptsBefore=createCount;
+const tooFew=await checkout.checkout(request('/api/checkout?op=start','POST',
+ {eventId:cartEvent,holdId:restored.hold.id,idempotencyKey:restored.hold.id}));
+assert.equal(tooFew.status,409);
+assert.equal((await tooFew.json()).error.code,'below_minimum');
+assert.equal(createCount,attemptsBefore);
+const secondAdd={...firstAdd,items:[...firstAdd.items,{seatId:'b',ticketTypeId:'standard'}],
+ expectedHoldId:restored.hold.id,idempotencyKey:'cart-second-add'};
+const updated=await response(cart,'/api/cart','POST',secondAdd);
+assert.notEqual(updated.hold.id,restored.hold.id);
+assert.equal(updated.hold.expiresAt,restored.hold.expiresAt);
+const stale=await cart(request('/api/cart','POST',firstAdd));
+assert.equal(stale.status,409);
+assert.equal((await stale.json()).error.holdId,updated.hold.id);
+const foreignCart=await cart(request('/api/cart','POST',firstAdd,'__Host-salesbeyond_fan='+'f'.repeat(64)));
+assert.equal(foreignCart.status,409);
+assert.equal((await foreignCart.json()).error.code,'held');
+const clear={...secondAdd,items:[],expectedHoldId:updated.hold.id,idempotencyKey:'cart-clear-all'};
+assert.deepEqual(await response(cart,'/api/cart','POST',clear),{ok:true,hold:null});
+assert.equal((await response(holdApi,`/api/seat-api?op=current-v2&eventId=${cartEvent}`)).hold,null);
+console.log(JSON.stringify({proof:'Cart Web API + real isolated PostgreSQL',lostResponseRecovered:true,
+ sameKeyReplayed:true,staleReplayRejected:true,foreignConflict:true,deadlinePreserved:true,clear:true,belowMinimumBeforeStripe:true}));

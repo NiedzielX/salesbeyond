@@ -3,6 +3,7 @@
   "outputDirectory": "dist",
   "framework": "vite",
   "functions": {
+    "api/cart.ts": { "maxDuration": 20, "regions": ["fra1"] },
     "api/seat-api.ts": { "maxDuration": 15, "regions": ["fra1"] },
     "api/checkout.ts": { "maxDuration": 60, "regions": ["fra1"] },
     "api/stripe-webhook.ts": { "maxDuration": 15, "regions": ["fra1"] }

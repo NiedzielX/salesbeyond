@@ -1,20 +1,26 @@
 import {createHoldApi,holdRateKey} from './holdApi.ts';
 import {createSupabaseHoldStore} from './holdStore.ts';
 type BackendEnv=Readonly<Record<string,string|undefined>>;
-/** Runtime boundary only; no database credentials are read by the client bundle. */
-export function createHoldRuntime(env:BackendEnv,fetcher?:typeof fetch){
+/** Shared server-only configuration and rate limiting for hold and cart requests. */
+export function createHoldServices(env:BackendEnv,fetcher?:typeof fetch){
  let origin='https://salesbeyond.vercel.app',validOrigin=true;
  try{const candidate=new URL(env.APP_ORIGIN??origin);if(candidate.protocol!=='https:')validOrigin=false;else origin=candidate.origin;}catch{validOrigin=false;}
  let store=null;const rateSecret=env.HOLD_RATE_LIMIT_SECRET;
  if(env.SEAT_HOLDS_ENABLED==='1'&&validOrigin&&env.SUPABASE_URL&&env.SUPABASE_SERVICE_ROLE_KEY&&rateSecret&&rateSecret.length>=32){
  try{store=createSupabaseHoldStore({url:env.SUPABASE_URL,serviceKey:env.SUPABASE_SERVICE_ROLE_KEY,fetcher});}catch{/* Invalid configuration remains unavailable. */}
  }
- const configured=store!==null;
- const api=createHoldApi({store,origin,rateKey:async request=>{
+ const rateKey=async (request:Request)=>{
  // Vercel overwrites this header at its edge. An additional proxy needs its own trust review.
  const address=request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
  if(!address||!rateSecret)throw new Error('Trusted client address unavailable');return holdRateKey(address,rateSecret);
- },log:(code,requestId)=>console.error('Seat hold backend failure',{code,requestId})});
+ };
+ return {store,origin,rateKey};
+}
+/** Runtime boundary only; no database credentials are read by the client bundle. */
+export function createHoldRuntime(env:BackendEnv,fetcher?:typeof fetch){
+ const services=createHoldServices(env,fetcher);
+ const configured=services.store!==null;
+ const api=createHoldApi({...services,log:(code,requestId)=>console.error('Seat hold backend failure',{code,requestId})});
  return async(request:Request)=>{
  const url=new URL(request.url),op=url.searchParams.get('op');
  if(url.pathname==='/api/seat-api'&&op==='status'&&request.method!=='GET')return Response.json({ok:false,error:{code:'method_not_allowed'}},{status:405,headers:{Allow:'GET','Cache-Control':'no-store'}});

@@ -13,7 +13,7 @@ class CheckoutError extends Error {
 
 const conflicts = new Set([
   'event_closed', 'catalog_changed', 'hold_inactive', 'seat_unavailable',
-  'active_order_exists', 'invalid_hold_snapshot',
+  'active_order_exists', 'invalid_hold_snapshot', 'below_minimum',
   'idempotency_key_reused', 'reservation_conflict', 'checkout_closed', 'provider_mismatch',
 ]);
 const ignoredPaymentErrors = new Set(['not_found', 'provider_mismatch', 'event_id_reused']);
