@@ -18,7 +18,13 @@ Klucz idempotencji wiąże znormalizowane żądanie z jego wynikiem. Ponowienie
 udanej mutacji zwraca migawkę, jeśli nadal jest aktualna. Zamknięcie wydarzenia
 lub zmiana katalogu nie blokuje zwolnienia własnego holda. Stan checkoutu
 oczekujący na wyjaśnienie blokuje mutację do upływu terminu dostawcy lub
-zakończenia aktywnych roszczeń zamówienia.
+zwolnienia miejsc należących do zamówienia.
+
+Niezależny przegląd wskazał, że odrzucone żądanie podczas checkoutu także
+musi związać klucz z treścią. Zapisano tę odmowę w rejestrze mutacji bez
+zastępowania wcześniejszego wyniku tego klucza. Identyczne ponowienie po
+rozstrzygnięciu checkoutu zwraca zapisaną odmowę lub konflikt, zależnie od
+aktualnego holda.
 
 ## Weryfikacja
 
@@ -30,6 +36,11 @@ zakończenia aktywnych roszczeń zamówienia.
   holdy i checkout, reguły/ACL koszyka, obie blokady współbieżności oraz utratę
   odpowiedzi po zatwierdzeniu SQL i odzyskanie migawki przez rzeczywisty Web API.
   Test Stripe używał lokalnej atrapy transportu.
+- Powtórzenie pełnego pakietu po przeglądzie — OK. Sześć wyścigów koszyka
+  z release, checkout begin i legacy create potwierdziło oczekiwanie na
+  blokadę advisory i stan rezerwacji po obu możliwych kolejnościach.
+  Sprawdzono też identyczne i zmienione ponowienia odrzuconych żądań po
+  anulowaniu checkoutu i po upływie okna wyjaśnienia.
 
 ## Wynik
 

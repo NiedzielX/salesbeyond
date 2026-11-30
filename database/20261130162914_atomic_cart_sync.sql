@@ -102,7 +102,16 @@ begin
           select 1 from sb_hold.seats s
           where s.event_id = o.event_id and s.active_order = o.id and s.expires_at > v_now
         )))
-  ) then return jsonb_build_object('ok', false, 'code', 'active_order_exists'); end if;
+  ) then
+    v_failure := jsonb_build_object('ok', false, 'code', 'active_order_exists');
+    -- Bind a rejected request so a replay cannot edit the cart after checkout
+    -- ends. Existing successes or failures keep their original ledger entry.
+    if v_prior.idempotency_key is null then
+      insert into sb_hold.cart_mutations (session_hash, event_id, idempotency_key, request_hash, failure)
+        values (p_session_hash, p_event_id, p_idempotency_key, v_request_hash, v_failure);
+    end if;
+    return v_failure;
+  end if;
 
   select * into v_hold from sb_hold.holds
     where event_id = p_event_id and session_hash = p_session_hash

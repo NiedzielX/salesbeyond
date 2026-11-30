@@ -120,6 +120,10 @@ begin
   update sb_hold.checkout_orders set requested_expires_at = extract(epoch from clock_timestamp())::bigint - 2
     where id = order_id;
 
+  assert pg_temp.cart_call(array['d'],'edit-review',active_id)->>'code' = 'idempotency_key_reused';
+  assert pg_temp.cart_call(array['b'],'edit-review',active_id)->>'code' = 'cart_conflict';
+  assert public.sb_current_hold('cart-test',owner_a)#>>'{hold,id}' = active_id::text;
+
   result := pg_temp.cart_call(array['b','d'],'edit-after-review',active_id);
   assert result->>'ok' = 'true', result::text;
   active_id := (result#>>'{hold,id}')::uuid;
@@ -134,6 +138,10 @@ begin
   assert (select count(*) = 2 from sb_hold.seats where active_order = order_id);
   result := public.sb_checkout_close(order_id,owner_a,'cs_test_cartfixture','cancelled');
   assert result#>>'{order,status}' = 'cancelled', result::text;
+
+  assert pg_temp.cart_call(array['a'],'clear-pending')->>'code' = 'idempotency_key_reused';
+  assert pg_temp.cart_call(array[]::text[],'clear-pending')->>'code' = 'active_order_exists';
+  assert public.sb_current_hold('cart-test',owner_a)->>'code' = 'not_found';
 
   result := pg_temp.cart_call(array['a'],'next-add');
   assert result->>'ok' = 'true', result::text;
