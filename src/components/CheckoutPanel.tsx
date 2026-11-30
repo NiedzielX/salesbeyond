@@ -6,6 +6,7 @@ import type {useCheckout} from './useCheckout';
 import type {useLiveHold} from './useLiveHold';
 import {useI18n} from './I18nProvider';
 import {saveCheckoutPresentation} from '../domain/checkoutPresentation';
+import DemoTicketPanel from './DemoTicketPanel';
 import './checkoutPanel.css';
 
 type Props = {
@@ -118,6 +119,7 @@ export default function CheckoutPanel({checkout, hold, event, orderHint, resolve
         })}
       </ul>
       <div className="hold-total">{t('checkout.total')} <strong>{money(order.subtotalMinor, order.currency)}</strong></div>
+      {order.status === 'paid' && <DemoTicketPanel key={`${event.id}:${order.id}:${locale}`} eventId={event.id} orderId={order.id}/>}
     </>}
     <div className="hold-actions checkout-actions">
       {canStart && <button type="button" className="primary-button" disabled={!!holdState?.operation}
