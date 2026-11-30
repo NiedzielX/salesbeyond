@@ -1,0 +1,690 @@
+{
+  "commit": "d2f9292fd0cdf398b4e7b8f5d0ed782ace9c7369",
+  "files": [
+    {
+      "file": "api/checkout.ts",
+      "size": 218,
+      "sha1": "70aa87580e1086d51bea251acde8a4003e1d1993"
+    },
+    {
+      "file": "api/seat-api.ts",
+      "size": 271,
+      "sha1": "724448538e03e098cc12b2b1938d866312034319"
+    },
+    {
+      "file": "api/stripe-webhook.ts",
+      "size": 217,
+      "sha1": "105436f02871e71789d0c4c0eaafc324e980c750"
+    },
+    {
+      "file": "build/legacyPresentationPatch.ts",
+      "size": 1826,
+      "sha1": "db5b8190f2b0331e523d11d35711ea41f6aa2630"
+    },
+    {
+      "file": "build/mapPresentationPatch.ts",
+      "size": 1066,
+      "sha1": "f1321f6222ee6e2bc4a92e4a7e02ce19346db671"
+    },
+    {
+      "file": "build/pinnedPresentationPatch.ts",
+      "size": 1335,
+      "sha1": "b21a0c02afd897cb4b447f5423ad9d420f32ba10"
+    },
+    {
+      "file": "build/presentationPlugin.ts",
+      "size": 1827,
+      "sha1": "b92ed78945ee9d1cad05a437323090db30ab82ef"
+    },
+    {
+      "file": "index.html",
+      "size": 537,
+      "sha1": "a58b7e8e2695c9046a42dd2151f3754e929c5da5"
+    },
+    {
+      "file": "package-lock.json",
+      "size": 166674,
+      "sha1": "0fd506dd5e6de55968cdf8b3540cf699eca30044"
+    },
+    {
+      "file": "package.json",
+      "size": 1088,
+      "sha1": "f4807f961ac213a9f082c488efeb08e7eb942891"
+    },
+    {
+      "file": "public/favicon.svg",
+      "size": 364,
+      "sha1": "489f37137fc5bff9fffb499a0b4cfabb740603a2"
+    },
+    {
+      "file": "src/App.tsx",
+      "size": 42931,
+      "sha1": "4c9fc1b46a4b76bab0ac1bdf2e302c70ee0aaf43"
+    },
+    {
+      "file": "src/components/AccessiblePlatforms.tsx",
+      "size": 1727,
+      "sha1": "3e25479dde39ae3874fa8314155aace7bace2f78"
+    },
+    {
+      "file": "src/components/AccessibleSeatNotice.tsx",
+      "size": 433,
+      "sha1": "98ab43079750ac73dd05f8e5707e1c85de7303dd"
+    },
+    {
+      "file": "src/components/Basket.tsx",
+      "size": 3356,
+      "sha1": "1dad1bb6851e18b86f58386c952d418ebcad1cf8"
+    },
+    {
+      "file": "src/components/CheckoutPanel.tsx",
+      "size": 7535,
+      "sha1": "fdb6cab59c277a158a1427bddec0846d713b75e6"
+    },
+    {
+      "file": "src/components/Crowd.tsx",
+      "size": 1606,
+      "sha1": "347b1390dfd4e83efcb09f108bd356328a648202"
+    },
+    {
+      "file": "src/components/CrowdControls.tsx",
+      "size": 1055,
+      "sha1": "5189fed731a7ba0fd176aa2e3b02e78f868f4932"
+    },
+    {
+      "file": "src/components/DemoTicketPanel.tsx",
+      "size": 6073,
+      "sha1": "0b593abab818ed3b30db5c26a746de6bb9034be6"
+    },
+    {
+      "file": "src/components/EventChooser.tsx",
+      "size": 2062,
+      "sha1": "5e7dd2db118d8d3d58161b1550aaae0f1d00e457"
+    },
+    {
+      "file": "src/components/ExperienceHeader.tsx",
+      "size": 1929,
+      "sha1": "c079b539257dc8c5f267f180ac3441053ab1484b"
+    },
+    {
+      "file": "src/components/FallbackMap.tsx",
+      "size": 6467,
+      "sha1": "59cd10ea77f239bacbe84c5c6257776635b9efc0"
+    },
+    {
+      "file": "src/components/GroupFinder.tsx",
+      "size": 5298,
+      "sha1": "6b759e51bbeb37da03291e42893ea1412d425557"
+    },
+    {
+      "file": "src/components/I18nProvider.tsx",
+      "size": 3390,
+      "sha1": "75462acc97e662fb2df3db47f7766703592d343c"
+    },
+    {
+      "file": "src/components/LandscapeTrees.tsx",
+      "size": 1122,
+      "sha1": "193ab2192f4cde26d68ed90ae8acd16932e0740b"
+    },
+    {
+      "file": "src/components/LiveHoldPanel.tsx",
+      "size": 7242,
+      "sha1": "6c9d01bf9cd41b0a11b6ea47b88b091022d0233d"
+    },
+    {
+      "file": "src/components/LocalVenue.tsx",
+      "size": 4366,
+      "sha1": "0bba8c9aa0fa99206ece37aa0336d08a59666e09"
+    },
+    {
+      "file": "src/components/RowActions.tsx",
+      "size": 966,
+      "sha1": "24a81a69f9869a947f392eb68bdb0f8cfdaa5e44"
+    },
+    {
+      "file": "src/components/SeatBrowser.tsx",
+      "size": 5441,
+      "sha1": "90554741dc37d94334a1b22180e11951e8c6034d"
+    },
+    {
+      "file": "src/components/SeatComparisonDialog.css",
+      "size": 2749,
+      "sha1": "55198346c51a3a41f17b0c1db72d3d14eaa3b0d4"
+    },
+    {
+      "file": "src/components/SeatComparisonDialog.tsx",
+      "size": 5484,
+      "sha1": "deaca33d9001bdd7114cc5d9fb146840cf9010ae"
+    },
+    {
+      "file": "src/components/SeatFilters.tsx",
+      "size": 2407,
+      "sha1": "6f43614319c198f93665584a59ea09581757ed1c"
+    },
+    {
+      "file": "src/components/SeatPreviewCard.tsx",
+      "size": 1814,
+      "sha1": "f48347d2fb51b6e1e6419720ffa18cc5169382bc"
+    },
+    {
+      "file": "src/components/SeatShare.tsx",
+      "size": 1172,
+      "sha1": "f41b777a6e674cca2c088940b30839a6748f6946"
+    },
+    {
+      "file": "src/components/Stadium.tsx",
+      "size": 12183,
+      "sha1": "f6b9cac88ac8f866f40e107d1c55883ca3a4f6b4"
+    },
+    {
+      "file": "src/components/StadiumCamera.ts",
+      "size": 7202,
+      "sha1": "88e6de165e962bfb96ec697b16caab9f216a51e6"
+    },
+    {
+      "file": "src/components/StadiumMap.tsx",
+      "size": 4396,
+      "sha1": "7f618dbd3a77657338d78d0a396d2b12abbed63a"
+    },
+    {
+      "file": "src/components/cameraControls.ts",
+      "size": 2138,
+      "sha1": "ae37957e7dbfd02d7d278b429d69810437035dc6"
+    },
+    {
+      "file": "src/components/cameraRotation.ts",
+      "size": 526,
+      "sha1": "ac94d38b505b31f9514c0e28d148959425f8f7fe"
+    },
+    {
+      "file": "src/components/checkoutPanel.css",
+      "size": 775,
+      "sha1": "b446343ce38c56a07a6d507e71f5384dd0c21ee3"
+    },
+    {
+      "file": "src/components/contextLoss.ts",
+      "size": 273,
+      "sha1": "71ea0df2277fa6786db3bf1bbd05f40d88786021"
+    },
+    {
+      "file": "src/components/demoTicket.css",
+      "size": 6688,
+      "sha1": "88896466387f37523c519ef250a92683f2f9678f"
+    },
+    {
+      "file": "src/components/fullscreen.ts",
+      "size": 577,
+      "sha1": "cc16d3f8d1deaa4761e581ffadced5308551b2bb"
+    },
+    {
+      "file": "src/components/interaction.ts",
+      "size": 312,
+      "sha1": "53c97ed10bb2ba2ab88e88eb39e97ae3ff419c8a"
+    },
+    {
+      "file": "src/components/seatComparisonActions.css",
+      "size": 848,
+      "sha1": "3f34c5bd86bb06d28588b0b5d383a49728962f4e"
+    },
+    {
+      "file": "src/components/seatFeedback.ts",
+      "size": 760,
+      "sha1": "5a57b45b0b20b8bef23178aaa9e11411d30013f4"
+    },
+    {
+      "file": "src/components/seatPreview.ts",
+      "size": 1472,
+      "sha1": "13a45f2d10263d69c3a6697cf911ffbc131bce70"
+    },
+    {
+      "file": "src/components/structure.ts",
+      "size": 1007,
+      "sha1": "a48090266ef13b1984357e4629bc61a1ad90f052"
+    },
+    {
+      "file": "src/components/useCheckout.ts",
+      "size": 2323,
+      "sha1": "1bfc29c8ee2263929ffb7ca87dbe1aa5c7b00b83"
+    },
+    {
+      "file": "src/components/useClubPresentation.ts",
+      "size": 591,
+      "sha1": "325141d294c90d597a251c60bcae335df07cf37c"
+    },
+    {
+      "file": "src/components/useDemoTicket.ts",
+      "size": 2547,
+      "sha1": "9da8095ab507b9eeda834f5f38a8fc4e505e05d9"
+    },
+    {
+      "file": "src/components/useEventConfiguration.ts",
+      "size": 1138,
+      "sha1": "558436ff568a180dd0fb5c42e180f8fa34780a42"
+    },
+    {
+      "file": "src/components/useFanSession.ts",
+      "size": 1341,
+      "sha1": "34f67313407ad7e46676b3acfd3b3500b069a05e"
+    },
+    {
+      "file": "src/components/useLiveHold.ts",
+      "size": 2470,
+      "sha1": "cd629d2534b0ea45a1d7490ec7d403a9b31486a3"
+    },
+    {
+      "file": "src/components/useSeatComparison.ts",
+      "size": 2305,
+      "sha1": "56d4556a271b5f9deda9fd14c63c0712841497ff"
+    },
+    {
+      "file": "src/components/useSectionInventory.ts",
+      "size": 6071,
+      "sha1": "168a1673089cb0bce79d3bf8d53b25377bb2323a"
+    },
+    {
+      "file": "src/data/accessiblePlatforms.ts",
+      "size": 3330,
+      "sha1": "85be699ceccdc7468e9440ba33e02d18eb2fac00"
+    },
+    {
+      "file": "src/data/clubPresentation.ts",
+      "size": 1791,
+      "sha1": "ce3a9fbf38a08c3b310750e7f827bb3202049246"
+    },
+    {
+      "file": "src/data/eneaLayout.ts",
+      "size": 4943,
+      "sha1": "8b83c59fdd71be507d8aa3cb06fbba84d5805566"
+    },
+    {
+      "file": "src/data/event.ts",
+      "size": 4150,
+      "sha1": "d0b0d929cc5d9d32bcdeb7bddeb7a1b2603f6447"
+    },
+    {
+      "file": "src/data/fullChart.ts",
+      "size": 5468,
+      "sha1": "fd71364c7fa6ecdbebae057b222d5c3c1283404b"
+    },
+    {
+      "file": "src/data/stadium.ts",
+      "size": 8787,
+      "sha1": "329008f9ea04c8af8ff63d6f86c594cb0747a9c0"
+    },
+    {
+      "file": "src/data/venueChart.ts",
+      "size": 3206,
+      "sha1": "4aea313d2e10cf338de2fd721ad849332b2f420a"
+    },
+    {
+      "file": "src/data/venueShell.ts",
+      "size": 6913,
+      "sha1": "ecffb8e92993bcd5bdbab757ba39dac8b253d7e8"
+    },
+    {
+      "file": "src/domain/basket.ts",
+      "size": 3647,
+      "sha1": "b109f1fdfdeeaf0f1a7bf3383c4ab51a2d641923"
+    },
+    {
+      "file": "src/domain/camera.ts",
+      "size": 2471,
+      "sha1": "6ffe3050caf288441e5d6450a46a6c4c049a807e"
+    },
+    {
+      "file": "src/domain/checkout.ts",
+      "size": 851,
+      "sha1": "d3657c26b1b485f2b927d0c800eaec7eeacaf857"
+    },
+    {
+      "file": "src/domain/checkoutFlow.ts",
+      "size": 10468,
+      "sha1": "a82226b843783d14311f6fb3c95d2792946903c7"
+    },
+    {
+      "file": "src/domain/checkoutPresentation.ts",
+      "size": 1663,
+      "sha1": "639fa99230f7f7f5b89e5fafa50d1e64b71e553d"
+    },
+    {
+      "file": "src/domain/checkoutProviderContract.ts",
+      "size": 1406,
+      "sha1": "91d8442c27b1868755c9e5e7ee2d0fc402d79601"
+    },
+    {
+      "file": "src/domain/demoTicketFlow.ts",
+      "size": 2618,
+      "sha1": "f12008300f0b4caef8d40f0da1825da0892f4d58"
+    },
+    {
+      "file": "src/domain/eventConfiguration.ts",
+      "size": 699,
+      "sha1": "20ef9669f9f1e1b4ce483e7a66ec9207dda06ca9"
+    },
+    {
+      "file": "src/domain/eventRoute.ts",
+      "size": 3117,
+      "sha1": "26e5bfb638c0116486c56b86c1bef1ba45281e93"
+    },
+    {
+      "file": "src/domain/eventSelection.ts",
+      "size": 1096,
+      "sha1": "dfc6cd05511c44867cc64767ee9afb891e862bd5"
+    },
+    {
+      "file": "src/domain/fanSession.ts",
+      "size": 6680,
+      "sha1": "5837492cbd16fd7fd5798740ddc118c17e09621d"
+    },
+    {
+      "file": "src/domain/format.ts",
+      "size": 1720,
+      "sha1": "4d40d034610c3c28b720a002bc5bf2c10d6337cf"
+    },
+    {
+      "file": "src/domain/inventoryOverlay.ts",
+      "size": 7815,
+      "sha1": "fc0cc032a6d010ab515460c97fe1e33f91d93310"
+    },
+    {
+      "file": "src/domain/inventorySource.ts",
+      "size": 366,
+      "sha1": "af103a2f300cfb8b5c4eb8b48e7cd89b4210696e"
+    },
+    {
+      "file": "src/domain/liveHold.ts",
+      "size": 16594,
+      "sha1": "9d9c5cd1209cea6b44b8ff21a0881b8313c289e7"
+    },
+    {
+      "file": "src/domain/liveHoldAnnouncement.ts",
+      "size": 332,
+      "sha1": "5ee07630e87c05f3d158d2f0e0128d945cf8fc21"
+    },
+    {
+      "file": "src/domain/locale.ts",
+      "size": 1532,
+      "sha1": "41930e7bf41f998d6c9b8cb7569e05bfca00c32f"
+    },
+    {
+      "file": "src/domain/map.ts",
+      "size": 642,
+      "sha1": "4df2fae9ddff63df702a0e98c94afa482a6c1fed"
+    },
+    {
+      "file": "src/domain/orderContract.ts",
+      "size": 7290,
+      "sha1": "75f2feedc346b9401fe14e14acfbf864742ebf82"
+    },
+    {
+      "file": "src/domain/rowHighlight.ts",
+      "size": 1068,
+      "sha1": "5d478b34fa54738a04193ad35f73a5a27fa0183c"
+    },
+    {
+      "file": "src/domain/sceneTouch.ts",
+      "size": 233,
+      "sha1": "4afe3feb1efef06f70d217a988cb255c3c39a8a6"
+    },
+    {
+      "file": "src/domain/seatAccessibility.ts",
+      "size": 1108,
+      "sha1": "d85c63fdcd07fca7453dc4bbbda3aa2b24344182"
+    },
+    {
+      "file": "src/domain/seatComparison.ts",
+      "size": 4966,
+      "sha1": "c494a194a27494bc908ef1cb39ee2fc36f12767a"
+    },
+    {
+      "file": "src/domain/seatGridNavigation.ts",
+      "size": 538,
+      "sha1": "35ac05d5f1a39a8589aaf2b8fe9018750a5e4642"
+    },
+    {
+      "file": "src/domain/seatNavigation.ts",
+      "size": 871,
+      "sha1": "2cb3096f2ca34aef8ef6b874e5070f3a65ede9ed"
+    },
+    {
+      "file": "src/domain/seatRules.ts",
+      "size": 4860,
+      "sha1": "1a60d7dc035a35c60fb9e4854a23156e309651e6"
+    },
+    {
+      "file": "src/domain/seatSearch.ts",
+      "size": 1390,
+      "sha1": "90424cc8de19980022a5242d6b1e2fad6d33b7ff"
+    },
+    {
+      "file": "src/domain/selection.ts",
+      "size": 1452,
+      "sha1": "b8ab6b44ce4337bc9a2de52e4e3647d768a191fb"
+    },
+    {
+      "file": "src/domain/ticketFulfillment.ts",
+      "size": 7038,
+      "sha1": "dd3465b47ec7e70d155420045cae6a7a563bf905"
+    },
+    {
+      "file": "src/domain/ticketTypes.ts",
+      "size": 1396,
+      "sha1": "beed2b2dd4a3cc0a118103c52e273c61f55ef917"
+    },
+    {
+      "file": "src/domain/tour.ts",
+      "size": 681,
+      "sha1": "ad6c7e366347cf5cd5817c9d804d5c989047c26b"
+    },
+    {
+      "file": "src/domain/webglSupport.ts",
+      "size": 412,
+      "sha1": "75eddf2fbf22151561be4dc6cd1b36344ec38afa"
+    },
+    {
+      "file": "src/i18n/checkout.ts",
+      "size": 4005,
+      "sha1": "c19851e625cbd5472d674b8a560696c5b28f9a67"
+    },
+    {
+      "file": "src/i18n/en.ts",
+      "size": 10804,
+      "sha1": "4081c43a26fc000844e2550cb9e384d7fe23278d"
+    },
+    {
+      "file": "src/i18n/experience.ts",
+      "size": 7012,
+      "sha1": "6cf2b3e12293227f48606a5ff9b41ffa28100235"
+    },
+    {
+      "file": "src/i18n/mapLabels.ts",
+      "size": 2288,
+      "sha1": "f3a2dce645651df6a8508c4d5b1b26d6f2dceebb"
+    },
+    {
+      "file": "src/i18n/notices.ts",
+      "size": 6638,
+      "sha1": "97ff5f950073d0857752dc10ab9e139b0a333c66"
+    },
+    {
+      "file": "src/i18n/pl.ts",
+      "size": 11154,
+      "sha1": "3374788c84ca022bcd90a55cd3d83810f0fc9a12"
+    },
+    {
+      "file": "src/i18n/scene3d.ts",
+      "size": 2197,
+      "sha1": "b43bd59adc71769c94b2e6994aaca045c659aa4a"
+    },
+    {
+      "file": "src/i18n/sceneControls.ts",
+      "size": 1041,
+      "sha1": "d9efe0456d5ca093c32ef4f75de02acc4a8ac855"
+    },
+    {
+      "file": "src/i18n/seatBrowser.ts",
+      "size": 6079,
+      "sha1": "02fbee6c1dc2e85ac6b8726a382acd75d697b715"
+    },
+    {
+      "file": "src/i18n/seatComparison.ts",
+      "size": 3679,
+      "sha1": "8b9e793c43ecbaf18436ef5223ed764a054f42c9"
+    },
+    {
+      "file": "src/i18n/seatPreview.ts",
+      "size": 3528,
+      "sha1": "f842f67270c076f9a814fb4f60c4a4c3133f8955"
+    },
+    {
+      "file": "src/i18n/uiMessage.ts",
+      "size": 1751,
+      "sha1": "b05a1af41d8e3c4a16c8d3e3a91b29b9ade8c3c8"
+    },
+    {
+      "file": "src/integrations/architecture.ts",
+      "size": 2214,
+      "sha1": "0ce7bbe4c9cb96a890f03993b70d1a8723ad7817"
+    },
+    {
+      "file": "src/integrations/beyondAdvertising.ts",
+      "size": 2181,
+      "sha1": "fc6ddb15bf73aa9019de146bd7728420febd2b34"
+    },
+    {
+      "file": "src/integrations/checkoutClient.ts",
+      "size": 6972,
+      "sha1": "942875a93b13c85a07fa9fa0ba47e87b4d7c86a0"
+    },
+    {
+      "file": "src/integrations/crowd.ts",
+      "size": 3025,
+      "sha1": "b332359ccbed9f4da1986941c719ec895dbdf6e5"
+    },
+    {
+      "file": "src/integrations/eneaModel.ts",
+      "size": 8957,
+      "sha1": "6d44d3ae6e1901949190b151d09f713402b74ce2"
+    },
+    {
+      "file": "src/integrations/landscapeInstances.ts",
+      "size": 1136,
+      "sha1": "bee29bc8ebd0afbb5febfbd54779b2b03978a813"
+    },
+    {
+      "file": "src/integrations/localScene.ts",
+      "size": 1241,
+      "sha1": "ba6aa36af8ef06840d4e2421382dbd08db94201a"
+    },
+    {
+      "file": "src/integrations/localVenue.ts",
+      "size": 1846,
+      "sha1": "cb8f4d8ea95dcd560bcb525901f55cc1caf1f811"
+    },
+    {
+      "file": "src/integrations/nativeMap.ts",
+      "size": 5649,
+      "sha1": "897a077aa0c15f655e39f853c3b7c66177eee76e"
+    },
+    {
+      "file": "src/integrations/nativePresentation.ts",
+      "size": 726,
+      "sha1": "e333a053eb8c25efe3c5e95980403972e428bc74"
+    },
+    {
+      "file": "src/integrations/seatHoldClient.ts",
+      "size": 17842,
+      "sha1": "9e3af22173d1b350241a3f9b48fd324c2faff204"
+    },
+    {
+      "file": "src/integrations/seatInstances.ts",
+      "size": 5167,
+      "sha1": "ba612042fca5469ef2f3b351f8cbdcd5770335c3"
+    },
+    {
+      "file": "src/integrations/seatPicking.ts",
+      "size": 2406,
+      "sha1": "f77050602a1b2f0e7eecae3dd2fc457d4129b6ce"
+    },
+    {
+      "file": "src/integrations/venueEvents.ts",
+      "size": 1545,
+      "sha1": "cfe61bf4e651f9894bd0466e3927b8764d4a0e72"
+    },
+    {
+      "file": "src/integrations/venueSession.ts",
+      "size": 4012,
+      "sha1": "dd95a7f30ba729bc0890e7934d24d8c125f0f595"
+    },
+    {
+      "file": "src/main.tsx",
+      "size": 729,
+      "sha1": "83a50383cb4f03e050469c84ba80997c278aefd9"
+    },
+    {
+      "file": "src/presentation.css",
+      "size": 2360,
+      "sha1": "f89098553109987704110d363e1997d021435d2e"
+    },
+    {
+      "file": "src/rowCamera.css",
+      "size": 1619,
+      "sha1": "961bedc6c4024eec6a2a00587b1b15245d30cc45"
+    },
+    {
+      "file": "src/server/checkoutApi.ts",
+      "size": 15758,
+      "sha1": "b0af3c0e445433d960ef56b3dac956740d60d217"
+    },
+    {
+      "file": "src/server/checkoutRuntime.ts",
+      "size": 2080,
+      "sha1": "536f590bc148a5bc4aa8ef874b2fdece15d831a3"
+    },
+    {
+      "file": "src/server/checkoutStore.ts",
+      "size": 8988,
+      "sha1": "95b54e5730b07dbff2045ef422c140610a0349e2"
+    },
+    {
+      "file": "src/server/holdApi.ts",
+      "size": 17280,
+      "sha1": "06da4048ca48b2a1cb9c8842962bae6549c6ad93"
+    },
+    {
+      "file": "src/server/holdRuntime.ts",
+      "size": 3077,
+      "sha1": "60dd2e0b0c434622d567b6dd2e3293cde27ac790"
+    },
+    {
+      "file": "src/server/holdStore.ts",
+      "size": 2966,
+      "sha1": "f245ab68016e82d62336ab2c41f69929e57242b7"
+    },
+    {
+      "file": "src/server/stripeCheckout.ts",
+      "size": 6361,
+      "sha1": "5f919bb8afe66df11eb0e8000cbfabcd8b22863b"
+    },
+    {
+      "file": "src/styles.css",
+      "size": 34995,
+      "sha1": "664b994bf2fa9dd4c315d22a3b430d5bfa4315f9"
+    },
+    {
+      "file": "tsconfig.json",
+      "size": 367,
+      "sha1": "973abaaa3ea8523788df7b7b1151acc97f27e857"
+    },
+    {
+      "file": "vercel.json",
+      "size": 810,
+      "sha1": "e23fee3c8960b34d17abdf5fbc1556a2b2f3c989"
+    },
+    {
+      "file": "vite.config.ts",
+      "size": 475,
+      "sha1": "e145a611e7b53b48684e0a51447558bb7360a8ee"
+    }
+  ]
+}

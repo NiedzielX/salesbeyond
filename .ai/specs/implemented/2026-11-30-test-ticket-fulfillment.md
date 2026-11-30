@@ -93,3 +93,15 @@ Root poprawił znaleziony w review Shift+Tab z nagłówka (RED→GREEN), ogranic
 CSS druku do portalu i sprawdził zwykły Ctrl+P. Bez zmiany uzgodnionego zakresu.
 Dowody: docs/qa-evidence/demo-ticket-2026-11-30/README.md.
 Log: .ai/runs/2026-11-30-c4c-ticket-integration.md.
+
+## Publikacja — 2026-11-30
+
+Właściciel zaakceptował publikację konkretnego commitu odpowiedzią „lecimy”.
+Deployment dpl_4xy5enoEw3Tg1KhjnPHo5QP5PXGc READY ze źródełd2f9292;
+alias salesbeyond.vercel.app potwierdzony. Checkout wyłączony, bez DB/sekretów.
+Prawdziwe produkcyjne quote/hold/recovery/release desktop/mobile obu eventów
+oraz WebGL/porównanie pass. Runtime error/fatal0 wpisów/15min, drains0.
+C4c paid-ticket UI nie było wywoływane na produkcji bez płatności; jego lokalne
+fixture pozostają odrębnym dowodem. Konto i rzeczywisty Stripe E2E nadal odłożone.
+Dowody: docs/qa-evidence/demo-ticket-production-2026-11-30/README.md.
+Log: .ai/runs/2026-11-30-c4c-production.md.

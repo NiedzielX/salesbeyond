@@ -31,7 +31,10 @@ Rzeczywisty Stripe sandbox E2E pozostaje otwarty: właściciel odłożył konto 
 Zatwierdzone i zaimplementowane: podgląd/SVG/druk PL/EN z własnego order paid,
 ze świeżym odczytem API każdej operacji. Kwoty i typy ze snapshotu, miejsca
 na platformach opisane.330+1, lint/typecheck/build i browser desktop/mobile pass;
-wydruk do10 miejsc na1A4. Kod0f63ae9, jeszcze bez publikacji i aktywacji Stripe.
+wydruk do10 miejsc na1A4. Kod0f63ae9. Po zgodzie właściciela publikacja d2f9292 zakończona30.11:
+dpl_4xy5enoEw3Tg1KhjnPHo5QP5PXGc READY, alias salesbeyond.vercel.app potwierdzony.
+Checkout wyłączony; regresja produkcyjnych holdów obu eventów i3D/porównania pass.
+[Dowody produkcji](qa-evidence/demo-ticket-production-2026-11-30/README.md).
 [Spec](../.ai/specs/implemented/2026-11-30-test-ticket-fulfillment.md),
 [dowody i ograniczenia](qa-evidence/demo-ticket-2026-11-30/README.md).
 QR/walidacja i e-mail pozostają dalszym zakresem; dokument nie daje wstępu.
