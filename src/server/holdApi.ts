@@ -23,6 +23,11 @@ function sessionCookie(request:Request){
  for(const item of (request.headers.get('cookie')??'').split(';')){const part=item.trim();if(part.startsWith(`${cookieName}=`)){const value=part.slice(cookieName.length+1);return hash.test(value)?value:null;}}
  return null;
 }
+/** Read only the hash of the existing fan session cookie. */
+export async function readFanSessionHash(request:Request){
+ const secret=sessionCookie(request);
+ return secret===null?null:sessionHash(secret);
+}
 function accessibilityRecord(value:Obj){
  if(typeof value.kind!=='string'||!seatKinds.has(value.kind))throw new Error('Invalid backend seat kind');
  if(value.kind==='seat'){
@@ -90,13 +95,17 @@ function inventoryRecord(value:Obj){
  if(!Array.isArray(value.seats)||value.seats.length>10000)throw new Error('Invalid inventory seats');
  return {...base,seats:value.seats.map(seat=>{if(!object(seat)||!safeId(seat.seatId)||!safeId(seat.sectionId)||!integer(seat.row)||!integer(seat.number)||!integer(seat.priceMinor)||(typeof seat.status!=='string'||!['available','blocked','sold','closed','held'].includes(seat.status)))throw new Error('Invalid inventory seat');return {seatId:seat.seatId,sectionId:seat.sectionId,row:seat.row,number:seat.number,priceMinor:seat.priceMinor,status:seat.status,...(seat.kind===undefined?{}:accessibilityRecord(seat))};})};
 }
-async function jsonBody(request:Request){
- if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')??''))throw new Error('unsupported_media');
- const length=request.headers.get('content-length');if(length!==null&&(!/^\d+$/.test(length)||Number(length)>8192))throw new Error('too_large');
+export async function readRequestBytes(request:Request,maxBytes:number){
+ const length=request.headers.get('content-length');if(length!==null&&(!/^\d+$/.test(length)||Number(length)>maxBytes))throw new Error('too_large');
  if(!request.body)throw new Error('invalid_json');
  const reader=request.body.getReader(),chunks:Uint8Array[]=[];let size=0;
- try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>8192){await reader.cancel();throw new Error('too_large');}chunks.push(value);}}finally{reader.releaseLock();}
+ try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>maxBytes){await reader.cancel();throw new Error('too_large');}chunks.push(value);}}finally{reader.releaseLock();}
  const bytes=new Uint8Array(size);let position=0;for(const chunk of chunks){bytes.set(chunk,position);position+=chunk.byteLength;}
+ return bytes;
+}
+export async function readJsonBody(request:Request):Promise<unknown>{
+ if(!/^application\/json(?:;|$)/i.test(request.headers.get('content-type')??''))throw new Error('unsupported_media');
+ const bytes=await readRequestBytes(request,8192);
  try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{throw new Error('invalid_json');}
 }
 export function createHoldApi(config:{store:HoldStore|null;origin:string;rateKey?:(request:Request)=>Promise<string>;log?:(code:string,requestId:string)=>void}){
@@ -132,12 +141,11 @@ export function createHoldApi(config:{store:HoldStore|null;origin:string;rateKey
  }else if(eventId||holdId){
   const methods=currentEventId?['GET']:eventId?['POST']:['GET','DELETE'];
   if(!methods.includes(method)){headers.set('Allow',methods.join(', '));return fail('method_not_allowed',405);}
-  const secret=sessionCookie(request);
-  if(!secret){
+  const owner=await readFanSessionHash(request);
+  if(!owner){
    if(currentEventId)return respond({ok:true,hold:null});
    return fail('session_required',401);
   }
-  const owner=await sessionHash(secret);
   if(currentEventId){
    result=await store.current(currentEventId,owner);
   }else if(holdId){
@@ -145,7 +153,7 @@ export function createHoldApi(config:{store:HoldStore|null;origin:string;rateKey
    result=method==='DELETE'?await store.release(holdId,owner):await store.get(holdId,owner);
   }else if(eventId){
    let body:unknown;
-   try{body=await jsonBody(request);}catch(error){
+   try{body=await readJsonBody(request);}catch(error){
     const code=error instanceof Error?error.message:'invalid_json';
     return fail(code,code==='too_large'?413:code==='unsupported_media'?415:400);
    }
