@@ -1,5 +1,5 @@
 export const seatPreviewPl={
- 'preview.add':'Dodaj do wyboru','preview.remove':'Usuń z wyboru','preview.occupied':'Zajęte — dostępny podgląd',
+ 'preview.add':'Dodaj do koszyka','preview.remove':'Usuń z koszyka','preview.occupied':'Zajęte — dostępny podgląd',
  'preview.limit':'Osiągnięto limit {max} miejsc','preview.view3d':'Zobacz z tego miejsca w 3D',
  'preview.mapSelected':'Wybrano na planie 2D','preview.unavailable3d':'Podgląd 3D niedostępny',
  'preview.flying':'Trwa przelot do Twojego miejsca…','preview.interrupted':'Przelot przerwany — wybrane miejsce zachowane',
@@ -19,7 +19,7 @@ export const seatPreviewPl={
  'preview.livePrice':'Cena z usługi demo','preview.demoPrice':'Cena katalogowa demo',
 } as const;
 export const seatPreviewEn:Record<keyof typeof seatPreviewPl,string>={
- 'preview.add':'Add to selection','preview.remove':'Remove from selection','preview.occupied':'Unavailable — preview available',
+ 'preview.add':'Add to basket','preview.remove':'Remove from basket','preview.occupied':'Unavailable — preview available',
  'preview.limit':'Selection limit of {max} places reached','preview.view3d':'View from this place in 3D',
  'preview.mapSelected':'Selected on the 2D plan','preview.unavailable3d':'3D preview unavailable',
  'preview.flying':'Flying to your place…','preview.interrupted':'Flight interrupted — selected place kept',

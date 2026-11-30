@@ -3,7 +3,6 @@ import {ArrowRight, Clock3, CreditCard} from 'lucide-react';
 import type {Seat} from '../data/stadium';
 import type {DemoEvent} from '../data/event';
 import type {useCheckout} from './useCheckout';
-import type {useLiveHold} from './useLiveHold';
 import {useI18n} from './I18nProvider';
 import {saveCheckoutPresentation} from '../domain/checkoutPresentation';
 import DemoTicketPanel from './DemoTicketPanel';
@@ -11,33 +10,29 @@ import './checkoutPanel.css';
 
 type Props = {
   checkout: ReturnType<typeof useCheckout>;
-  hold: ReturnType<typeof useLiveHold>;
   event: DemoEvent;
   orderHint: string | null;
   resolve: (id: string) => Seat | null;
   onPreview: (seat: Seat) => void;
 };
 
-export default function CheckoutPanel({checkout, hold, event, orderHint, resolve, onPreview}: Props) {
+export default function CheckoutPanel({checkout, event, orderHint, resolve, onPreview}: Props) {
   const {t, money, count, locale} = useI18n();
   const titleId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
   const panel = useRef<HTMLElement>(null);
   const focusedReturn = useRef<string | null>(null);
   const {mode, order, locked, operation, error, canRetryStart} = checkout.state;
-  const holdState = hold.state?.phase === 'active' ? hold.state : null;
-  const activeHold = holdState && holdState.hold.id !== order?.holdId ? holdState.hold : null;
   const deadline = order?.status === 'pending_payment' && order.expiresAt ? Date.parse(order.expiresAt) : null;
-  const holdDeadline = mode === 'sandbox' && activeHold ? Date.parse(activeHold.expiresAt) : null;
   const [now, setNow] = useState(Date.now);
 
   useEffect(() => {
-    if (deadline === null && holdDeadline === null) return;
+    if (deadline === null) return;
     const tick = () => setNow(Date.now());
     tick();
     const interval = window.setInterval(tick, 1000);
     return () => window.clearInterval(interval);
-  }, [deadline, holdDeadline]);
+  }, [deadline]);
 
   useEffect(() => {
     if (!order || order.id !== orderHint || focusedReturn.current === order.id) return;
@@ -46,30 +41,27 @@ export default function CheckoutPanel({checkout, hold, event, orderHint, resolve
     panel.current?.scrollIntoView({block: 'start', behavior: 'auto'});
   }, [order?.id, orderHint]);
 
-  const canStart = activeHold && !locked &&
-    activeHold.items.length > 0 && activeHold.items.every(item => item.ticketTypeId) &&
-    Date.parse(activeHold.expiresAt) > now;
+  useEffect(() => {
+    if (operation !== 'starting') return;
+    heading.current?.focus({preventScroll: true});
+    panel.current?.scrollIntoView({block: 'nearest', behavior: 'auto'});
+  }, [operation]);
+
   const showRecovery = mode === 'unavailable' && (locked || !!orderHint);
   if (mode === 'disabled' || mode === 'loading' && !orderHint ||
       mode === 'unavailable' && !showRecovery ||
-      mode === 'sandbox' && !order && !activeHold && !locked && !error) return null;
+      mode === 'sandbox' && !order && !locked && !error) return null;
 
   const remaining = deadline === null ? null : Math.max(0, Math.ceil((deadline - now) / 1000));
   const checkoutUrl = remaining !== null && remaining > 0 ? order?.checkoutUrl : undefined;
   const message = operation === 'starting' ? t('checkout.starting')
     : operation === 'cancelling' ? t('checkout.cancelling')
     : mode === 'loading' || operation === 'restoring' ? t('checkout.restoring')
-    : order ? t(`checkout.${order.status}`)
-    : mode === 'sandbox' && !locked ? t('checkout.ready') : '';
+    : order ? t(`checkout.${order.status}`) : '';
   const errorMessage = showRecovery ? t('checkout.unavailable')
+    : error === 'below_minimum' ? t('basket.minimum',{min:event.selectionPolicy.minSeats})
     : error ? t(canRetryStart ? 'checkout.unconfirmed' : !order && !locked ? 'checkout.rejected' : 'checkout.operationError') : '';
 
-  function start() {
-    const state = hold.getState();
-    if (state?.phase !== 'active' || state.operation || checkout.isLocked()) return;
-    heading.current?.focus({preventScroll: true});
-    void checkout.start(state.hold);
-  }
   function cancel() {
     heading.current?.focus({preventScroll: true});
     void checkout.cancel();
@@ -122,8 +114,6 @@ export default function CheckoutPanel({checkout, hold, event, orderHint, resolve
       {order.status === 'paid' && <DemoTicketPanel key={`${event.id}:${order.id}:${locale}`} eventId={event.id} orderId={order.id}/>}
     </>}
     <div className="hold-actions checkout-actions">
-      {canStart && <button type="button" className="primary-button" disabled={!!holdState?.operation}
-        onClick={start}>{t('checkout.start')}<ArrowRight size={16} aria-hidden="true"/></button>}
       {checkoutUrl && operation !== 'cancelling' && <a className="primary-button" href={checkoutUrl} referrerPolicy="no-referrer" onClick={click => {
         const current = checkout.getState();
         if (current.operation === 'cancelling' || !current.order || current.order.checkoutUrl !== checkoutUrl ||

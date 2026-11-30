@@ -43,7 +43,7 @@ function validateAccessibility(value:Obj){
  if(!safeId(value.pairId)||!safeId(value.pairedSeatId))invalidResponse();
  return {kind:value.kind as 'wheelchair_bay'|'companion_seat',pairId:value.pairId,pairedSeatId:value.pairedSeatId};
 }
-function validateHold(value:unknown,requireTicketType=false):SeatHold{
+export function validateHold(value:unknown,requireTicketType=false):SeatHold{
  if(!object(value)||!uuid(value.id)||!safeId(value.eventId)||(typeof value.status!=='string'||!['active','released','expired'].includes(value.status))||typeof value.expiresAt!=='string'||!Number.isFinite(Date.parse(value.expiresAt))||!integer(value.version,1)||typeof value.currency!=='string'||!/^[A-Z]{3}$/.test(value.currency)||!integer(value.subtotalMinor)||!Array.isArray(value.items)||value.items.length<1||value.items.length>10)invalidResponse();
  const items=value.items.map(item=>{if(!object(item)||!safeId(item.seatId)||!integer(item.priceMinor)||requireTicketType&&!safeId(item.ticketTypeId)||item.ticketTypeId!==undefined&&!safeId(item.ticketTypeId))invalidResponse();return {seatId:item.seatId,priceMinor:Number(item.priceMinor),...(typeof item.ticketTypeId==='string'?{ticketTypeId:item.ticketTypeId}:{}),...(item.kind===undefined?{}:validateAccessibility(item))};});
  if(new Set(items.map(item=>item.seatId)).size!==items.length||items.reduce((sum,item)=>sum+item.priceMinor,0)!==value.subtotalMinor)invalidResponse();
@@ -113,6 +113,8 @@ export function createSeatHoldClient(options:{fetcher?:Fetcher;endpoint?:string}
   sessionFlight=request('session').then(()=>{sessionReady=true;}).finally(()=>{sessionFlight=null;});return sessionFlight;
  }
  return {
+  ensureSession,
+  resetSession(){sessionReady=false;},
   async status(){
    const value=await request('status');if(typeof value.configured!=='boolean'||!['service','demo'].includes(String(value.mode))||(value.configured&&value.mode!=='service')||(!value.configured&&value.mode!=='demo'))invalidResponse();
    return {configured:value.configured,mode:value.mode as 'service'|'demo'};
@@ -155,10 +157,10 @@ export function createSeatHoldClient(options:{fetcher?:Fetcher;endpoint?:string}
     throw error;
    }
   },
-  async currentV2(eventId:string):Promise<SeatHold|null>{
+  async currentV2(eventId:string,strict=false):Promise<SeatHold|null>{
    if(!safeId(eventId)||eventId.length>80)throw new SeatHoldClientError('invalid_request',null);
    try{const value=await request('current-v2',{eventId});if(value.hold===null)return null;const hold=validateHold(value.hold);if(hold.eventId!==eventId||hold.status!=='active')invalidResponse();return hold;}
-   catch(error){if(error instanceof SeatHoldClientError&&(error.status===401&&error.code==='session_required'||error.status===404&&error.code==='not_found'))return null;throw error;}
+   catch(error){if(!strict&&error instanceof SeatHoldClientError&&(error.status===401&&error.code==='session_required'||error.status===404&&error.code==='not_found'))return null;throw error;}
   },
   async get(holdId:string){
    if(!uuid(holdId))throw new SeatHoldClientError('invalid_request',null);await ensureSession();

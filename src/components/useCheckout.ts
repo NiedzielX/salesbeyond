@@ -58,6 +58,7 @@ export function useCheckout(eventId: string, enabled: boolean, orderHint: string
     start: (...args: Parameters<ReturnType<typeof createCheckoutFlow>['start']>) => flow.current?.start(...args),
     retryStart: () => flow.current?.retryStart(),
     refresh: () => flow.current?.refresh(),
+    discoverCurrent: () => flow.current?.discoverCurrent(),
     cancel: () => flow.current?.cancel(),
   };
 }

@@ -24,14 +24,14 @@ import SeatFilters from './components/SeatFilters';
 import GroupFinder from './components/GroupFinder';
 import SeatShare from './components/SeatShare';
 import {useFanSession} from './components/useFanSession';
-import {useLiveHold} from './components/useLiveHold';
+import {useCartReservation} from './components/useCartReservation';
+import {cartHoldStorageKey,cartIsLocked,readCartAttempt,type CartEdit} from './domain/cartReservation';
 import {useCheckout} from './components/useCheckout';
 import CheckoutPanel from './components/CheckoutPanel';
 import {checkoutAttemptStorageKey,checkoutStorageKey} from './domain/checkoutFlow';
 import {isCheckoutId} from './integrations/checkoutClient';
 import {useSectionInventory} from './components/useSectionInventory';
 import {useEventConfiguration} from './components/useEventConfiguration';
-import LiveHoldPanel from './components/LiveHoldPanel';
 import {selectionUrl} from './domain/fanSession';
 import {searchSectors,summarizeSeats,groupSearchScope} from './domain/seatSearch';
 import {basketReducer,reconcileBasket,type BasketAction} from './domain/basket';
@@ -44,7 +44,7 @@ import EventChooser from './components/EventChooser';
 import {createSeatNavigationIndex} from './domain/seatNavigation';
 import {sceneTouchControl,type SceneTouchMode} from './domain/sceneTouch';
 import {serviceBackedSection} from './domain/inventorySource';
-import {normalizeTicketTypeAssignments,selectionPolicyIssue,ticketSelectionItems} from './domain/ticketTypes';
+import {normalizeTicketTypeAssignments,selectionPolicyIssue} from './domain/ticketTypes';
 import {accessibleAddition,pairedRemovalIds} from './domain/seatAccessibility';
 import { allSectors, stands, seatsInRow, sectorSeats, sectorRows, rows, type SectorId, type Seat } from './data/stadium';
 type ExperienceProps={event:DemoEvent;routeSeatId:string|null;checkoutHint:string|null;routeRevision:number;routeNotice:string;onEventChange:(eventId:string)=>void;onHoldLock:(locked:boolean)=>void;onRouteSeatChange:(seatId:string|null)=>void};
@@ -68,40 +68,61 @@ function EventExperience({event,routeSeatId,checkoutHint,routeRevision,routeNoti
  const [crowd,setCrowd]=useState(false);
  const seatNavigation=useMemo(()=>createSeatNavigationIndex(inventory),[inventory]);
  const checkout=useCheckout(event.id,!localRenderer,checkoutHint);
- const liveHold=useLiveHold(inventory,!localRenderer,undefined,event.id,checkout.isLocked);
- const liveHoldLocked=liveHold.state?.locked??false;
- const holdLocked=checkout.state.locked||liveHoldLocked;
- const eventSwitchLocked=holdLocked||liveHold.mode==='loading'||liveHold.mode==='service'&&!liveHold.state;
- useLayoutEffect(()=>onHoldLock(eventSwitchLocked),[eventSwitchLocked,onHoldLock]);
- const holdArea=useRef<HTMLDivElement>(null);
- const ownHold=liveHold.state?.phase==='active'?liveHold.state.hold:null;
+ const hasSeat=useCallback((id:string)=>catalogById.has(id),[catalogById]);
+ const reservation=useCartReservation(event.id,!localRenderer,hasSeat);
+ const reservationState=reservation.state;
  const order=checkout.state.order;
  const pendingOrder=order?.status==='pending_payment'?order:null;
- const sourceHoldTransferred=!!ownHold&&ownHold.id===order?.holdId&&order.expiresAt!==null;
- const ownedItems=pendingOrder?.items??(sourceHoldTransferred?null:ownHold?.items);
- const ownedIds=useMemo(()=>ownedItems?.map(item=>item.seatId)??[],[ownedItems]);
+ const checkoutLocked=checkout.state.locked||order?.status==='review_required';
+ const cartLocked=!localRenderer&&cartIsLocked(reservationState);
+ const editsLocked=checkoutLocked||cartLocked;
+ const serverHold=reservationState.hold;
+ const sourceHoldTransferred=!!serverHold&&serverHold.id===order?.holdId&&order.expiresAt!==null;
+ const ownHold=sourceHoldTransferred?null:serverHold;
+ const eventSwitchLocked=checkoutLocked||!localRenderer&&(
+  !!serverHold||reservationState.mode==='loading'||!!reservationState.operation||
+  !!reservationState.recovery||reservationState.orderBlocked
+ );
+ useLayoutEffect(()=>onHoldLock(eventSwitchLocked),[eventSwitchLocked,onHoldLock]);
  useEffect(()=>{
-  if(ownHold&&order?.holdId===ownHold.id&&(pendingOrder||!checkout.state.locked))void liveHold.refresh();
- },[checkout.state.locked,ownHold?.id,order?.id,order?.status]);
- const sectionInventory=useSectionInventory(inventory,liveHold.mode==='service',sector,ownedIds,`${liveHold.state?.phase??''}:${ownHold?.id??''}:${order?.id??''}:${order?.status??''}`,undefined,event.id);
+  if(sourceHoldTransferred||checkout.state.error==='hold_inactive'||checkout.state.error==='catalog_changed')void reservation.refresh();
+ },[sourceHoldTransferred,checkout.state.error]);
+ async function recoverOrder(){
+  if(!await checkout.discoverCurrent())return;
+  const current=checkout.getState();
+  if(current.mode==='sandbox'&&!current.locked&&!current.error&&current.order?.status!=='review_required'){
+   await reservation.orderResolved();
+  }
+ }
+ useEffect(()=>{
+  if(reservationState.orderBlocked)void recoverOrder();
+ },[reservationState.orderBlocked]);
+ const ownedItems=pendingOrder?.items??ownHold?.items;
+ const ownedIds=useMemo(()=>ownedItems?.map(item=>item.seatId)??[],[ownedItems]);
+ const ownedSet=useMemo(()=>new Set(ownedIds),[ownedIds]);
+ const liveInventory=!localRenderer&&(reservationState.mode==='service'||!!serverHold);
+ const sectionInventory=useSectionInventory(inventory,liveInventory,sector,ownedIds,
+  `${serverHold?.id??''}:${order?.id??''}:${order?.status??''}:${reservationState.error??''}`,undefined,event.id);
  const overlays=useMemo(()=>new Map(Object.values(sectionInventory.snapshot.bySection).flatMap(seats=>seats.map(s=>[s.id,s] as const))),[sectionInventory.snapshot]);
  const resolveCurrent=useCallback((id:string)=>overlays.get(id)??resolveCatalog(id),[overlays,resolveCatalog]);
  const seat=useMemo(()=>previewSeat?(overlays.get(previewSeat.id)??previewSeat):null,[previewSeat,overlays]);
- const ruleInventory=useMemo(()=>inventory.map(s=>overlays.get(s.id)??s),[inventory,overlays]);
+ const ruleInventory=useMemo(()=>inventory.map(s=>{
+  const current=overlays.get(s.id)??s;
+  return ownedSet.has(s.id)?{...current,available:true}:current;
+ }),[inventory,overlays,ownedSet]);
  const scopeLive=serviceBackedSection(sectionInventory.snapshot,sector);
- const [basket,cart]=useReducer((state:Seat[],action:BasketAction)=>basketReducer(state,action,resolveCurrent),initial.basket);
- const handledPaidOrders=useRef(new Set<string>());
- useEffect(()=>{
-  if(order?.status!=='paid'||handledPaidOrders.current.has(order.id))return;
-  handledPaidOrders.current.add(order.id);
-  for(const item of order.items)cart({type:'remove',id:item.seatId});
- },[order]);
+ const [demoBasket,demoCart]=useReducer((state:Seat[],action:BasketAction)=>basketReducer(state,action,resolveCurrent),initial.basket);
  const [ticketTypeDraft,setTicketTypeDraft]=useState(initial.ticketTypeBySeat);
- const ticketTypeBySeat=useMemo(()=>normalizeTicketTypeAssignments(event,basket,ticketTypeDraft),[event,basket,ticketTypeDraft]);
- const holdSelectionKey=useMemo(()=>`${avoidSingles}:${ticketSelectionItems(event,basket,ticketTypeBySeat).map(item=>`${item.seatId}:${item.ticketTypeId}`).sort().join('|')}`,[avoidSingles,event,basket,ticketTypeBySeat]);
- const previousHoldSelectionKey=useRef(holdSelectionKey);
- useEffect(()=>{if(previousHoldSelectionKey.current===holdSelectionKey)return;previousHoldSelectionKey.current=holdSelectionKey;liveHold.invalidateQuote();},[holdSelectionKey]);
- const chosenIds=useMemo(()=>[...new Set([...basket.map(s=>s.id),...ownedIds])],[basket,ownedIds]);
+ const confirmedSeats=useMemo(()=>ownHold?.items.flatMap(item=>{
+  const canonical=resolveCatalog(item.seatId);
+  return canonical?[canonical]:[];
+ })??[],[ownHold,resolveCatalog]);
+ const basket=localRenderer?demoBasket:confirmedSeats;
+ const ticketTypeBySeat=useMemo(()=>localRenderer
+  ?normalizeTicketTypeAssignments(event,demoBasket,ticketTypeDraft)
+  :Object.fromEntries(ownHold?.items.map(item=>[item.seatId,item.ticketTypeId??event.defaultTicketTypeId])??[]),
+ [event,demoBasket,ticketTypeDraft,ownHold]);
+ const chosenIds=useMemo(()=>localRenderer?demoBasket.map(s=>s.id):ownedIds,[demoBasket,ownedIds]);
  const chosen=useMemo(()=>new Set(chosenIds),[chosenIds]);const [basketNotice,setBasketMessage]=useState<UiMessage|null>(null);const basketMessage=renderUiMessage(basketNotice,t);
  const [review,setReview]=useState(false);
  const [unavailable,setUnavailable]=useState(false);
@@ -151,7 +172,7 @@ function EventExperience({event,routeSeatId,checkoutHint,routeRevision,routeNoti
   if(next&&next!==window.location.href){try{window.history.replaceState(null,'',next);}catch{/* The saved local selection remains usable if navigation is restricted. */}}
   onRouteSeatChange(view==='seat'&&seat?seat.id:null);
  },[sector,seat,row,view,event.id,resolveCatalog,onRouteSeatChange]);
- useEffect(()=>saveSession({basket,ticketTypeBySeat,selection:{sector,seat,row,view},filters,stand,surface,avoidSingles}),[basket,ticketTypeBySeat,sector,seat,row,view,filters,stand,surface,avoidSingles,saveSession]);
+ useEffect(()=>saveSession({basket:demoBasket,ticketTypeBySeat:localRenderer?ticketTypeBySeat:{},selection:{sector,seat,row,view},filters,stand,surface,avoidSingles}),[demoBasket,ticketTypeBySeat,sector,seat,row,view,filters,stand,surface,avoidSingles,saveSession]);
  const failScene=useCallback(()=>{advanceNavigation();setUnavailable(true);setSurface('map');setFlying(false);setArrived(false);setTour(false)},[advanceNavigation]);
  const ready=useCallback((generation:number)=>{if(generation!==navigationGenerationRef.current)return;setFlying(false);setArrived(true)},[]);
  const localReady=useCallback((atSeat:boolean,context?:SeatCaptureContext)=>{if(context&&context.navigationGeneration!==navigationGenerationRef.current)return;setFlying(false);setArrived(atSeat)},[]);
@@ -205,32 +226,69 @@ function EventExperience({event,routeSeatId,checkoutHint,routeRevision,routeNoti
  const rulePolicy=useMemo(()=>({preventSingleSeats:event.preventSingleSeats||avoidSingles,eventStatus,limit:event.selectionPolicy.maxSeats}),[avoidSingles,eventStatus,event.preventSingleSeats,event.selectionPolicy.maxSeats]);
 
  const ruleCatalog=useMemo(()=>createSeatRuleCatalog(ruleInventory),[ruleInventory]);
- const checkAddition=useMemo(()=>ruleCatalog.forBasket(chosenIds,rulePolicy),[ruleCatalog,chosenIds,rulePolicy]);
+ const basketIds=useMemo(()=>basket.map(s=>s.id),[basket]);
+ const checkAddition=useMemo(()=>ruleCatalog.forBasket(basketIds,rulePolicy),[ruleCatalog,basketIds,rulePolicy]);
  const eventMessage=renderUiMessage(eventStatus==='open'?null:ruleNotice(eventStatus,event.selectionPolicy.maxSeats),t);
  function reportRule(reason:Parameters<typeof ruleNotice>[0]){const message=ruleNotice(reason,event.selectionPolicy.maxSeats);setBasketMessage(message);setControlMessage(message);}
+ async function updateBasket(edit:CartEdit,ids:readonly string[],message:UiMessage,types=ticketTypeBySeat){
+  if(checkout.isLocked()||checkoutLocked||!localRenderer&&cartIsLocked(reservation.getState()))return false;
+  setBasketMessage(null);setControlMessage(null);
+  if(localRenderer){
+   if(edit==='ticket')setTicketTypeDraft(types);
+   else demoCart({type:'replace',ids:[...ids]});
+  }else if(!await reservation.edit(edit,ids.map(seatId=>({seatId,ticketTypeId:types[seatId]??event.defaultTicketTypeId})),avoidSingles)){
+   return false;
+  }
+  setBasketMessage(message);
+  return true;
+ }
+ function removeSeat(id:string){
+  const item=basket.find(candidate=>candidate.id===id);
+  if(!item)return;
+  const remove=new Set(pairedRemovalIds(item,event.selectionPolicy.companionPolicy));
+  const target=basketIds.filter(candidate=>!remove.has(candidate));
+  void updateBasket('remove',target,uiMessage(basketIds.length-target.length>1?'notice.removedPair':'notice.removedSeat'));
+ }
  function addSeat(){
- if(holdLocked||checkout.isLocked()){setBasketMessage(uiMessage(checkout.isLocked()?'checkout.locked':'notice.holdLocked'));return;}
- if(!seat)return;
- if(basket.some(s=>s.id===seat.id)){for(const id of pairedRemovalIds(seat,event.selectionPolicy.companionPolicy))cart({type:'remove',id});setBasketMessage(uiMessage('notice.removedPair'));setControlMessage(null);return;}
- const addition=accessibleAddition(seat,resolveCurrent,event.selectionPolicy.companionPolicy);
- if(!addition.length){setBasketMessage(uiMessage('notice.pairMissing'));return;}
- const result=checkAddition(addition.map(item=>item.id));if(!result.ok){reportRule(result.reason);return;}
- cart({type:'add',ids:addition.map(item=>item.id)});setControlMessage(null);setBasketMessage(addition.length===2?uiMessage('notice.addedPair',{sector:seat.sectorId}):uiMessage('notice.addedSeat',{seat:seat.number,sector:seat.sectorId}));
+  if(!seat||editsLocked)return;
+  if(basketIds.includes(seat.id)){removeSeat(seat.id);return;}
+  const addition=accessibleAddition(seat,resolveCurrent,event.selectionPolicy.companionPolicy);
+  if(!addition.length){setBasketMessage(uiMessage('notice.pairMissing'));return;}
+  const result=checkAddition(addition.map(item=>item.id));
+  if(!result.ok){reportRule(result.reason);return;}
+  void updateBasket('add',result.ids,addition.length===2
+   ?uiMessage('notice.addedPair',{sector:seat.sectorId})
+   :uiMessage('notice.addedSeat',{seat:seat.number,sector:seat.sectorId}));
  }
  function addGroup(group:Seat[]){
- if(holdLocked||checkout.isLocked()){setBasketMessage(uiMessage(checkout.isLocked()?'checkout.locked':'notice.holdLocked'));return false;}
- const result=checkAddition(group.map(s=>s.id));if(!result.ok){reportRule(result.reason);return false;}
- const action={type:'add' as const,ids:group.map(s=>s.id)};
- if(basketReducer(basket,action,resolveCurrent)===basket)return false;
- cart(action);setControlMessage(null);setBasketMessage(uiMessage('notice.addedGroup',{count:group.length,sector:group[0].sectorId,row:group[0].row}));return true;
+  if(editsLocked)return Promise.resolve(false);
+  const result=checkAddition(group.map(s=>s.id));
+  if(!result.ok){reportRule(result.reason);return Promise.resolve(false);}
+  if(result.ids.length===basket.length)return Promise.resolve(false);
+  return updateBasket('add',result.ids,uiMessage('notice.addedGroup',{count:group.length,sector:group[0].sectorId,row:group[0].row}));
  }
+ const policyIssue=selectionPolicyIssue(event,basket.length);
+ const validCheckout=!!ownHold&&eventStatus==='open'&&ownHold.items.every(item=>!!item.ticketTypeId)&&
+  ownHold.id!==order?.holdId&&checkout.state.mode==='sandbox'&&!editsLocked&&!policyIssue;
  function reviewBasket(){
- if(holdLocked||checkout.isLocked()){holdArea.current?.scrollIntoView({block:'start',behavior:'auto'});return;}
- const checked=reconcileBasket(basket,resolveCurrent);
- if(checked.changed){cart({type:'replace',ids:checked.seats.map(s=>s.id)});setBasketMessage(checked.discarded?uiMessage('notice.catalogDiscarded'):uiMessage('notice.catalogPrice'));return;}
- const allowed=checkAddition([]);if(!allowed.ok){reportRule(allowed.reason);return;}
- const policyIssue=selectionPolicyIssue(event,basket.length);if(policyIssue==='below_minimum'){const message=uiMessage('notice.minimum',{min:event.selectionPolicy.minSeats});setBasketMessage(message);setControlMessage(message);return;}
- setTour(false);setInfo(false);setReview(true);
+  if(editsLocked||checkout.isLocked())return;
+  if(!localRenderer){
+   const current=reservation.getState();
+   const hold=current.hold;
+   if(!validCheckout||cartIsLocked(current)||!hold||hold.id!==ownHold?.id||Date.parse(hold.expiresAt)<=Date.now())return;
+   if(selectionPolicyIssue(event,hold.items.length))return;
+   void checkout.start(hold);
+   return;
+  }
+  const checked=reconcileBasket(basket,resolveCurrent);
+  if(checked.changed){demoCart({type:'replace',ids:checked.seats.map(s=>s.id)});setBasketMessage(checked.discarded?uiMessage('notice.catalogDiscarded'):uiMessage('notice.catalogPrice'));return;}
+  const allowed=checkAddition([]);if(!allowed.ok){reportRule(allowed.reason);return;}
+  if(policyIssue==='below_minimum'){const message=uiMessage('notice.minimum',{min:event.selectionPolicy.minSeats});setBasketMessage(message);setControlMessage(message);return;}
+  setTour(false);setInfo(false);setReview(true);
+ }
+ async function retryBasket(){
+  if(reservation.getState().orderBlocked){await recoverOrder();return;}
+  if(!checkout.isLocked()&&!checkoutLocked)await reservation.retry();
  }
  function enter3d(){if(unavailable||surface==='3d')return;advanceNavigation();setSurface('3d');setArrived(false);setFlying(true);setReset(v=>v+1);}
  async function fullscreen(){setTour(false);const success=await toggleFullscreen(document,container.current);setControlMessage(success?null:uiMessage('notice.fullscreen'));}
@@ -246,21 +304,22 @@ function EventExperience({event,routeSeatId,checkoutHint,routeRevision,routeNoti
  const filterTotals=filterSummaries.reduce((sum,s)=>({matching:sum.matching+s.matching,total:sum.total+s.total}),{matching:0,total:0});
  const availableRows=sector?sectorRows(sector):Array.from({length:rows},(_,i)=>i+1);
  const liveSeat=seat?overlays.get(seat.id):null;
- const seatAvailability=liveSeat?.ownedHold?'own':liveSeat?.inventoryStatus==='held'?'held':seat?.available?(liveSeat?'availableLive':'availableDemo'):'unavailable';
+ const seatAvailability=seat&&ownedSet.has(seat.id)?'own':liveSeat?.inventoryStatus==='held'?'held':seat?.available?(liveSeat?'availableLive':'availableDemo'):'unavailable';
  const visibleSeats=sector?seatsInRow(sector,row).map(s=>overlays.get(s.id)??resolveCatalog(s.id)??s):[];
  const seatGridTabId=visibleSeats.some(candidate=>candidate.id===seat?.id)?seat!.id:visibleSeats[0]?.id;
  const touchControl=sceneTouchControl(sceneTouchMode);
- const demoTotalMinor=basket.reduce((sum,item)=>sum+ticketPriceMinor(event,item,ticketTypeBySeat[item.id]),0);
+ const previewInBasket=!!seat&&basketIds.includes(seat.id);
+ const demoTotalMinor=demoBasket.reduce((sum,item)=>sum+ticketPriceMinor(event,item,ticketTypeBySeat[item.id]),0);
  const comparisonNotice=comparison.saving?t('compare.saving'):comparison.notice?t(`compare.${comparison.notice}`,{max:COMPARISON_LIMIT}):'';
  return <div className="app" data-club={presentation.id} ref={container} style={{'--club-primary':presentation.colors.primary,'--club-primary-contrast':presentation.colors.primaryContrast,'--club-focus':presentation.colors.focus,'--club-seat':presentation.colors.seat,'--club-selected':presentation.colors.selected,'--club-surface':presentation.colors.surface} as CSSProperties}>
  <ExperienceHeader onAbout={()=>{setTour(false);setInfo(true)}}/>
  <main>
  {(sessionNotice||routeNotice)&&<div className="session-notice" role="status"><span>{routeNotice||sessionNotice}</span>{sessionNotice&&!routeNotice&&<button aria-label={t('session.dismiss')} onClick={dismissSessionNotice}><X size={14}/></button>}</div>}
- <EventChooser event={event} status={eventStatus} locked={eventSwitchLocked} holdLocked={liveHoldLocked&&!checkout.state.locked} legacyOnly={localRenderer} onChange={onEventChange}/>
- {checkout.state.locked&&checkout.state.mode!=='loading'&&<p className="search-empty" role="status">{t('checkout.locked')}</p>}
+ <EventChooser event={event} status={eventStatus} locked={eventSwitchLocked} holdLocked={!!serverHold&&!checkoutLocked} legacyOnly={localRenderer} onChange={onEventChange}/>
+ {checkoutLocked&&checkout.state.mode!=='loading'&&<p className="search-empty" role="status">{t('checkout.locked')}</p>}
  {eventMessage&&<p className="search-empty" role="status">{eventMessage}</p>}
- <SeatFilters liveScope={scopeLive} avoidSingles={avoidSingles} onAvoidSingles={value=>{if(!holdLocked&&!checkout.isLocked())setAvoidSingles(value);}} selectionLocked={holdLocked} filters={filters} matching={filterTotals.matching} total={filterTotals.total} scope={sector?t('browse.block',{sector}):standName} onChange={setFilters}/>
- {liveHold.mode==='service'&&sector&&<div className="inventory-status" role="status"><span>{sectionInventory.error?t('inventory.error'):sectionInventory.loading?t('inventory.loading'):sectionInventory.updatedAt?t('inventory.updated',{sector}):t('inventory.waiting')}</span><button disabled={sectionInventory.loading} onClick={sectionInventory.refresh}>{t('inventory.refresh')}</button></div>}
+ <SeatFilters liveScope={scopeLive} avoidSingles={avoidSingles} onAvoidSingles={value=>{if(!editsLocked&&!checkout.isLocked())setAvoidSingles(value);}} selectionLocked={editsLocked} filters={filters} matching={filterTotals.matching} total={filterTotals.total} scope={sector?t('browse.block',{sector}):standName} onChange={setFilters}/>
+ {liveInventory&&sector&&<div className="inventory-status" role="status"><span>{sectionInventory.error?t('inventory.error'):sectionInventory.loading?t('inventory.loading'):sectionInventory.updatedAt?t('inventory.updated',{sector}):t('inventory.waiting')}</span><button disabled={sectionInventory.loading} onClick={sectionInventory.refresh}>{t('inventory.refresh')}</button></div>}
  <CrowdControls crowd={crowd} onChange={value=>{setTour(false);setCrowd(value)}} surface={surface} unavailable={unavailable} localRenderer={localRenderer}/>
  <section className="experience" aria-label={t('scene.region')}>
  <div className="viewport" ref={viewport}><div className="viewport-heading"><span className="live-dot"/>{surface==='map'?t('scene.planHeading'):view==='overview'?t('scene.overviewHeading'):view==='sector'?`${standName.toUpperCase()} / ${sector}`:unavailable?t('scene.unavailableHeading'):flying?t('scene.flightHeading'):localRenderer&&!arrived?t('scene.selectedHeading'):t('scene.viewHeading')}<span className="render-badge">{surface==='map'?t('scene.planBadge'):unavailable?t('scene.no3d'):t('scene.live3d')}</span></div>
@@ -285,23 +344,28 @@ function EventExperience({event,routeSeatId,checkoutHint,routeRevision,routeNoti
   <div className="compare-notice" role="status">{comparisonNotice}</div>
  </div>
  {view==='seat'&&seat&&<AccessibleSeatNotice kind={seat.kind}/>}
- <div className="panel-content" ref={panel} tabIndex={-1} aria-label={t('browse.summary')}>{view==='seat'&&seat?<><SeatPreviewCard seat={seat} surface={surface} unavailable={unavailable} live={!!liveSeat} currency={event.currency} priceMinor={liveSeat?.priceMinor??Math.round(seat.price*100)} availability={seatAvailability} image={activeCapture?.image??null}/><button className="primary-button add-to-basket" disabled={holdLocked||!seat.available||!!eventMessage&&!basket.some(s=>s.id===seat.id)||basket.length>=event.selectionPolicy.maxSeats&&!basket.some(s=>s.id===seat.id)} onClick={addSeat}><Ticket size={16}/>{!seat.available?t('preview.occupied'):basket.some(s=>s.id===seat.id)?t('preview.remove'):eventMessage?t(eventStatus==='sold-out'?'preview.eventSoldOut':eventStatus==='closed'?'preview.eventClosed':'preview.eventOpen'):basket.length>=event.selectionPolicy.maxSeats?t('preview.limit',{max:event.selectionPolicy.maxSeats}):t('preview.add')}</button><SeatShare key={`${event.id}:${seat.id}`} id={seat.id} legacyOnly={localRenderer} eventId={event.id} resolve={resolveCatalog}/>{surface==='map'&&!unavailable&&<button className="primary-button view-seat-3d" onClick={enter3d}><Eye size={16}/>{t('preview.view3d')}</button>}<button className="primary-button" onClick={backToRow}><ArrowLeft size={16}/>{t('row.back',{row})}</button><div className="seat-note" aria-live="polite"><Eye size={14}/>{surface==='map'?t('preview.mapSelected'):unavailable?t('preview.unavailable3d'):flying?t('preview.flying'):localRenderer&&!arrived?t('preview.interrupted'):t('preview.geometry')}</div>{localRenderer&&surface==='3d'&&!unavailable&&!flying&&!arrived&&<button className="retry-view" onClick={()=>{setTour(false);setFlying(true);setReset(value=>value+1)}}>{t('preview.retry')} <Eye size={13}/></button>}</>:<><SeatBrowser sector={sector} unavailable={unavailable} legacyOnly={localRenderer} surface={surface} currency={event.currency}
+ <div className="panel-content" ref={panel} tabIndex={-1} aria-label={t('browse.summary')}>{view==='seat'&&seat?<><SeatPreviewCard seat={seat} surface={surface} unavailable={unavailable} live={!!liveSeat} currency={event.currency} priceMinor={liveSeat?.priceMinor??Math.round(seat.price*100)} availability={seatAvailability} image={activeCapture?.image??null}/><button className="primary-button add-to-basket" disabled={editsLocked||!previewInBasket&&(!seat.available||!!eventMessage||basket.length>=event.selectionPolicy.maxSeats)} onClick={addSeat}><Ticket size={16}/>{reservationState.operation==='add'?t('basket.adding'):reservationState.operation==='remove'?t('basket.removing'):previewInBasket?t('preview.remove'):!seat.available?t('preview.occupied'):eventMessage?t(eventStatus==='sold-out'?'preview.eventSoldOut':'preview.eventClosed'):basket.length>=event.selectionPolicy.maxSeats?t('preview.limit',{max:event.selectionPolicy.maxSeats}):t('preview.add')}</button>{!localRenderer&&(previewInBasket||reservationState.recovery||reservationState.error)&&<button type="button" className="basket-jump" onClick={()=>{const target=document.getElementById('basket');target?.focus({preventScroll:true});target?.scrollIntoView({block:'start'});}}>{t('basket.open')} <ArrowRight size={14} aria-hidden="true"/></button>}<SeatShare key={`${event.id}:${seat.id}`} id={seat.id} legacyOnly={localRenderer} eventId={event.id} resolve={resolveCatalog}/>{surface==='map'&&!unavailable&&<button className="primary-button view-seat-3d" onClick={enter3d}><Eye size={16}/>{t('preview.view3d')}</button>}<button className="primary-button" onClick={backToRow}><ArrowLeft size={16}/>{t('row.back',{row})}</button><div className="seat-note" aria-live="polite"><Eye size={14}/>{surface==='map'?t('preview.mapSelected'):unavailable?t('preview.unavailable3d'):flying?t('preview.flying'):localRenderer&&!arrived?t('preview.interrupted'):t('preview.geometry')}</div>{localRenderer&&surface==='3d'&&!unavailable&&!flying&&!arrived&&<button className="retry-view" onClick={()=>{setTour(false);setFlying(true);setReset(value=>value+1)}}>{t('preview.retry')} <Eye size={13}/></button>}</>:<><SeatBrowser sector={sector} unavailable={unavailable} legacyOnly={localRenderer} surface={surface} currency={event.currency}
  activeStand={activeStand} visibleSectors={visibleSectors} totalMatches={totalMatches} summaryById={summaryById}
  row={row} availableRows={availableRows} visibleSeats={visibleSeats} chosen={chosen} tabSeatId={seatGridTabId}
  filters={filters} canSelect={eventStatus==='open'} startingPrice={visibleSeats[0]?.price??selectedSector?.price??0}
  onStand={next=>{overview();setStand(next)}} onSector={selectSector} onOverview={overview} onRow={focusRow} onSeat={selectSeat}/>
  </>}</div><div className="panel-footer"><ShieldCheck size={14}/><span>{t('browse.footer')}</span></div></aside>
  </section>
- <GroupFinder currency={event.currency} resolve={resolveCurrent} accept={candidate=>checkAddition(candidate.map(s=>s.id)).ok} ruleKey={`${rulePolicy.eventStatus}:${rulePolicy.preventSingleSeats}`} eventMessage={checkout.state.locked?t('checkout.locked'):holdLocked?t('notice.releaseFirst'):eventMessage} scope={searchScope} scopeLabel={sector?t('browse.block',{sector}):standName} maxPrice={filters.maxPrice} basket={basket} onPreview={previewFromList} onAdd={addGroup}/>
- <Basket event={event} live={liveHold.mode==='service'} locked={holdLocked} seats={basket} ticketTypeBySeat={ticketTypeBySeat} message={basketMessage} onTicketType={(seatId,ticketTypeId)=>{if(holdLocked||checkout.isLocked())return;setTicketTypeDraft(current=>({...current,[seatId]:ticketTypeId}));setBasketMessage(uiMessage('notice.ticketChanged'))}} onRemove={id=>{if(holdLocked||checkout.isLocked())return;cart({type:'remove',id});setBasketMessage(uiMessage('notice.removedSeat'))}} onClear={()=>{if(holdLocked||checkout.isLocked())return;cart({type:'clear'});setBasketMessage(uiMessage('notice.cleared'))}} onPreview={previewFromList} onReview={reviewBasket}/>
- <div ref={holdArea} tabIndex={-1}>
-  <LiveHoldPanel service={liveHold} event={event} seats={basket} ticketTypeBySeat={ticketTypeBySeat} avoidSingle={avoidSingles} onPreview={previewFromList} resolve={resolveCurrent} checkoutLocked={checkout.state.locked} transferred={!!pendingOrder||sourceHoldTransferred}/>
-  <CheckoutPanel checkout={checkout} hold={liveHold} event={event} orderHint={checkoutHint} resolve={resolveCurrent} onPreview={previewFromList}/>
- </div>
+ <GroupFinder currency={event.currency} resolve={resolveCurrent} accept={candidate=>checkAddition(candidate.map(s=>s.id)).ok}
+  ruleKey={`${rulePolicy.eventStatus}:${rulePolicy.preventSingleSeats}`} eventMessage={eventMessage} addLocked={editsLocked}
+  scope={searchScope} scopeLabel={sector?t('browse.block',{sector}):standName} maxPrice={filters.maxPrice} basket={basket}
+  onPreview={previewFromList} onAdd={addGroup}/>
+ <Basket event={event} demo={localRenderer} state={reservationState} hold={ownHold} locked={editsLocked}
+  seats={basket} ticketTypeBySeat={ticketTypeBySeat} message={basketMessage} checkoutAvailable={validCheckout}
+  checkoutLocked={checkoutLocked} sandbox={checkout.state.mode==='sandbox'} onRetry={()=>void retryBasket()}
+  onTicketType={(seatId,ticketTypeId)=>void updateBasket('ticket',basketIds,uiMessage('notice.ticketChanged'),{...ticketTypeBySeat,[seatId]:ticketTypeId})}
+  onRemove={removeSeat} onClear={()=>void updateBasket('clear',[],uiMessage('notice.cleared'))}
+  onPreview={previewFromList} onReview={reviewBasket}/>
+ <CheckoutPanel checkout={checkout} event={event} orderHint={checkoutHint} resolve={resolveCurrent} onPreview={previewFromList}/>
  <div className="bottom-bar"><div className="bottom-caption"><span className="mini-plus">+</span><div><b>{t('experience.tagline')}</b><span>{t('experience.taglineDescription')}</span></div></div><button disabled={unavailable} className={`tour-button ${tour?'playing':''}`} onClick={()=>{enter3d();setTour(v=>!v)}}>{tour?<Pause size={13}/>:<Play size={13} fill="currentColor"/>}{tour?t('experience.stopTour'):t('experience.startTour')}<span>24 S</span></button></div>
  </main><footer><span>© 2026 SALESBEYOND</span><span>{t('experience.footer')} <span className="footer-dot">·</span> {t('experience.footerEmotion')}</span><span>{t('experience.location')} <ArrowUpRight size={11}/></span></footer>
  {comparisonOpen&&<Suspense fallback={null}><SeatComparisonDialog cards={comparison.cards} resolve={resolveCatalog} observations={sectionInventory.observations} presentation={capturePresentation} currency={event.currency} ownedIds={ownedIds} unavailable={unavailable} onClose={closeComparison} onClear={comparison.clear} onRemove={comparison.remove} onView={target=>{setComparisonOpen(false);previewFromList(resolveCurrent(target.id)??target);enter3d();}}/></Suspense>}
- {(info||review)&&<div className="modal-backdrop" onClick={()=>{setInfo(false);setReview(false)}}><section className="modal" ref={modal} role="dialog" aria-modal="true" aria-labelledby="about-title" onClick={e=>e.stopPropagation()}><button className="close-modal" aria-label={t('modal.close')} onClick={()=>{setInfo(false);setReview(false)}}><X/></button>{review?<><div className="eyebrow">{t('modal.selectionEyebrow')}</div><h2 id="about-title">{t('modal.selectionTitle',{count:basket.length})}</h2><p>{basket.map(s=>t('hold.seatDetails',{sector:s.sectorId,row:s.row,seat:s.number})).join('; ')}</p><strong className="review-total">{t('modal.total',{price:money(demoTotalMinor,event.currency)})}</strong><p>{liveHold.mode==='service'?t('modal.liveSummary'):t('modal.demoSummary')}</p>{liveHold.mode==='service'&&<button className="primary-button" onClick={()=>{setReview(false);requestAnimationFrame(()=>{holdArea.current?.focus({preventScroll:true});holdArea.current?.scrollIntoView({block:'start',behavior:'auto'});});}}>{t('modal.checkHold')} <ArrowRight size={16}/></button>}<button className="primary-button" onClick={()=>setReview(false)}>{t('modal.back')} <ArrowRight size={16}/></button></>:<><div className="eyebrow">{t('modal.aboutEyebrow')}</div><h2 id="about-title">{t('modal.aboutTitle')}</h2><p>{t('modal.aboutDescription')}</p><p>{t('modal.aboutGeometry')}</p><button className="primary-button" onClick={()=>setInfo(false)}>{t('modal.explore')} <ArrowRight size={16}/></button></>}</section></div>}
+ {(info||review)&&<div className="modal-backdrop" onClick={()=>{setInfo(false);setReview(false)}}><section className="modal" ref={modal} role="dialog" aria-modal="true" aria-labelledby="about-title" onClick={e=>e.stopPropagation()}><button className="close-modal" aria-label={t('modal.close')} onClick={()=>{setInfo(false);setReview(false)}}><X/></button>{review?<><div className="eyebrow">{t('modal.selectionEyebrow')}</div><h2 id="about-title">{t('modal.selectionTitle',{count:basket.length})}</h2><p>{basket.map(s=>t('hold.seatDetails',{sector:s.sectorId,row:s.row,seat:s.number})).join('; ')}</p><strong className="review-total">{t('modal.total',{price:money(demoTotalMinor,event.currency)})}</strong><p>{t('modal.demoSummary')}</p><button className="primary-button" onClick={()=>setReview(false)}>{t('modal.back')} <ArrowRight size={16}/></button></>:<><div className="eyebrow">{t('modal.aboutEyebrow')}</div><h2 id="about-title">{t('modal.aboutTitle')}</h2><p>{t('modal.aboutDescription')}</p><p>{t('modal.aboutGeometry')}</p><button className="primary-button" onClick={()=>setInfo(false)}>{t('modal.explore')} <ArrowRight size={16}/></button></>}</section></div>}
  </div>
 }
 
@@ -323,16 +387,18 @@ function readEventRoute(){
  const checkoutHint=parsed.renderer!=='local'&&parsed.notice!=='unknown-event'&&isCheckoutId(rawCheckout)?rawCheckout.toLowerCase():null;
  const route={...parsed,checkoutHint,canonicalSearch:withCheckoutHint(parsed.canonicalSearch,checkoutHint),storedRedirect:null as 'checkout'|'hold'|null};
  if(parsed.renderer==='local')return route;
+ let checkoutEvent:DemoEvent|undefined,holdEvent:DemoEvent|undefined,cartEvent:DemoEvent|undefined;
  try{
-  const checkoutEvent=eventCatalog.find(event=>[checkoutStorageKey(event.id),checkoutAttemptStorageKey(event.id)]
+  checkoutEvent=eventCatalog.find(event=>[checkoutStorageKey(event.id),checkoutAttemptStorageKey(event.id)]
    .some(key=>isCheckoutId(window.localStorage.getItem(key))));
-  const holdEvent=eventCatalog.find(event=>isCheckoutId(window.localStorage.getItem(`salesbeyond:seat-hold:${event.id}`)));
-  const ownedEvent=checkoutEvent??holdEvent;
-  if(ownedEvent&&ownedEvent.id!==parsed.eventId){
-   const canonicalSearch=canonicalEventSearch({...parsed,eventId:ownedEvent.id,seatId:null,renderer:'webgl'});
-   return {...route,eventId:ownedEvent.id,seatId:null,checkoutHint:null,canonicalSearch,storedRedirect:checkoutEvent?'checkout' as const:'hold' as const};
-  }
- }catch{/* A denied storage API cannot weaken server-side hold ownership or validation. */}
+  holdEvent=eventCatalog.find(event=>isCheckoutId(window.localStorage.getItem(cartHoldStorageKey(event.id))));
+ }catch{/* Storage may be denied. */}
+ try{cartEvent=eventCatalog.find(event=>readCartAttempt(window.sessionStorage,event.id));}catch{/* Storage may be denied. */}
+ const ownedEvent=checkoutEvent??cartEvent??holdEvent;
+ if(ownedEvent&&ownedEvent.id!==parsed.eventId){
+  const canonicalSearch=canonicalEventSearch({...parsed,eventId:ownedEvent.id,seatId:null,renderer:'webgl'});
+  return {...route,eventId:ownedEvent.id,seatId:null,checkoutHint:null,canonicalSearch,storedRedirect:checkoutEvent?'checkout' as const:'hold' as const};
+ }
  return route;
 }
 

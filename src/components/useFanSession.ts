@@ -7,8 +7,9 @@ export function useFanSession(eventId:string,legacyOnly:boolean,resolve:SeatReso
  const [bootstrap]=useState(()=>{
  let storage:FanStorage|null=null;try{storage=window.localStorage;}catch{/* Storage may be denied by browser settings. */}
  const result=readFanSession(storage,legacyOnly,eventId,resolve),linked=launchFanState(result.state,window.location.search,legacyOnly,resolve);
- const notice=fanSessionNotice({...result,invalidLink:linked.invalidLink,basketCount:result.state.basket.length});
- return {state:linked.state,storage:result.unavailable?null:storage,notice};
+ const state=legacyOnly?linked.state:{...linked.state,basket:[],ticketTypeBySeat:{}};
+ const notice=fanSessionNotice({...result,invalidLink:linked.invalidLink,discarded:legacyOnly?result.discarded:0,basketCount:state.basket.length});
+ return {state,storage:result.unavailable?null:storage,notice};
  });
  const [notice,setNotice]=useState<UiMessage|null>(bootstrap.notice);
  const save=useCallback((state:FanState)=>{if(!saveFanSession(bootstrap.storage,state,legacyOnly,eventId))setNotice(current=>current?.key==='session.storageUnavailable'?current:uiMessage('session.storageUnavailable'));},[bootstrap,legacyOnly,eventId]);

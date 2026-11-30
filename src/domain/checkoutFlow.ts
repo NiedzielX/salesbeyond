@@ -23,7 +23,7 @@ const rejectedBeforeAttempt = new Set([
 ]);
 // The server checks the stable key before rejecting these requests for an absent or ineligible hold.
 const noOwnedAttempt = new Set([
-  'session_required', 'not_found', 'event_closed', 'catalog_changed',
+  'session_required', 'not_found', 'event_closed', 'catalog_changed', 'below_minimum',
   'hold_inactive', 'seat_unavailable', 'invalid_hold_snapshot', 'active_order_exists',
 ]);
 
@@ -199,6 +199,20 @@ export function createCheckoutFlow({
     }, code => publish({operation: null, error: code}));
   }
 
+  async function discoverCurrent() {
+    if (state.mode !== 'sandbox') await restore();
+    if (state.mode !== 'sandbox') return false;
+    let confirmed = false;
+    await run('checking', async signal => {
+      const order = await client.current(eventId, signal);
+      signal.throwIfAborted();
+      if (disposed) return;
+      accept(order);
+      confirmed = true;
+    }, code => publish({operation: null, error: code}));
+    return confirmed;
+  }
+
   async function submit(holdId: string, hold?: HoldSnapshot) {
     if (disposed || request || state.mode !== 'sandbox') return;
     const wasUncertain = !!attemptId || !!state.order && checkoutLocksSelection(state.order.status);
@@ -224,6 +238,7 @@ export function createCheckoutFlow({
     },
     restore,
     refresh,
+    discoverCurrent,
     async start(hold: HoldSnapshot) {
       if (state.locked || state.order?.holdId === hold.id || hold.eventId !== eventId ||
           hold.status !== 'active' || Date.parse(hold.expiresAt) <= now() ||
