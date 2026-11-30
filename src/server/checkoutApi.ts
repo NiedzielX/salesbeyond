@@ -117,16 +117,18 @@ async function startCheckout(services: Services, owner: string, input: StartChec
     }
   }
 
-  // Fence a rejected transfer under the order lock before expiring Stripe. A competing attach may have won.
-  const fenced = await mark('failed', 'checkout_attach_rejected');
-  if (fenced.providerReference !== null || fenced.status !== 'failed') return fenced;
+  // Fence attachment under the order lock. Keep the result in review until Stripe confirms expiry.
+  const fenced = await mark('review_required', 'checkout_compensation_pending');
+  if (fenced.providerReference !== null || fenced.status !== 'review_required') return fenced;
+  let closed: StripeSession;
   try {
-    const closed = await expireOpenSession(stripe, session);
-    if (closed.status === 'expired' && closed.paymentStatus === 'unpaid') return fenced;
+    closed = await expireOpenSession(stripe, session);
   } catch {
     // The Session is bounded by its provider deadline and needs sandbox reconciliation.
+    return fenced;
   }
-  return mark('review_required', 'stripe_expire_unconfirmed');
+  if (closed.status !== 'expired' || closed.paymentStatus !== 'unpaid') return fenced;
+  return mark('failed', 'checkout_attach_rejected');
 }
 
 async function cancelCheckout({store, stripe}: Services, owner: string, id: string) {

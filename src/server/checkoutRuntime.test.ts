@@ -259,8 +259,9 @@ test('known attach rejection or mismatched amount expires the Session, while unc
     assert.ok(calls.some(call => call.name === 'stripe:POST:expire'));
     assert.equal(calls.some(call => call.name === 'sb_checkout_attach'), session.amount_total === firstOrder.subtotalMinor);
     assert.deepEqual(calls.filter(call => call.name === 'sb_checkout_fail' || call.name === 'stripe:POST:expire')
-      .map(call => call.body.p_status ?? call.name), rejection
-      ? ['failed', 'stripe:POST:expire', 'review_required'] : ['failed', 'stripe:POST:expire']);
+      .map(call => call.name === 'sb_checkout_fail' ? [call.body.p_status, call.body.p_error_code] : call.name), rejection
+      ? [['review_required', 'checkout_compensation_pending'], 'stripe:POST:expire']
+      : [['review_required', 'checkout_compensation_pending'], 'stripe:POST:expire', ['failed', 'checkout_attach_rejected']]);
   }
 });
 
@@ -291,13 +292,35 @@ test('an unsuccessful compensation fence preserves retry identity and never expi
   assert.ok(!calls.some(call => call.name === 'stripe:POST:expire'));
 });
 
+test('losing the committed compensation fence response leaves the order in review for retries', async () => {
+  let order: object = firstOrder;
+  const {checkout, calls} = fixture({
+    sb_checkout_begin: () => orderResult(order),
+    'stripe:POST': () => Response.json(stripeSession),
+    sb_checkout_attach: () => Response.json({ok: false, code: 'hold_inactive'}),
+    sb_checkout_fail: call => {
+      order = {...firstOrder, status: call.body.p_status};
+      throw new Error('fence committed but response was lost');
+    },
+  });
+  const first = await checkout(browser('start', startInput));
+  assert.equal(first.status, 503);
+  const retry = await checkout(browser('start', startInput));
+  assert.equal(retry.status, 200);
+  const body = await retry.json();
+  assert.equal(body.order.status, 'review_required');
+  assert.equal(body.order.checkoutUrl, undefined);
+  assert.deepEqual(calls.filter(call => call.name.startsWith('stripe:')).map(call => call.name), ['stripe:POST']);
+});
+
 test('compensation fence returns the Session if a competing attach already committed', async () => {
   const {checkout, calls} = fixture({
     sb_checkout_begin: () => orderResult(firstOrder),
     'stripe:POST': () => Response.json(stripeSession),
     sb_checkout_attach: () => Response.json({ok: false, code: 'event_closed'}),
     sb_checkout_fail: call => {
-      assert.equal(call.body.p_error_code, 'checkout_attach_rejected');
+      assert.equal(call.body.p_status, 'review_required');
+      assert.equal(call.body.p_error_code, 'checkout_compensation_pending');
       return orderResult(pending);
     },
   });
