@@ -120,7 +120,7 @@
 
 @page demo-ticket { size: A4 portrait; margin: 12mm; }
 @media print {
-  body:has(> .demo-ticket-portal) { min-width: 0 !important; width: auto !important; height: auto !important; margin: 0 !important; background: #fff !important; }
+  body:has(> .demo-ticket-portal) { overflow: visible !important; min-width: 0 !important; width: auto !important; height: auto !important; margin: 0 !important; background: #fff !important; }
   body:has(> .demo-ticket-portal) > *:not(.demo-ticket-portal) { display: none !important; }
   body:has(> .demo-ticket-portal) > .demo-ticket-portal { position: static !important; display: block !important; z-index: auto !important; }
   .demo-ticket-portal * { visibility: hidden !important; }
@@ -142,6 +142,7 @@
   }
   .demo-ticket-sheet {
     page: demo-ticket;
+    padding: 22px !important;
     width: 100% !important;
     box-sizing: border-box !important;
     break-inside: avoid;
@@ -153,5 +154,12 @@
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
-  .demo-ticket-items li { break-inside: avoid; }
+  .demo-ticket-warning { margin: 12px 0 16px; padding: 8px 10px; }
+  .demo-ticket-rule { margin: 16px 0 6px; }
+  .demo-ticket-items li { break-inside: avoid; padding: 8px 0; }
+  .demo-ticket-seat strong { font-size: 13px; }
+  .demo-ticket-seat span { font-size: 12px; }
+  .demo-ticket-total { padding: 12px 0; }
+  .demo-ticket-footnote { padding-top: 9px; }
+
 }

@@ -54,9 +54,10 @@ export default function DemoTicketPanel({eventId, orderId}: Props) {
       ) ?? []).filter(item => item.offsetParent !== null);
       const first = items[0];
       const last = items[items.length - 1];
-      if (event.shiftKey && (document.activeElement === first || !dialog.current?.contains(document.activeElement))) {
+      const unlistedFocus = !items.some(item => item === document.activeElement);
+      if (event.shiftKey && (document.activeElement === first || unlistedFocus)) {
         event.preventDefault(); last?.focus();
-      } else if (!event.shiftKey && (document.activeElement === last || !dialog.current?.contains(document.activeElement))) {
+      } else if (!event.shiftKey && (document.activeElement === last || unlistedFocus)) {
         event.preventDefault(); first?.focus();
       }
     };

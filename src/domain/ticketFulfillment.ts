@@ -112,8 +112,7 @@ export function ticketToSvg(ticket: DemoTicket): string {
   <text x="32" y="112" class="body muted">${escapeXml(ticket.dateLabel)}</text>
   <rect x="24" y="132" width="552" height="42" rx="7" fill="#fff1f2"/>
   <text x="300" y="159" text-anchor="middle" class="warning">${escapeXml(ticket.warning)}</text>
-  <text x="32" y="204" class="label">${ticket.locale === 'pl' ? 'MIEJSCE' : 'PLACE'}</text>
-  <text x="365" y="204" class="label">${ticket.locale === 'pl' ? 'TYP' : 'TYPE'}</text>
+  <text x="32" y="204" class="label">${ticket.locale === 'pl' ? 'MIEJSCE / TYP' : 'PLACE / TYPE'}</text>
   <text x="568" y="204" text-anchor="end" class="label">${ticket.locale === 'pl' ? 'KWOTA' : 'AMOUNT'}</text>
 ${rows}
   <line x1="32" y1="${totalY - 14}" x2="568" y2="${totalY - 14}" stroke="#d1d5db"/>
