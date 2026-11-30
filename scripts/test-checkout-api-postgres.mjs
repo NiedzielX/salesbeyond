@@ -1,13 +1,19 @@
 /** Actual Web Request handlers + real disposable PostgreSQL; Stripe transport alone is a fixture. */
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
+import {resolve,dirname,basename,join} from 'node:path';
 import {createHoldRuntime} from '../src/server/holdRuntime.ts';
 import {createCheckoutRuntime} from '../src/server/checkoutRuntime.ts';
 
 const [container,database]=process.argv.slice(2);
 assert.match(container??'',/^sb-holds-test-[a-f0-9]{10}$/);
 assert.match(database??'',/^[a-z][a-z0-9_]*$/);
-const query=sql=>execFileSync('docker',['exec','-i',container,'psql','-X','-qAt','-U','postgres','-d',database,'-v','ON_ERROR_STOP=1'],{input:sql,encoding:'utf8',timeout:15000}).trim();
+const native=process.env.SALESBEYOND_PG_NATIVE_BIN;
+const socket=native?resolve(process.env.SALESBEYOND_PG_NATIVE_SOCKET??''):null;
+if(native){assert.equal(dirname(dirname(socket)),'/tmp');assert.ok(basename(dirname(socket)).startsWith(container+'-'));}
+const executable=native?join(resolve(native),'psql'):'docker';
+const args=native?['-h',socket,'-p','56417']:['exec','-i',container,'psql'];
+const query=sql=>execFileSync(executable,[...args,'-X','-qAt','-U','postgres','-d',database,'-v','ON_ERROR_STOP=1'],{input:sql,encoding:'utf8',timeout:15000}).trim();
 function literal(value,key=''){
  if(value===null)return 'null';
  if(typeof value==='number'){assert.ok(Number.isSafeInteger(value));return String(value);}

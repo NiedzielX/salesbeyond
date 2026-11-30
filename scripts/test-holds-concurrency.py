@@ -10,8 +10,8 @@ if len(argv) != 3 or not argv[1].startswith("sb-holds-test-"):
     raise SystemExit("Usage: test-holds-concurrency.py sb-holds-test-CONTAINER DATABASE")
 container, database = argv[1:]
 
-psql = ["docker", "exec", "-i", container, "psql", "-X",
-        "-qAt", "-U", "postgres", "-d", database, "-v", "ON_ERROR_STOP=1"]
+from postgres_test_transport import psql_command
+psql = psql_command(container, database)
 
 
 def query(statement):

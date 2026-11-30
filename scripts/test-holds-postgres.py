@@ -1,33 +1,53 @@
 """Run real hold/RLS/race tests in an owned ephemeral Postgres, without cloud access."""
-import json,re,subprocess,time,uuid
+import json,re,subprocess,time,uuid,os,tempfile
+from postgres_test_transport import psql_command
 from pathlib import Path
 
 root=Path(__file__).resolve().parent.parent
 image='postgres@sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94'
 name='sb-holds-test-'+uuid.uuid4().hex[:10]
 created=None
+native_bin=os.environ.get('SALESBEYOND_PG_NATIVE_BIN')
+native_directory=None
+native_started=False
+
 
 def command(args,**kwargs):
     return subprocess.run(args,text=True,check=True,**kwargs)
 
 def sql(text):
-    return command(['docker','exec','-i',name,'psql','-X','-qAt','-U','postgres','-d','hold_test','-v','ON_ERROR_STOP=1'],input=text,capture_output=True)
+    return command(psql_command(name,'hold_test'),input=text,capture_output=True)
 
 try:
-    created=command(['docker','run','--detach','--name',name,'--label','salesbeyond.test=true','--network','none','--read-only','--tmpfs','/var/lib/postgresql/data:rw,size=180m','--tmpfs','/var/run/postgresql:rw','--tmpfs','/tmp:rw','-e','POSTGRES_PASSWORD=local-test-only','-e','POSTGRES_DB=hold_test',image],capture_output=True).stdout.strip()
-    if not re.fullmatch('[0-9a-f]{64}',created):
-        raise RuntimeError('Unexpected Docker container identifier')
-    for _ in range(60):
-        process_ready=subprocess.run(['docker','exec',name,'cat','/proc/1/comm'],capture_output=True,text=True).stdout.strip()=='postgres'
-        ready=process_ready and subprocess.run(['docker','exec',name,'psql','-X','-qAt','-U','postgres','-d','hold_test','-c','select 1'],capture_output=True).returncode==0
-        if ready: break
-        time.sleep(.2)
-    else: raise RuntimeError('Postgres did not become ready')
+    if native_bin:
+        native_bin=Path(native_bin).resolve()
+        if not (native_bin/'postgres').is_file(): raise RuntimeError('Missing native PostgreSQL binary')
+        native_directory=tempfile.TemporaryDirectory(prefix=name+'-',dir='/tmp')
+        native_root=Path(native_directory.name)
+        data=native_root/'data';socket=native_root/'socket';socket.mkdir(mode=0o700)
+        os.environ['SALESBEYOND_PG_NATIVE_SOCKET']=str(socket)
+        shared=command([str(native_bin/'pg_config'),'--sharedir'],capture_output=True).stdout.strip()
+        command([str(native_bin/'initdb'),'-D',str(data),'-U','postgres','--auth=trust','--encoding=UTF8','--locale=C','-L',shared],capture_output=True)
+        command([str(native_bin/'pg_ctl'),'-D',str(data),'-l',str(native_root/'postgres.log'),'-o',
+                 f"-c listen_addresses='' -k {socket} -p 56417 -c fsync=off -c shared_buffers=32MB",'-w','start'],capture_output=True)
+        native_started=True
+        command(psql_command(name,'postgres'),input='create database hold_test;',capture_output=True)
+    else:
+        # Never pull implicitly or allocate a second image while checking a cached fixture.
+        command(['docker','image','inspect',image],capture_output=True)
+        created=command(['docker','run','--pull','never','--detach','--name',name,'--label','salesbeyond.test=true','--network','none','--read-only','--tmpfs','/var/lib/postgresql/data:rw,size=180m','--tmpfs','/var/run/postgresql:rw','--tmpfs','/tmp:rw','-e','POSTGRES_PASSWORD=local-test-only','-e','POSTGRES_DB=hold_test',image],capture_output=True).stdout.strip()
+        if not re.fullmatch('[0-9a-f]{64}',created): raise RuntimeError('Unexpected Docker container identifier')
+        for _ in range(60):
+            ready=subprocess.run(psql_command(name,'hold_test'),input='select 1;',capture_output=True,text=True).returncode==0
+            if ready: break
+            time.sleep(.2)
+        else: raise RuntimeError('Postgres did not become ready')
+    pg_version=sql('show server_version;').stdout.strip()
     sql('CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN;')
     sql((root/'database/001-seat-holds.sql').read_text())
     sql('alter default privileges in schema public grant execute on functions to anon, authenticated;')
     sql((root/'database/20261120112649_own_current_hold.sql').read_text())
-    print('Migrations: passed on PostgreSQL 17.6',flush=True)
+    print('Migrations: passed on PostgreSQL '+pg_version,flush=True)
     seed=command(['node','--experimental-strip-types',str(root/'scripts/export-demo-inventory.mjs')],capture_output=True).stdout
     sql(seed)
     count=sql("select count(*) from sb_hold.seats where event_id='enea-demo';").stdout.strip()
@@ -162,10 +182,13 @@ try:
     command(['python3',str(root/'scripts/test-holds-concurrency.py'),name,'hold_test'])
     command(['python3',str(root/'scripts/test-checkout-postgres.py'),name,'hold_test'])
     command(['node','--experimental-strip-types',str(root/'scripts/test-checkout-api-postgres.mjs'),name,'hold_test'])
-    print(json.dumps({'result':'passed','database':'local ephemeral PostgreSQL 17.6','cloudApplied':False}),flush=True)
+    print(json.dumps({'result':'passed','database':'local ephemeral PostgreSQL '+pg_version,'cloudApplied':False}),flush=True)
 except subprocess.CalledProcessError as error:
     if error.stderr: print(error.stderr)
     raise
 finally:
+    if native_started:
+        subprocess.run([str(native_bin/'pg_ctl'),'-D',str(Path(native_directory.name)/'data'),'-m','immediate','-w','stop'],capture_output=True,check=False)
+    if native_directory: native_directory.cleanup()
     if created and re.fullmatch('[0-9a-f]{64}',created):
         subprocess.run(['docker','rm','-f',created],capture_output=True,check=False)

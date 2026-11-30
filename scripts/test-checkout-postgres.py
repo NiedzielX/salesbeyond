@@ -11,8 +11,8 @@ import time
 if len(sys.argv) != 3 or not re.fullmatch(r"sb-holds-test-[0-9a-f]{10}", sys.argv[1]):
     raise SystemExit("Run via python3 scripts/test-holds-postgres.py")
 container, database = sys.argv[1:]
-psql = ["docker", "exec", "-i", container, "psql", "-X", "-qAt", "-U", "postgres",
-        "-d", database, "-v", "ON_ERROR_STOP=1"]
+from postgres_test_transport import psql_command
+psql = psql_command(container, database)
 s1, s2 = "a" * 64, "b" * 64
 url = "https://checkout.stripe.com/c/pay/cs_test_Fixture#somehash"
 
