@@ -141,7 +141,8 @@ query("""
     from unnest(array[
       'checkout-flow','checkout-groups','checkout-deferred','checkout-mismatch','checkout-reclaim',
       'checkout-cancel','checkout-pay','checkout-decision','checkout-unknown','checkout-invalid',
-      'checkout-later','checkout-fence','checkout-fence-attached','checkout-fence-deferred','checkout-hold-deadline'
+      'checkout-later','checkout-fence','checkout-fence-attached','checkout-fence-deferred',
+      'checkout-fence-paid','checkout-hold-deadline'
     ]) as cases(case_name);
   insert into sb_hold.seats(event_id,seat_id,section_id,row,number,run_id,run_order,price_minor,kind,pair_id,paired_seat_id)
     select id, seat, 'section', 1, pos, 'row', pos, 5500 + pos * 1001,
@@ -352,30 +353,45 @@ for event, first_kind in (("checkout-fence", "fence"), ("checkout-fence-attached
     source = hold(event)
     order = begin(event, source)
     reference = "cs_test_Fence" if first_kind == "fence" else "cs_test_FenceAttached"
-    fence_sql = rpc("checkout_fail", order["id"], s1, "failed", "checkout_attach_rejected")
+    fence_sql = rpc("checkout_fail", order["id"], s1, "review_required", "checkout_compensation_pending")
     attach_sql = rpc("checkout_attach", order["id"], s1, reference, url, order["requestedExpiresAt"])
     if first_kind == "fence":
+        assert call("checkout_fail", order["id"], s1, "failed", "checkout_attach_rejected")["order"] == order
         fenced, attempted_attach = race(fence_sql, attach_sql)
-        assert success(fenced, "failed")["providerReference"] is None
+        review = success(fenced, "review_required")
+        assert review["providerReference"] is None and review["checkoutUrl"] is None
         error(attempted_attach, "checkout_closed")
-        success(call("checkout_fail", order["id"], s1, "review_required", "stripe_expire_unconfirmed"),
-                "review_required")
+        # A fresh transaction recovering after a lost fence response must
+        # observe review until the service confirms provider expiration.
+        assert call("checkout_get", order["id"], s1)["order"] == review
+        assert call("checkout_current", event, s1)["order"] == review
+        finalized = call("checkout_fail", order["id"], s1, "failed", "checkout_attach_rejected")
+        success(finalized, "failed")
+        assert call("checkout_fail", order["id"], s1, "failed", "checkout_attach_rejected") == finalized
+        assert call("checkout_fail", order["id"], s1, "review_required", "checkout_compensation_pending") == finalized
         assert call("get_hold", source["id"], s1)["hold"] == source
     else:
         attached, attempted_fence = race(attach_sql, fence_sql)
         assert success(attached, "pending_payment")["providerReference"] == reference
         assert attempted_fence == attached
-event = "checkout-fence-deferred"
-source = hold(event)
-order = begin(event, source)
-before_fence = applied(order, "evt_PaidBeforeFence", "cs_test_FenceDeferred")
-assert success(before_fence, "creating_checkout")["providerReference"] is None
-assert before_fence["disposition"] == "deferred"
-success(call("checkout_fail", order["id"], s1, "failed", "checkout_attach_rejected"), "review_required")
-error(call("checkout_attach", order["id"], s1, "cs_test_FenceDeferred", url, order["requestedExpiresAt"]),
-      "checkout_closed")
-assert call("get_hold", source["id"], s1)["hold"] == source
-print("Compensation fence and attachment serialized; deferred payment and unconfirmed expiration reached review")
+for event, paid_before_fence in (("checkout-fence-deferred", True), ("checkout-fence-paid", False)):
+    source = hold(event)
+    order = begin(event, source)
+    reference = "cs_test_FenceDeferred" if paid_before_fence else "cs_test_FencePaid"
+    if paid_before_fence:
+        paid = applied(order, "evt_PaidBeforeFence", reference)
+        success(paid, "creating_checkout")
+        assert paid["disposition"] == "deferred"
+    fenced = call("checkout_fail", order["id"], s1, "review_required", "checkout_compensation_pending")
+    review = success(fenced, "review_required")
+    if not paid_before_fence:
+        paid = applied(order, "evt_PaidDuringFence", reference)
+        assert success(paid, "review_required") == review
+        assert paid["disposition"] == "ignored"
+    assert call("checkout_fail", order["id"], s1, "failed", "checkout_attach_rejected") == fenced
+    error(call("checkout_attach", order["id"], s1, reference, url, order["requestedExpiresAt"]), "checkout_closed")
+    assert call("get_hold", source["id"], s1)["hold"] == source
+print("Compensation review fenced attach, survived lost-response recovery, and failed only without paid evidence")
 
 event = "checkout-hold-deadline"
 query(f"update sb_hold.events set hold_seconds=2 where id={literal(event)};")
@@ -444,7 +460,9 @@ assert same["id"] == order["id"] and same["firstAttemptAt"] == order["firstAttem
 assert same["requestedExpiresAt"] == order["requestedExpiresAt"] and same["checkoutUrl"] is None
 query(f"update sb_hold.checkout_orders set requested_expires_at=floor(extract(epoch from clock_timestamp()))::bigint-1 "
       f"where id={literal(order['id'])};")
-success(call("checkout_current", event, s1), "review_required")
+timed_out = call("checkout_current", event, s1)
+success(timed_out, "review_required")
+assert call("checkout_fail", order["id"], s1, "failed", "checkout_attach_rejected") == timed_out
 assert call("get_hold", source["id"], s1)["hold"] == source
 error(call("checkout_attach", order["id"], s1, "cs_test_Unknown", url, order["requestedExpiresAt"]), "checkout_closed")
 print("Unknown attempt kept its original payload and aged into review; source hold remained independent")

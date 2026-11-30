@@ -34,3 +34,7 @@ Gotowa migracja i odtwarzalny test transakcji na lokalnym PostgreSQL. Zdalna baz
 ## Lekcje
 
 Test powtórnego wykonania starej migracji zastępującej funkcje musi przywrócić ich końcowe definicje przed testem kolejnej migracji. W start checkout blokowanie kolejno dwóch osobno posortowanych grup łamie globalną kolejność blokowania miejsc.
+
+## Kontynuacja po review
+
+Blokada przed kompensacją zapisuje `review_required`. Ta wartość pozostaje czytelna po utracie odpowiedzi na zapis, zanim serwer potwierdzi wygaśnięcie nieopłaconej Sesji. Serwer wywołuje przejście do `failed` po tym potwierdzeniu. Dowód zapłaty zapisany przed blokadą lub w jej trakcie zachowuje stan review. Dodano scenariusze SQL dla obu kolejności oraz ponowienia blokady i finalizacji. Kompilację składni skryptu i kontrolę diffu wykonano w tym worktree, a wykonanie scenariuszy PostgreSQL jest częścią przebiegu integracyjnego.

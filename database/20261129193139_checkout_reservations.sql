@@ -425,26 +425,30 @@ begin
   then return sb_hold.checkout_error('invalid_request'); end if;
   v_order := sb_hold.checkout_lock_order(p_order_id, p_session_hash);
   if v_order.id is null then return sb_hold.checkout_error('not_found'); end if;
+  if v_order.provider_reference is not null then return sb_hold.checkout_result(v_order); end if;
 
-  if v_order.provider_reference is null and v_order.status in ('creating_checkout', 'checkout_unknown') then
+  if v_order.status in ('creating_checkout', 'checkout_unknown') then
     v_order := sb_hold.checkout_expire(v_order);
-    if v_order.status = 'review_required' then return sb_hold.checkout_result(v_order); end if;
+    if v_order.status = 'review_required'
+      or (p_status, p_error_code) = ('failed', 'checkout_attach_rejected')
+    then return sb_hold.checkout_result(v_order); end if;
     if p_status = 'failed' and exists (select 1 from sb_hold.checkout_webhook_inbox
       where order_id = v_order.id and kind = 'paid' and disposition = 'deferred')
     then
       p_status := 'review_required';
       p_error_code := 'payment_without_reservation';
     end if;
-    update sb_hold.checkout_orders set status = p_status, error_code = p_error_code
-      where id = v_order.id returning * into v_order;
-  elsif v_order.provider_reference is null and v_order.status = 'failed'
-    and v_order.error_code = 'checkout_attach_rejected' and p_status = 'review_required'
+  -- The service finalizes this specific fence only after verifying that its
+  -- provider session is expired and unpaid. Webhooks may race that check.
+  elsif v_order.status <> 'review_required'
+    or v_order.error_code is distinct from 'checkout_compensation_pending'
+    or (p_status, p_error_code) <> ('failed', 'checkout_attach_rejected')
+    or exists (select 1 from sb_hold.checkout_webhook_inbox where order_id = v_order.id and kind = 'paid')
   then
-    -- The failed transition fenced attachment. An unconfirmed provider
-    -- expiration can now escalate to review without restoring checkout.
-    update sb_hold.checkout_orders set status = p_status, error_code = p_error_code
-      where id = v_order.id returning * into v_order;
+    return sb_hold.checkout_result(v_order);
   end if;
+  update sb_hold.checkout_orders set status = p_status, error_code = p_error_code
+    where id = v_order.id returning * into v_order;
   return sb_hold.checkout_result(v_order);
 end;
 $$;
