@@ -6,7 +6,7 @@ import type {DemoEvent} from '../data/event';
 import {ticketSelectionItems,type TicketTypeBySeat} from '../domain/ticketTypes';
 import {useI18n} from './I18nProvider';
 import {errorMessageKey} from '../domain/locale';
-type Props={service:ReturnType<typeof useLiveHold>;event:DemoEvent;seats:readonly Seat[];ticketTypeBySeat:TicketTypeBySeat;avoidSingle:boolean;onPreview:(seat:Seat)=>void;resolve:(id:string)=>Seat|null};
+type Props={service:ReturnType<typeof useLiveHold>;event:DemoEvent;seats:readonly Seat[];ticketTypeBySeat:TicketTypeBySeat;avoidSingle:boolean;onPreview:(seat:Seat)=>void;resolve:(id:string)=>Seat|null;checkoutLocked:boolean;transferred:boolean};
 type TranslationKey = Parameters<ReturnType<typeof useI18n>['t']>[0];
 const errorMessages: Readonly<Record<string,TranslationKey>> = {
   backend_not_configured:'hold.error.backend_not_configured',backend_unavailable:'hold.error.backend_unavailable',session_required:'hold.error.session_required',
@@ -16,14 +16,14 @@ const errorMessages: Readonly<Record<string,TranslationKey>> = {
   origin_not_allowed:'hold.error.origin_not_allowed',invalid_response:'hold.error.invalid_response',network_error:'hold.error.network_error',
   quote_expired:'hold.error.quote_expired',quote_consumed:'hold.error.quote_consumed',below_minimum:'hold.error.below_minimum',invalid_ticket_type:'hold.error.invalid_ticket_type',invalid_price:'hold.error.invalid_price',companion_requires_bay:'hold.error.companion_requires_bay',
 };
-export default function LiveHoldPanel({service,event,seats,ticketTypeBySeat,avoidSingle,onPreview,resolve}:Props){
+export default function LiveHoldPanel({service,event,seats,ticketTypeBySeat,avoidSingle,onPreview,resolve,checkoutLocked,transferred}:Props){
  const {t,money,count}=useI18n();
  const titleId=useId(),{mode,state}=service;
  const [now,setNow]=useState(Date.now);
  const refresh=useRef(service.refresh);refresh.current=service.refresh;
- const expires=state?.phase==='active'?state.hold.expiresAt:null;
+ const expires=state?.phase==='active'&&!transferred?state.hold.expiresAt:null;
  useEffect(()=>{if(!expires)return;let checked=false;const tick=()=>{const time=Date.now();setNow(time);if(!checked&&Date.parse(expires)<=time){checked=true;void refresh.current();}};tick();const timer=window.setInterval(tick,1000);return()=>clearInterval(timer);},[expires]);
- if(mode==='demo')return null;
+ if(mode==='demo'||transferred)return null;
  if(mode!=='service')return <section className="hold-panel hold-neutral" aria-label={t('hold.neutralAria')}><p role="status">{mode==='loading'?t('hold.loadingService'):t('hold.serviceUnavailable')}</p></section>;
  if(!state)return null;
  const hold='hold' in state?state.hold:null;
@@ -52,9 +52,9 @@ export default function LiveHoldPanel({service,event,seats,ticketTypeBySeat,avoi
   })}</ul>}
   {(hold||currentQuote)&&<div className="hold-total">{t('hold.totalLabel')} <strong>{money(hold?.subtotalMinor??quote!.subtotalMinor,currency)}</strong></div>}
   <div className="hold-status" role="status" aria-live="polite">{pending?(state.phase==='quoting'?t('hold.pendingQuote'):state.phase==='creating'?t('hold.pendingCreate'):state.phase==='active'&&state.operation==='releasing'?t('hold.pendingRelease'):t('hold.pendingRefresh')):ambiguous?t('hold.ambiguous'):error?t(errorMessageKey(errorMessages,error.code,'hold.error.generic')):state.phase==='quoted'&&currentQuote?t('hold.quotedReady'):terminalMessage}</div>
-  <div className="hold-actions">
+  {!checkoutLocked&&<div className="hold-actions">
    {ambiguous?<button className="primary-button" onClick={()=>void service.retry()}><RefreshCw size={16}/> {t('hold.retryOperation')}</button>:state.phase==='active'?<><button disabled={!!state.operation} onClick={()=>void service.refresh()}>{t('hold.refresh')}</button><button disabled={!!state.operation} onClick={()=>void service.release()}>{t('hold.release')}</button></>:<><button disabled={pending||!seats.length||seats.length<event.selectionPolicy.minSeats} onClick={()=>void service.quote(selection,avoidSingle)}>{currentQuote?t('hold.checkAgain'):t('hold.checkAvailability')}</button>{seats.length>0&&seats.length<event.selectionPolicy.minSeats&&<span className="hold-policy-note">{t('hold.policyMinimum',{count:event.selectionPolicy.minSeats})}</span>}{state.phase==='quoted'&&currentQuote&&<button className="primary-button" onClick={()=>void service.create()}>{t('hold.confirm')}</button>}</>}
-  </div>
+  </div>}
   <small className="hold-disclaimer">{t('hold.disclaimer')}</small>
  </section>;
 }

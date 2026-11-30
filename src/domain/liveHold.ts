@@ -154,7 +154,7 @@ export function createLiveHoldFlow({
     if (hold.eventId !== eventId) throw new SeatHoldClientError('not_found', 404);
     return Object.freeze({
       ...hold,
-      items: Object.freeze(hold.items.map(({seatId, priceMinor, ticketTypeId}) => Object.freeze({seatId, priceMinor, ...(ticketTypeId?{ticketTypeId}:{})}))),
+      items: Object.freeze(hold.items.map(item => Object.freeze({...item}))),
     });
   }
 

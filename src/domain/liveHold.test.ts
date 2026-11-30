@@ -472,3 +472,21 @@ test('a disposed flow ignores late responses and has no further storage or notif
   assert.equal(notifications, 1);
   assert.equal(values.size, 0);
 });
+
+
+test('a recovered v2 hold preserves its wheelchair bay and companion checkout snapshot', async () => {
+  const places: SeatHold['items'] = [
+    {seatId: a.id, priceMinor: 9550, ticketTypeId: 'standard', kind: 'wheelchair_bay', pairId: 'pair-1', pairedSeatId: b.id},
+    {seatId: b.id, priceMinor: 9000, ticketTypeId: 'standard', kind: 'companion_seat', pairId: 'pair-1', pairedSeatId: a.id},
+  ];
+  const snapshot = hold([a.id, b.id], {items: places});
+  const {flow} = fixture({client: {async currentV2() {return snapshot;}, async getV2() {return snapshot;}}});
+  await flow.restore();
+  const restored = flow.getState();
+  assert.equal(restored.phase, 'active');
+  if (restored.phase === 'active') assert.deepEqual(restored.hold.items, places);
+  await flow.refresh();
+  const refreshed = flow.getState();
+  assert.equal(refreshed.phase, 'active');
+  if (refreshed.phase === 'active') assert.deepEqual(refreshed.hold.items, places);
+});

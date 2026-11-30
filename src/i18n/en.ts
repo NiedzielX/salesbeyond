@@ -1,3 +1,4 @@
+import {checkoutEn} from './checkout.ts';
 import {seatComparisonEn} from './seatComparison.ts';
 import {scene3dEn} from './scene3d.ts';
 import type pl from './pl.ts';
@@ -17,6 +18,7 @@ const en: Record<TranslationKey, string> = {
   ...seatBrowserEn,
   ...seatPreviewEn,
   ...seatComparisonEn,
+  ...checkoutEn,
   ...sceneControlsEn,
   ...mapLabelsEn,
   ...scene3dEn,
