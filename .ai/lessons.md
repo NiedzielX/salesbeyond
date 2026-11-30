@@ -1,5 +1,7 @@
 # Lekcje projektu
 
+- [2026-11-30] [Koszyk jest interfejsem rezerwacji](lessons/2026-11-30-cart-is-the-reservation-ui.md) — add blokuje w tle; edycja atomowa; strefy dostępne osadzone przy dojściach trybun I/III.
+
 - [2026-11-30] [Początkowy focus modala i druk](lessons/2026-11-30-modal-initial-focus-and-print.md) — zawijaj także z nagłówka; ogranicz print CSS do portalu i sprawdzaj maksymalny dokument PDF.
 
 - [2026-11-30] [Kompensacja checkoutu i kolejność blokad](lessons/2026-11-30-checkout-compensation-and-lock-order.md) — stan review do potwierdzenia kompensacji; osobne grupy seats nie mogą odwracać globalnej kolejności locków.

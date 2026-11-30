@@ -1,0 +1,86 @@
+---
+status: in-progress
+created: 2026-11-30
+owner: NiedzielX
+related:
+  - .ai/specs/2026-11-26-accessible-seating-and-event-config.md
+  - .ai/specs/2026-11-29-stripe-sandbox-checkout.md
+---
+
+# Koszyk blokuje miejsca automatycznie; strefy dostępne przy trybunach
+
+## Problem
+Właściciel30.11 jawnie zlecił usunięcie dodatkowego kroku rezerwacji: dodanie
+do koszyka ma samo blokować miejsca. Skrytykował również wysunięte ku murawie
+podesty i polecił oprzeć rozmieszczenie dostępnych miejsc o prawdziwe stadiony.
+To bezpośrednia akceptacja zachowania opisanego poniżej, nie zgoda na sekrety,
+płatności, zastosowanie migracji w chmurze lub publikację przed odbiorem.
+
+## Cel i zakres
+Jeden edytowalny koszyk: add/remove/typ/grupa automatycznie synchronizuje
+czasową blokadę na serwerze. Kompaktowy zegar i stan w koszyku; brak osobnego
+panelu quote→confirm→hold. Zmiany atomowe; konflikt nie gubi poprzedniej blokady.
+Osiem demonstracyjnych pozycji dostępnych tworzy cztery pary na bocznych
+podestach trybun I/III z dojściem z ciągu komunikacyjnego, obok zwykłej widowni.
+Poza zakresem: konto Stripe, live payment, QR, organizer/admin i oficjalny skan.
+
+## Wymagania
+- R1: dodanie miejsca/grupy wykonuje w tle server cart sync; UI odróżnia pending
+  od potwierdzenia. Bez dodatkowego przycisku rezerwacji/odświeżania całej grupy.
+- R2: dodawanie/usuwanie/typ biletu pozostaje możliwe przy własnym holdzie;
+  pending i checkout transfer blokują konkurencyjne mutacje. Clear zwalnia koszyk.
+- R3: cały docelowy koszyk przechodzi jedną transakcję serwera. Kontrola sesji,
+  event/version, dostępności, typów/cen, par, max i polityki orphan pozostaje.
+  Minimum zakupu nie blokuje dodania pierwszego miejsca; checkout nadal je egzekwuje.
+- R4: serwer porównuje expectedHoldId z bieżącym holdem i stosuje idempotencję
+  per session/event/key. Conflict/timeout nie udaje potwierdzenia, nie zwalnia
+  dotychczasowych miejsc i nie uruchamia ślepego release→create. Retry używa tego
+  samego klucza; niepewny wynik odzyskuje się po odczycie serwera.
+- R5: termin pierwszej blokady nie jest resetowany przy każdej edycji. Restore
+  bierze własną aktywną migawkę serwera. Wygaśnięcie ma jawny stan, bez pętli
+  samoczynnego ponownego blokowania. Event switch nadal chroni aktywny koszyk.
+- R6: nowe strefy są w bryle trybun przy bocznym dojściu, powyżej poziomu murawy,
+  z podestem połączonym z komunikacją. Zatoka i fotel opiekuna są obok siebie.
+  Środek murawy i barierka nie zasłaniają POV; tłum nie stoi na zatoce/dojściu.
+- R7: 2D/3D/panel/POV/backend mają spójne ID/rodzaj i oznaczenie ♿; stare zwykłe
+  miejsca nie znikają. Jeśli zmiana wymaga przeniesienia typów na inne istniejące
+  ID, osobna migracja aktualizuje oba eventy, wersje i relacje par. Migracja
+  odmawia przy aktywnych hold/order dotkniętych miejsc, bez zwalniania cudzych danych.
+- R8: PL/EN, desktop1440/mobile390, hit target>=44px i brak nakładania klików,
+  czytelny powrót do rzędu/koszyka, bez nadmiarowych bloków technicznego UI.
+
+## Kryteria akceptacji
+- AC1: realne API/PG: pierwszy add, kolejny add, remove, zmiana typu, clear,
+  conflict2sessions, duplikat/retry, timeout/recovery i staryexpectedHoldID.
+- AC2: mutacje atomowe i wspólny lock order ze starymi holdami/checkoutem;
+  błędne dane/cudza sesja/inny event nie zmieniają miejsc. RLS i service-only RPC.
+- AC3: browser dodanie od razu daje potwierdzony koszyk/clock; edycja bez ręcznej
+  rezerwacji; konflikt i offline widoczne, restore/expiry/event guard zachowane.
+- AC4: obejrzane overview/platform/POV2D/3D desktop/mobile, pary I/III przy
+  bocznym dojściu, brak samotnego podestu na pasie wokół murawy; crowds on/off.
+- AC5: wszystkie katalogi/pozycje/kamera/backend spójne; migracja lokalna testowana,
+  brak cudzych modyfikacji we współdzielonym Supabase. Deploy/migracja cloud osobno.
+- AC6: lint/typecheck/test/build, niezależny review oraz uczciwe rozdzielenie
+  rzeczywistego PG/API od lokalnych browser fixture.
+
+## Projekt rozwiązania
+Nowy wąski cart-sync RPC/API/client/controller; koszyk jest jedynym UI blokady.
+Atomowa wymiana snapshotu holda przy zachowaniu deadline, fencing expectedHoldId,
+trwałe idempotency. Checkout tylko po serwerowym potwierdzeniu spełnionej polityki.
+Przeniesione typy i geometria stref dostępnych w osobnym module/migracji.
+Root integruje trzy oddzielne worktree: server, UI, platformy; Luna do QA/review,
+Sol do transakcji i integracji. Bez nowych zależności i kont.
+
+## Źródła i ryzyka
+Lech: https://bilety.lechpoznan.pl/CMS?page=bezbarier — strefy trybun I/III,
+para wózek+opiekun. To nie źródło zmierzonych współrzędnych naszego modelu.
+UEFA: https://editorial.uefa.com/resources/0291-1bc63c80c17d-3b06fdde0dbe-1000/uefa_accessibility_guidelines.pdf
+— wybór podwyższonych miejsc, sąsiedni opiekun i ciągi komunikacyjne.
+Model pozostaje rekonstrukcją demo. Nie kopiować danych osobowych/programu ulg.
+Ryzyka: równoległy legacyhold/checkout, utrata odpowiedzi, rozjazd po migracji;
+wszystkie wymagają testów przed publikacją. Nie wyłączać zasad bezpieczeństwa.
+
+## Realizacja
+Bezpośrednie polecenie właściciela30.11: koszyk sam rezerwuje i realne rozmieszczenie
+miejsc dostępnych. Spec zapisuje to polecenie; niezależny review kontraktu przed
+integracją. Implementacja w toku, brak cloudDDL/publikacji.
