@@ -7,6 +7,7 @@ import {seatColor} from '../src/components/seatFeedback.ts';
 import {eyePosition,overviewPosition} from '../src/domain/camera.ts';
 import {roofCutawayNormal} from '../src/components/structure.ts';
 import {createCrowdGeometry,crowdColor} from '../src/integrations/crowd.ts';
+import {seatsWithChairs} from '../src/integrations/seatInstances.ts';
 const parts=[...createEneaModel(),...createBeyondAdvertising()];
 // Match Stadium.tsx: vertical FOV 43°, responsive overview/sector framing,
 // and the seat view's [0,1,0] target from Stadium.tsx. Seat position is aspect-independent.
@@ -27,7 +28,7 @@ const views={overview,sector:sectorView,seat:seatView,crowdOverview:{...overview
  exterior:{position:[-300,135,0],target:[0,18,0],fov,aspect:reviewAspect,cutawayNormal:null}};
 const crowdGeometry=createCrowdGeometry();
 const crowd={color:crowdColor,positions:Array.from(crowdGeometry.getAttribute('position').array),indices:Array.from(crowdGeometry.getIndex().array)};
-const data={kind:'AUTHORED_GEOMETRY_CPU_REVIEW',seatWidth:eneaLayout.seatWidth,seatDepth:eneaLayout.seatDepth,seatThickness:layout.seatThickness,views,crowd,parts:parts.map(p=>({name:p.name,layer:p.layer,color:p.color,positions:Array.from(p.geometry.getAttribute('position').array)})),seats:stadiumSeats().map(s=>({id:s.id,p:s.position,heading:s.heading??0,color:seatColor(s,null,null,null)}))};
+const data={kind:'AUTHORED_GEOMETRY_CPU_REVIEW',seatWidth:eneaLayout.seatWidth,seatDepth:eneaLayout.seatDepth,seatThickness:layout.seatThickness,views,crowd,parts:parts.map(p=>({name:p.name,layer:p.layer,color:p.color,opacity:p.opacity,positions:Array.from(p.geometry.getAttribute('position').array)})),seats:seatsWithChairs(stadiumSeats()).map(s=>({id:s.id,p:s.position,heading:s.heading??0,color:seatColor(s,null,null,null)}))};
 await writeFile(process.argv[2]??'/tmp/authored-stadium.json',JSON.stringify(data));parts.forEach(p=>p.geometry.dispose());
 crowdGeometry.dispose();
 console.log(`Exported ${data.seats.length} chairs and ${data.parts.length} authored mesh layers; not a browser capture.`);

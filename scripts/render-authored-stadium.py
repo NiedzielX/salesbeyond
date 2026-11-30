@@ -4,15 +4,15 @@ from mathutils import Vector
 from pathlib import Path
 args=sys.argv[sys.argv.index('--')+1:];data=json.loads(Path(args[0]).read_text());out=Path(args[1]);out.mkdir(parents=True,exist_ok=True)
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
-def material(color):
+def material(color,opacity=1):
  v=[int(color[i:i+2],16)/255 for i in [1,3,5]];v=[n/12.92 if n<.04045 else ((n+.055)/1.055)**2.4 for n in v]
- m=bpy.data.materials.new(color);m.diffuse_color=(*v,1);m.use_nodes=True;n=m.node_tree.nodes.get('Principled BSDF');n.inputs['Base Color'].default_value=(*v,1);n.inputs['Roughness'].default_value=.75;return m
+ m=bpy.data.materials.new(color);m.diffuse_color=(*v,opacity);m.use_nodes=True;n=m.node_tree.nodes.get('Principled BSDF');n.inputs['Base Color'].default_value=(*v,1);n.inputs['Roughness'].default_value=.75;n.inputs['Alpha'].default_value=opacity;return m
 def mesh(name,vertices,faces,color,existing_material=None):
  m=bpy.data.meshes.new(name);m.from_pydata(vertices,[],faces);m.update();o=bpy.data.objects.new(name,m);bpy.context.collection.objects.link(o);m.materials.append(existing_material if existing_material is not None else material(color));return o
 def transform(p):return (p[0],-p[2],p[1])
 roof=[]
 for part in data['parts']:
- p=part['positions'];o=mesh(part['name'],[transform(p[i:i+3]) for i in range(0,len(p),3)],[(i,i+1,i+2) for i in range(0,len(p)//3,3)],part['color'])
+ p=part['positions'];o=mesh(part['name'],[transform(p[i:i+3]) for i in range(0,len(p),3)],[(i,i+1,i+2) for i in range(0,len(p)//3,3)],part['color'],material(part['color'],part.get('opacity',1)))
  if part['layer']!='bowl':roof.append((o,part['color']))
 vertices=[];faces=[];face_colors=[];palette=list(dict.fromkeys(s['color'] for s in data['seats']))
 box_faces=[(0,1,2,3),(4,7,6,5),(0,4,5,1),(3,2,6,7),(0,3,7,4),(1,5,6,2)]
