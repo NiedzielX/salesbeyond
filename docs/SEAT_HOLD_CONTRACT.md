@@ -47,7 +47,7 @@ Przegląd SQL musi potwierdzić porządek blokad wszystkich ścieżek, nie tylko
 
 ## Integracja klienta i kryteria dowodu
 
-Lokalny koszyk zostaje wyborem ID. Dopiero odpowiedź serwera przełącza UI na hold i uruchamia zegar oparty o termin serwera. Po refresh klient pyta serwer o własny hold; zapis lokalny nie dowodzi jego istnienia. Po konflikcie/wygaśnięciu usuwa deklarację holda, zachowuje możliwe do ponownego wybrania ID i pokazuje przyczynę. Bez cichej zamiany ceny/miejsca.
+Dodanie do koszyka wysyła atomową synchronizację całego zestawu. Dopiero odpowiedź serwera potwierdza koszyk i uruchamia zegar oparty o termin serwera. Po refresh klient pyta serwer o własny hold; zapis lokalny nie dowodzi jego istnienia. Konflikt dodawanego miejsca zachowuje poprzednią potwierdzoną blokadę. Wygaśnięcie usuwa deklarację aktywnej rezerwacji i pokazuje przyczynę, bez automatycznego ponownego blokowania. Bez cichej zamiany ceny/miejsca.
 
 Przed nazwaniem tego działającą rezerwacją wymagane są testy na rzeczywistej izolowanej bazie: dwa równoległe żądania jednego fotela (dokładnie jeden sukces), konflikt jednego elementu grupy (zero częściowych zapisów), idempotencja, obca sesja, zmiana wersji/ceny, wygaśnięcie i nowy hold, spóźniony cleanup, release, event zamknięty, limit oraz próby bezpośredniego zapisu przez anon. Do tego odbiór desktop/mobile i test uprawnień. Sam klient/testy w pamięci nie spełniają tych kryteriów.
 
@@ -56,7 +56,7 @@ Przed nazwaniem tego działającą rezerwacją wymagane są testy na rzeczywiste
 1. Wybrać zatwierdzony zasób Free we Frankfurcie i potwierdzić jego tożsamość/plan. Wykonać migrację jednokrotnie w pustym docelowym schemacie. Nie używać migracji jako bezpiecznego resetu istniejącej bazy.
 2. `node scripts/export-demo-inventory.mjs` generuje transakcyjny seed wszystkich 38 078 kanonicznych foteli z fizycznymi ciągami rzędów. Zapis odmawia, jeśli event enea-demo już istnieje; nie nadpisuje aktywnych holdów. Początkowo niedostępne fotele są blocked, bez deklarowania rzeczywistej sprzedaży. Domyślny hold 600 s, maksymalnie 10 miejsc.
 3. Skonfigurować wyłącznie po stronie serwera SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, HOLD_RATE_LIMIT_SECRET (losowy, co najmniej 32 znaki) oraz APP_ORIGIN. Nie stosować prefiksu VITE_. Dopiero po testach bazy ustawić SEAT_HOLDS_ENABLED=1 i wdrożyć funkcję ponownie. `.env.example` zawiera tylko puste pola i flagę 0.
-4. Zweryfikować publiczny endpoint, własność pomiędzy dwiema sesjami, współbieżność, release i expiry w docelowej usłudze. Panel React najpierw sprawdza autorytatywne ceny/dostępność wybranych bloków, następnie wymaga osobnego potwierdzenia holda. localStorage przechowuje wyłącznie holdId. Niepewne create zachowuje ten sam klucz w pamięci i blokuje zmianę koszyka; po reload odczyt current odzyskuje hold własnej sesji. Aktywny blok odświeża dostępność co15s oraz nafocus/ręcznie/po zmianieholda. Ta sama kompletna migawka zasila panel, ceny/liczniki/reguły/grupy i kolory/statusy2D/R3F/SVG. Pozostałe bloki nadal opisuje katalogdemo; nie deklarujemy odczytu całego stadionu przy każdympollu. Widokpozostajepodglądem; tylko transakcyjnyholdgwarantuje blokadę.
+4. Zweryfikować publiczny endpoint, własność pomiędzy dwiema sesjami, współbieżność, release i expiry w docelowej usłudze. Aktualny panel React dodaje i edytuje miejsca bezpośrednio przez atomowy koszyk opisany niżej; nie wymaga osobnego potwierdzenia holda. Wskaźnik holdId i trwała intencja mutacji nie zastępują odpowiedzi serwera. Niepewna mutacja zachowuje pełne żądanie i klucz w sessionStorage, blokuje edycje i pozwala ponowić dokładnie tę samą próbę również po reload; odczyt current odzyskuje hold własnej sesji, ale nie rozstrzyga samodzielnie późnego zapisu. Aktywny blok odświeża dostępność co15s oraz nafocus/ręcznie/po zmianieholda. Ta sama kompletna migawka zasila panel, ceny/liczniki/reguły/grupy i kolory/statusy2D/R3F/SVG. Pozostałe bloki nadal opisuje katalogdemo; nie deklarujemy odczytu całego stadionu przy każdympollu. Widokpozostajepodglądem; tylko transakcyjnyholdgwarantuje blokadę.
 5. Zaplanować retencję historycznych holdów i bucketów. Ważność wynika z zegara DB; retencja nie może usuwać bieżących wskaźników. Obecny przyrost nie instaluje crona ani harmonogramu czyszczenia.
 
 `python3 scripts/test-holds-postgres.py` używa przypiętego PostgreSQL 17.6 w jednorazowym kontenerze Docker bez portów, sieci i trwałych wolumenów. Potwierdzono SQL, uprawnienia anon/RLS, pełny seed i odmowę jego powtórzenia z zachowaniem holda, prawdziwe równoległe połączenia dla jednego fotela/polityki singletonów/jednej sesji/idempotencji oraz współdzielonego limitera. Zastąpienie wygasłego holda działa również przy zablokowanym starym rekordzie; spóźniony release zachowuje nowy wskaźnik. Dowód: docs/qa-evidence/hold-engine/postgres-17.6.txt. To nie jest weryfikacja chmury ani browser QA. Płatności i oficjalne dane klubu pozostają poza tym etapem.
@@ -82,9 +82,24 @@ wydarzenia. Wersja, ceny, dostępność, typy biletów, pary i limit miejsc są
 weryfikowane dla docelowego zestawu. Minimum liczby miejsc jest wymagane
 dopiero przy rozpoczęciu checkoutu, przed utworzeniem zamówienia.
 
-Po utracie odpowiedzi klient ponawia identyczne żądanie z tym samym kluczem
-albo odczytuje własny aktywny hold przez `/api/seat-api?op=current-v2&eventId=…`.
+Po utracie odpowiedzi klient odczytuje własny hold przez
+`/api/seat-api?op=current-v2&eventId=…`, ale stara lub pusta migawka nie dowodzi,
+że mutacja nie zostanie zatwierdzona. Nierozstrzygnięta intencja pozostaje
+zapisana w sessionStorage i blokuje kolejne edycje również po reload; retry
+wysyła identyczny zestaw, expectedHoldId i klucz. Brak trwałego zapisu intencji
+powoduje odmowę wysłania mutacji.
 `cart_conflict` oznacza, że oczekiwany lub zapisany wynik nie jest już
 aktywną migawką. `active_order_exists` blokuje edycję i czyszczenie w trakcie
 checkoutu, także podczas ograniczonego terminem oczekiwania na wyjaśnienie
 wyniku płatności.
+
+Lokalne testy można uruchomić bez Docker VFS: ustaw
+`SALESBEYOND_PG_NATIVE_BIN` na katalog binarny PostgreSQL 17 i wykonaj
+`python3 scripts/test-holds-postgres.py`. Runner tworzy własny tymczasowy
+cluster i prywatny unix socket, bez TCP; usuwa je w finally. Nie łączy się
+z Supabase. Dowody nowego koszyka i migracji stref:
+[odbiór lokalny](qa-evidence/cart-accessibility-2026-12-01/README.md).
+
+Przed późniejszą aktywacją Stripe: UI zachowawczo blokuje edycje przy
+`review_required` aż do rozstrzygnięcia przez usługę; sam upływ lokalnego
+zegara nie odblokowuje niepewnego zamówienia. Checkout pozostaje wyłączony.

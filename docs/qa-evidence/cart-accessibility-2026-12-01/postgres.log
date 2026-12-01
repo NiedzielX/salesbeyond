@@ -1,0 +1,44 @@
+Migrations: passed on PostgreSQL 17.11 (Debian 17.11-1.pgdg13+2)
+Full 38,078-seat canonical seed: passed; duplicate seed refused, live hold preserved
+Second event migration: copied 38,078 seats with rounded +20% prices; rerun preserved both events’ holds
+SQL behavior, snapshots, expiry, policy and RLS fixtures: passed (rolled back)
+B5a migration: six event-scoped types; reruns preserved snapshots and bumped only a changed event once
+Accessible platform topology: idempotent, versioned, active pair hold and legacy hold preserved
+Legacy SQL fixture baseline: passed immediately before checkout migration (rolled back)
+Checkout migration: existing active v2 snapshot and legacy SQL fixtures preserved
+race-direct Lock/transactionid -> first active, second held; one hold row
+race-orphan Lock/transactionid -> first active, second single_seat_gap; one hold row
+race-session Lock/advisory -> first active, second active_hold_exists; one hold row
+race-session Lock/advisory -> first active, second same_hold; one hold row
+rate 8 concurrent requests -> 3 allowed, 5 denied; persisted count = 3
+expiry replacement succeeded while old hold was locked; stale release preserved newer pointer
+v2 simultaneous quotes on the same seat -> independent tokens and matching snapshots
+race-v2-key Lock/advisory -> second key rejected; one hold row
+race-v2-replay Lock/advisory -> same hold replayed; one hold row
+Checkout grants: seven service-only RPCs, private deny-all RLS, anon/auth denied
+Checkout exact replay, owned status, original hold expiry/pair snapshot, inventory, and one paid transition
+Overlapping checkout attach attempts waited on the shared seat; rejected group transferred zero seats
+Webhook before attach deferred once; same-reference paid applied atomically; foreign event ignored
+Mismatched amount/currency and reused provider reference never sold seats or revived a released order
+Expired order seats were reclaimed through v1 and v2; expiry, late payment and stale hold release preserved replacements
+Starting after an elapsed reservation left its seats unlocked and current selects the newest attempt
+Compensation review fenced attach, survived lost-response recovery, and failed only without paid evidence
+A provider response after source hold expiry never attached or touched the replacement hold
+Real pay/cancel lock races resolved safely in both orders
+Payment waited across the reservation deadline; database decision clock prevented sale
+Unknown attempt kept its original payload and aged into review; source hold remained independent
+Legacy/stale source hold rejected before order creation; no deadlocks observed
+Cart SQL: snapshots, deadline, idempotency, checkout fences and privileges passed (rolled back)
+Cart same-session race: second edit waits, stale expectation rejected, first edit preserved.
+Cart overlapping union race: canonical locks serialize both swaps and preserve both carts.
+Cart/release races: stale release preserves replacements; a released hold fences a waiting edit.
+Cart/checkout-begin races: a replaced hold cannot start checkout; checkout fences a waiting edit.
+Cart/legacy-create races: one hold wins and its claims survive in either ordering.
+{"proof":"Web API + real isolated PostgreSQL, Stripe fixture only","snapshot":true,"singleSession":1,"oldReleaseSafe":true,"foreignOwnerRejected":true,"invalidSignatureRejected":true,"duplicateWebhookSafe":true,"paid":true,"soldSeats":2}
+Cart backend failure {
+  code: 'cart_backend_failure',
+  requestId: '757766e1-8980-4156-9f26-3272dba0546e'
+}
+{"proof":"Cart Web API + real isolated PostgreSQL","lostResponseRecovered":true,"sameKeyReplayed":true,"staleReplayRejected":true,"foreignConflict":true,"deadlinePreserved":true,"clear":true,"belowMinimumBeforeStripe":true}
+{"proof": "real owned PostgreSQL", "terraceMigration": true, "blockedActiveAndSold": true, "catalogIdsPricesCountPreserved": true, "versionBumpedOnce": true, "newTypedRows": [{"id": "I-3-23-35", "row": 23, "kind": "wheelchair_bay", "pair": "I-3-r23-p1", "paired": "I-3-23-36"}, {"id": "I-3-23-36", "row": 23, "kind": "companion_seat", "pair": "I-3-r23-p1", "paired": "I-3-23-35"}, {"id": "I-3-23-37", "row": 23, "kind": "wheelchair_bay", "pair": "I-3-r23-p2", "paired": "I-3-23-38"}, {"id": "I-3-23-38", "row": 23, "kind": "companion_seat", "pair": "I-3-r23-p2", "paired": "I-3-23-37"}, {"id": "III-3-23-35", "row": 23, "kind": "wheelchair_bay", "pair": "III-3-r23-p1", "paired": "III-3-23-36"}, {"id": "III-3-23-36", "row": 23, "kind": "companion_seat", "pair": "III-3-r23-p1", "paired": "III-3-23-35"}, {"id": "III-3-23-37", "row": 23, "kind": "wheelchair_bay", "pair": "III-3-r23-p2", "paired": "III-3-23-38"}, {"id": "III-3-23-38", "row": 23, "kind": "companion_seat", "pair": "III-3-r23-p2", "paired": "III-3-23-37"}], "oldTypedRowsRestored": 16, "newCartPairConfirmed": true, "replayPreservesActivePair": true, "cleanup": true}
+{"result": "passed", "database": "local ephemeral PostgreSQL 17.11 (Debian 17.11-1.pgdg13+2)", "cloudApplied": false}

@@ -1,5 +1,22 @@
 # Plan wykonawczy całego MVP
 
+## Priorytet właściciela — 2026-11-30: koszyk i realne strefy dostępne
+
+Bezpośrednie polecenie: dodanie do koszyka samo rezerwuje; usuń dodatkowy krok
+quote/confirm/hold. Dostępne miejsca mają być przy bocznym dojściu trybun,
+bez podestów wysuniętych ku murawie. [Spec](specs/2026-11-30-cart-and-accessible-terraces-ux.md).
+
+| Zadanie | Stan / właściciel |
+|---|---|
+| Atomowa synchronizacja pełnego koszyka, idempotencja, deadline, checkoutminimum | Odebrane lokalnie — RPC/API/PG, bez cloudDDL |
+| Jeden edytowalny koszyk ze statusem/zegarem, add/remove/typy/grupy bez ręcznego holda | Odebrane lokalnie — jeden koszyk, browser PL/EN |
+| Strefy przy bocznym dojściu I/III na poziomie ciągu komunikacyjnego, para+POV+crowd | Odebrane lokalnie — I/III, POV/crowd i migracja PG |
+| Integracja, niezależny review, rzeczywiste PG/API i obejrzany browser desktop/mobile | Root + niezależne review; pełne PG17.11/API i browser desktop/mobile pass |
+| Migracje/deploy po lokalnym odbiorze | Osobny konkretny krok do zgody właściciela; Stripe pozostaje odłożony |
+
+B1 dodatkowe dowody deep-link/race zachowano w5dd2931/9ad970b; nie rozszerzać
+ich kosztem tego priorytetu. Nie powtarzać już odebranego hold-lock/pickingu.
+
 ## Plan całości: doświadczenie kibica i sprzedaż biletów — aktualizacja 2026-11-29
 
 Płatności i realizacja biletów były już zapisane jako **propozycja C4** w
@@ -58,7 +75,7 @@ obu eventów desktop/mobile oraz WebGL/porównanie pass.
 Operator i rzeczywisty Stripe E2E nadal odłożone, checkout wyłączony.
 QR z walidacją wejścia i wysyłka e-mail pozostają późniejszymi przyrostami.
 
-Docelowy flow: stadion → miejsce → rezerwacja → checkout → płatność → bilet.
+Docelowy flow: stadion → miejsce → koszyk (automatyczna blokada) → checkout → płatność → bilet.
 
 | Pakiet | Zakres | Dodatkowy czas |
 |---|---|---:|

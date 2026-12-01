@@ -1,0 +1,76 @@
+{
+  "base": "http://127.0.0.1:4198",
+  "captures": [
+    "/tmp/salesbeyond-final-terraces/row-I3.png",
+    "/tmp/salesbeyond-final-terraces/POV-filled-I3.png",
+    "/tmp/salesbeyond-final-terraces/row-III3.png",
+    "/tmp/salesbeyond-final-terraces/POV-empty-III3.png",
+    "/tmp/salesbeyond-final-terraces/POV-filled-III3.png",
+    "/tmp/salesbeyond-final-terraces/plan-2D-III3.png"
+  ],
+  "scenarios": [
+    {
+      "viewport": "desktop-1440x900",
+      "sector": "I-3",
+      "rowText": 0,
+      "pointer": [
+        35,
+        37
+      ],
+      "keyboard": [
+        "Enter→35",
+        "Space→37"
+      ],
+      "crowdOnOffPreservedSeat": true,
+      "hitboxes": [
+        {
+          "x": 462.5116271972656,
+          "y": 276.96142578125,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "x": 414.5116271972656,
+          "y": 276.96142578125,
+          "width": 44,
+          "height": 44
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "mobile-390x844",
+      "sector": "III-3",
+      "pointer": [
+        "tap35",
+        "tap37"
+      ],
+      "crowdOnOffPreservedSeat": true,
+      "hitboxes": [
+        {
+          "x": 184.02647399902344,
+          "y": 161.1083221435547,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "x": 232.02647399902344,
+          "y": 161.1083221435547,
+          "width": 44.00001525878906,
+          "height": 44
+        }
+      ],
+      "errors": []
+    },
+    {
+      "viewport": "mobile-390x844",
+      "sector": "III-3",
+      "mode": "native2D noWebGL",
+      "nativeCanvas": true,
+      "mapLoading": false,
+      "errors": []
+    }
+  ],
+  "failures": [],
+  "blockedApiCalls": []
+}

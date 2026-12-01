@@ -1,0 +1,82 @@
+
+> salesbeyond-stadium@0.1.0 build
+> tsc -b && vite build
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 2530 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                     0.64 kB │ gzip:   0.42 kB
+dist/assets/scene.worker-CvsgQEiz.js              237.39 kB
+dist/assets/SeatComparisonDialog-D9-vey7n.css       2.40 kB │ gzip:   0.90 kB
+dist/assets/index-CN15izPa.css                     55.77 kB │ gzip:  12.65 kB
+dist/assets/nativePresentation-CmW7Ge-d.js          0.19 kB │ gzip:   0.16 kB
+dist/assets/webglSupport-CoMH6FqA.js                0.31 kB │ gzip:   0.22 kB
+dist/assets/venueChart-Cv6KxFa9.js                  1.89 kB │ gzip:   1.09 kB
+dist/assets/nativeMap-DIyNE-tY.js                   2.72 kB │ gzip:   1.30 kB
+dist/assets/localeLoaders-M2TUVL75-DoXntgBf.js      2.92 kB │ gzip:   1.09 kB
+dist/assets/fullChart-CWi6Ernu.js                   3.31 kB │ gzip:   1.68 kB
+dist/assets/SeatComparisonDialog-B-pcajfd.js        4.00 kB │ gzip:   1.66 kB
+dist/assets/localScene-B1KYaWbW.js                  4.27 kB │ gzip:   2.04 kB
+dist/assets/LocalVenue-DecYbiwJ.js                  5.39 kB │ gzip:   2.36 kB
+dist/assets/StadiumMap-BSw9yKCw.js                  8.83 kB │ gzip:   3.53 kB
+dist/assets/openPanorama-VD6PE3YZ-BcqtwaOE.js      18.40 kB │ gzip:   6.53 kB
+dist/assets/zh-Hans-ED7CX2SQ-BHRQlLE6.js           34.22 kB │ gzip:  11.28 kB
+dist/assets/zh-Hant-UKJQ2KBS-DJhWvkjx.js           34.39 kB │ gzip:  11.33 kB
+dist/assets/id-LEP73A6A-EnuX_Yf9.js                36.66 kB │ gzip:  10.32 kB
+dist/assets/et-QHFQ3BIM-ChPRBzAY.js                37.16 kB │ gzip:  11.12 kB
+dist/assets/ms-XC3SU4I2-DPaoR5px.js                37.78 kB │ gzip:  10.44 kB
+dist/assets/da-AHX4SSIT-CEJFZcod.js                37.97 kB │ gzip:  10.89 kB
+dist/assets/no-C4MFGLSN-ByK4wztT.js                37.99 kB │ gzip:  10.89 kB
+dist/assets/fi-HB6NGCIV-DDR7G5G2.js                38.33 kB │ gzip:  11.29 kB
+dist/assets/sv-PKDMDUS5-TZu-Bob7.js                38.80 kB │ gzip:  11.02 kB
+dist/assets/ko-5DFMEYUO-CkH1rHG9.js                38.87 kB │ gzip:  11.03 kB
+dist/assets/nl-K2N44NUV-X7kC9sND.js                39.30 kB │ gzip:  11.07 kB
+dist/assets/ku-H3EOMAJX-D01ecBux.js                39.72 kB │ gzip:  11.25 kB
+dist/assets/tr-HEDRXONB-BVBzuHMK.js                39.76 kB │ gzip:  11.21 kB
+dist/assets/hr-SUZYZ3DL-DGQsGJ1M.js                40.26 kB │ gzip:  11.41 kB
+dist/assets/vi-EWDKGL2Y-BI_eIkg8.js                40.45 kB │ gzip:  11.04 kB
+dist/assets/hu-RJFHJPXB-N1oDih5S.js                40.84 kB │ gzip:  12.04 kB
+dist/assets/es-IYOV3DZF-DbuxqGIt.js                41.20 kB │ gzip:  11.36 kB
+dist/assets/de-U3ISXVMR-CM93epNA.js                41.24 kB │ gzip:  11.47 kB
+dist/assets/pt-4AQPHHDG-CtdlCsRl.js                41.39 kB │ gzip:  11.35 kB
+dist/assets/ca-TTI23CKH-C9w56Oru.js                41.42 kB │ gzip:  11.49 kB
+dist/assets/lv-P5EQD4YY-BAldoEi2.js                41.45 kB │ gzip:  11.65 kB
+dist/assets/it-V65UNUVY-BDl-rgfY.js                41.70 kB │ gzip:  11.45 kB
+dist/assets/ro-PZLP7BEU-ClLxLXo3.js                42.16 kB │ gzip:  11.64 kB
+dist/assets/sl-23PMG7BB-DnxsE1Fd.js                42.23 kB │ gzip:  11.70 kB
+dist/assets/ja-3HISSPHC-CARpzadq.js                42.59 kB │ gzip:  11.81 kB
+dist/assets/cs-KEMKTFP3-Dag9MrsK.js                42.76 kB │ gzip:  12.18 kB
+dist/assets/lt-XHIM3BWS-Bosv4z7t.js                42.86 kB │ gzip:  11.94 kB
+dist/assets/sk-XCXFOU73-DqEcNhFy.js                43.27 kB │ gzip:  12.18 kB
+dist/assets/pl-ADABFEA3-CUlNciu8.js                43.34 kB │ gzip:  11.93 kB
+dist/assets/fr-5EX7Z5Z5-FVzR5Fr4.js                43.55 kB │ gzip:  11.81 kB
+dist/assets/cy-EGUWNAAE-DYq-DUT8.js                45.88 kB │ gzip:  11.92 kB
+dist/assets/he-MEW7GMCW-BrBzmd6s.js                46.85 kB │ gzip:  11.69 kB
+dist/assets/fa-FEFRLXP7-B2YYMKyf.js                51.97 kB │ gzip:  12.08 kB
+dist/assets/ar-TPTLODBK-B9C12984.js                54.26 kB │ gzip:  12.84 kB
+dist/assets/bg-T7FBXPVU-C3FPlqH5.js                54.65 kB │ gzip:  12.93 kB
+dist/assets/sr-SOPFKPZ5-XvZwSxeb.js                55.55 kB │ gzip:  13.04 kB
+dist/assets/uk-T7JNLCSZ-Bf59DCHt.js                56.88 kB │ gzip:  13.52 kB
+dist/assets/be-SX5AJ2EF-D6DTmizL.js                57.77 kB │ gzip:  13.61 kB
+dist/assets/ru-33R4HJF2-u-fX7XKO.js                57.96 kB │ gzip:  13.58 kB
+dist/assets/el-NBMJFLGN-DZdI_3a-.js                58.07 kB │ gzip:  13.70 kB
+dist/assets/th-NU4K5DFF-vdF3JFVS.js                61.30 kB │ gzip:  11.80 kB
+dist/assets/hi-V2CICZDC-CbCsHTA4.js                64.15 kB │ gzip:  12.48 kB
+dist/assets/chunk-YPVYZYMH-CCk04Lzw.js             88.44 kB │ gzip:  32.42 kB
+dist/assets/index-DCMmaX3Q.js                     382.84 kB │ gzip: 132.68 kB
+dist/assets/index-D1gFbz4G.js                     415.61 kB │ gzip: 130.29 kB
+dist/assets/dist-DwhIEmZE.js                      564.52 kB │ gzip: 175.47 kB
+dist/assets/Stadium-Dv3xKs0g.js                 1,036.96 kB │ gzip: 292.57 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 27.31s
+npm notice
+npm notice New major version of npm available! 11.9.0 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

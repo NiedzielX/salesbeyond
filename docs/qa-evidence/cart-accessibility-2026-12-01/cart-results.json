@@ -1,0 +1,41 @@
+[
+  {
+    "width": 1440,
+    "eventId": "enea-demo",
+    "localFixture": true,
+    "oneClickReserves": true,
+    "compactSingleBasket": true,
+    "deadlineInherited": true,
+    "checkoutEmptyState": true,
+    "recoveryAfterReload": true,
+    "conflictKeepsPrevious": true,
+    "unknownBeforeCommitExactRetry": true,
+    "atomicPairRemoval": false,
+    "allLegacyCallsReadOnly": true,
+    "cleanup": true,
+    "errors": [],
+    "expectedConsole": [
+      "Failed to load resource: the server responded with a status of 409 (Conflict)",
+      "Failed to load resource: net::ERR_FAILED"
+    ],
+    "requests": 8
+  },
+  {
+    "width": 390,
+    "eventId": "enea-demo",
+    "localFixture": true,
+    "oneClickReserves": true,
+    "compactSingleBasket": true,
+    "deadlineInherited": true,
+    "checkoutEmptyState": true,
+    "recoveryAfterReload": false,
+    "conflictKeepsPrevious": false,
+    "unknownBeforeCommitExactRetry": false,
+    "atomicPairRemoval": true,
+    "allLegacyCallsReadOnly": true,
+    "cleanup": true,
+    "errors": [],
+    "expectedConsole": [],
+    "requests": 3
+  }
+]

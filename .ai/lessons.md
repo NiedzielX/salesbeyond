@@ -1,5 +1,7 @@
 # Lekcje projektu
 
+- [2026-12-01] [Rozpoznawaj rzeczywisty renderer planu](lessons/2026-12-01-detect-the-observed-map-fallback.md) — brak WebGL nie dowodzi SVG; sprawdzaj widoczny native2D i cel scenariusza.
+
 - [2026-11-30] [Koszyk jest interfejsem rezerwacji](lessons/2026-11-30-cart-is-the-reservation-ui.md) — add blokuje w tle; edycja atomowa; strefy dostępne osadzone przy dojściach trybun I/III.
 
 - [2026-11-30] [Początkowy focus modala i druk](lessons/2026-11-30-modal-initial-focus-and-print.md) — zawijaj także z nagłówka; ogranicz print CSS do portalu i sprawdzaj maksymalny dokument PDF.
