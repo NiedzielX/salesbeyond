@@ -357,7 +357,7 @@ function EventExperience({event,routeSeatId,checkoutHint,routeRevision,routeNoti
   onPreview={previewFromList} onAdd={addGroup}/>
  <Basket event={event} demo={localRenderer} state={reservationState} hold={ownHold} locked={editsLocked}
   seats={basket} ticketTypeBySeat={ticketTypeBySeat} message={basketMessage} checkoutAvailable={validCheckout}
-  checkoutLocked={checkoutLocked} sandbox={checkout.state.mode==='sandbox'} onRetry={()=>void retryBasket()}
+  checkoutLocked={checkoutLocked} checkoutHasOrder={!!order} sandbox={checkout.state.mode==='sandbox'} onRetry={()=>void retryBasket()}
   onTicketType={(seatId,ticketTypeId)=>void updateBasket('ticket',basketIds,uiMessage('notice.ticketChanged'),{...ticketTypeBySeat,[seatId]:ticketTypeId})}
   onRemove={removeSeat} onClear={()=>void updateBasket('clear',[],uiMessage('notice.cleared'))}
   onPreview={previewFromList} onReview={reviewBasket}/>

@@ -85,6 +85,7 @@ const en: Record<TranslationKey, string> = {
   'basket.ticketTypeForSeat': 'Ticket type for seat {seat}',
   'basket.previewSeat': 'View seat {seat} in section {sector}',
   'basket.removeSeat': 'Remove seat {seat} from section {sector}',
+  'basket.inCheckout': 'Your seats are in checkout. Follow your order below.',
   'basket.empty': 'Choose a seat on the map or in the stands and add it to your basket.',
   'basket.total': 'Total',
   'basket.reserved': 'Seats reserved',

@@ -82,6 +82,7 @@ const pl = {
   'basket.ticketTypeForSeat': 'Rodzaj biletu dla miejsca {seat}',
   'basket.previewSeat': 'Zobacz miejsce {seat} w sektorze {sector}',
   'basket.removeSeat': 'Usuń miejsce {seat} z sektora {sector}',
+  'basket.inCheckout': 'Twoje miejsca są w zamówieniu. Kontynuuj poniżej.',
   'basket.empty': 'Wybierz miejsce na planie lub w widoku trybun i dodaj je do koszyka.',
   'basket.total': 'Suma',
   'basket.reserved': 'Miejsca zarezerwowane',

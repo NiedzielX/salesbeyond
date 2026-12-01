@@ -187,6 +187,7 @@ try:
     print('Cart SQL: snapshots, deadline, idempotency, checkout fences and privileges passed (rolled back)',flush=True)
     command(['python3',str(root/'scripts/test-cart-concurrency.py'),name,'hold_test'])
     command(['node','--experimental-strip-types',str(root/'scripts/test-checkout-api-postgres.mjs'),name,'hold_test'])
+    command(['python3',str(root/'scripts/test-accessible-terraces-postgres.py'),name,'hold_test'])
     print(json.dumps({'result':'passed','database':'local ephemeral PostgreSQL '+pg_version,'cloudApplied':False}),flush=True)
 except subprocess.CalledProcessError as error:
     if error.stderr: print(error.stderr)

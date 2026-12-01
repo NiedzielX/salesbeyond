@@ -11,7 +11,7 @@ import './basket.css';
 
 type Props={
  event:DemoEvent;seats:Seat[];ticketTypeBySeat:TicketTypeBySeat;message:string;demo:boolean;
- hold:SeatHold|null;state:CartReservationState;locked:boolean;checkoutLocked:boolean;
+ hold:SeatHold|null;state:CartReservationState;locked:boolean;checkoutLocked:boolean;checkoutHasOrder:boolean;
  checkoutAvailable:boolean;sandbox:boolean;onRetry:()=>void;
  onTicketType:(seatId:string,ticketTypeId:string)=>void;onRemove:(id:string)=>void;onClear:()=>void;
  onPreview:(seat:Seat)=>void;onReview:()=>void;
@@ -52,7 +52,7 @@ function ReservationClock({deadline}:{deadline:string}){
 }
 
 export default function Basket({
- event,seats,ticketTypeBySeat,message,demo,hold,state,locked,checkoutLocked,checkoutAvailable,sandbox,
+ event,seats,ticketTypeBySeat,message,demo,hold,state,locked,checkoutLocked,checkoutHasOrder,checkoutAvailable,sandbox,
  onTicketType,onRemove,onClear,onPreview,onReview,onRetry,
 }:Props){
  const {t,money,count}=useI18n();
@@ -107,7 +107,7 @@ export default function Basket({
     <button type="button" onClick={()=>onPreview(seat)} aria-label={t('basket.previewSeat',{seat:seat.number,sector:seat.sectorId})}><Eye size={15} aria-hidden="true"/></button>
     <button type="button" disabled={locked} onClick={()=>onRemove(seat.id)} aria-label={t('basket.removeSeat',{seat:seat.number,sector:seat.sectorId})}><X size={15} aria-hidden="true"/></button>
    </li>;
-  })}</ul>:<p className="basket-empty">{t('basket.empty')}</p>}
+  })}</ul>:<p className="basket-empty">{t(checkoutLocked&&checkoutHasOrder?'basket.inCheckout':'basket.empty')}</p>}
   {seats.length>0&&<div className="basket-bottom">
    <span>{t('basket.total')} <strong>{money(totalMinor,currency)}</strong></span>
    {paymentMessage&&<p className="basket-payment">{paymentMessage}</p>}
