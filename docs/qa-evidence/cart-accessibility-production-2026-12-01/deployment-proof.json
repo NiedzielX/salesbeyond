@@ -1,0 +1,52 @@
+{
+  "projectId": "prj_EuKBRiWC0Ln3DdckPMzCyps60X2I",
+  "teamId": "team_RTHb1yoVogqAYgKjhfoVtBj3",
+  "sourceCommit": "dffb1942c21b556a3dcf1b88dc386fe1707e1617",
+  "deploymentId": "dpl_94MHZEosu1Tu8Mg1ATXRxp15AKd5",
+  "url": "https://salesbeyond.vercel.app",
+  "uniqueUrl": "https://salesbeyond-enubkaher-n-b334.vercel.app",
+  "state": "READY",
+  "aliasVerified": true,
+  "buildMilliseconds": 36782,
+  "sourceFiles": 144,
+  "sourceBytes": 745243,
+  "checkoutEnabled": false,
+  "supabaseProject": "pnexqoyhazwlobzgdmzt",
+  "migrations": [
+    {
+      "source": "20261130162914_atomic_cart_sync.sql",
+      "appliedVersion": "20261201093630",
+      "name": "salesbeyond_atomic_cart_sync"
+    },
+    {
+      "source": "20261130203231_accessible_terraces.sql",
+      "appliedVersion": "20261201093638",
+      "name": "salesbeyond_accessible_terraces"
+    }
+  ],
+  "inventory": {
+    "enea-demo": {
+      "version": 5,
+      "seats": 38078,
+      "wheelchairBays": 4
+    },
+    "enea-demo-alt": {
+      "version": 5,
+      "seats": 38078,
+      "wheelchairBays": 4
+    }
+  },
+  "security": {
+    "cartMutationsRls": true,
+    "anonTableAccess": false,
+    "authenticatedTableAccess": false,
+    "anonRpcExecute": false,
+    "authenticatedRpcExecute": false,
+    "serviceRoleRpcExecute": true,
+    "checkoutMinimumGuard": true,
+    "advisorsLevels": [
+      "INFO"
+    ],
+    "advisorsInfo": "RLS enabled, no policy: intentional deny-all"
+  }
+}

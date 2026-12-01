@@ -1,0 +1,55 @@
+[
+  {
+    "width": 1440,
+    "eventId": "enea-demo",
+    "realApi": true,
+    "checkoutDisabled": true,
+    "seatIds": [
+      "101-1-1",
+      "101-1-2"
+    ],
+    "oneClickReserves": true,
+    "deadlineInherited": true,
+    "ticketType": true,
+    "restored": true,
+    "removeAndClear": true,
+    "errors": [],
+    "posts": 5,
+    "cleanup": true
+  },
+  {
+    "width": 390,
+    "eventId": "enea-demo-alt",
+    "realApi": true,
+    "checkoutDisabled": true,
+    "seatIds": [
+      "III-3-23-35",
+      "III-3-23-36"
+    ],
+    "oneClickReserves": true,
+    "deadlineInherited": true,
+    "restored": true,
+    "optionalCompanionPreserved": true,
+    "minimumExplained": true,
+    "errors": [],
+    "posts": 4,
+    "cleanup": true
+  },
+  {
+    "width": 390,
+    "eventId": "enea-demo",
+    "realApi": true,
+    "checkoutDisabled": true,
+    "seatIds": [
+      "III-3-23-35",
+      "III-3-23-36"
+    ],
+    "oneClickReserves": true,
+    "deadlineInherited": true,
+    "restored": true,
+    "atomicPairRemoval": true,
+    "errors": [],
+    "posts": 3,
+    "cleanup": true
+  }
+]

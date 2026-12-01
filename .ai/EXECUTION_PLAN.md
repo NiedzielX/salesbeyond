@@ -4,15 +4,17 @@
 
 Bezpośrednie polecenie: dodanie do koszyka samo rezerwuje; usuń dodatkowy krok
 quote/confirm/hold. Dostępne miejsca mają być przy bocznym dojściu trybun,
-bez podestów wysuniętych ku murawie. [Spec](specs/2026-11-30-cart-and-accessible-terraces-ux.md).
+bez podestów wysuniętych ku murawie. [Spec](specs/implemented/2026-11-30-cart-and-accessible-terraces-ux.md).
 
 | Zadanie | Stan / właściciel |
 |---|---|
-| Atomowa synchronizacja pełnego koszyka, idempotencja, deadline, checkoutminimum | Odebrane lokalnie — RPC/API/PG, bez cloudDDL |
-| Jeden edytowalny koszyk ze statusem/zegarem, add/remove/typy/grupy bez ręcznego holda | Odebrane lokalnie — jeden koszyk, browser PL/EN |
-| Strefy przy bocznym dojściu I/III na poziomie ciągu komunikacyjnego, para+POV+crowd | Odebrane lokalnie — I/III, POV/crowd i migracja PG |
+| Atomowa synchronizacja pełnego koszyka, idempotencja, deadline, checkoutminimum | Opublikowane01.12 — RPC/API/PG, migracja20261201093630 |
+| Jeden edytowalny koszyk ze statusem/zegarem, add/remove/typy/grupy bez ręcznego holda | Opublikowane01.12 — realny koszyk desktop/mobile PL/EN |
+| Strefy przy bocznym dojściu I/III na poziomie ciągu komunikacyjnego, para+POV+crowd | Opublikowane01.12 — I/III, POV/crowd i migracja20261201093638 |
 | Integracja, niezależny review, rzeczywiste PG/API i obejrzany browser desktop/mobile | Root + niezależne review; pełne PG17.11/API i browser desktop/mobile pass |
-| Migracje/deploy po lokalnym odbiorze | Osobny konkretny krok do zgody właściciela; Stripe pozostaje odłożony |
+| Migracje/deploy po lokalnym odbiorze | Zgoda „Działaj dalej”01.12; dffb194 READY, alias i realny cart/3D/2D pass; Stripe odłożony |
+
+[Dowody publikacji koszyka i stref](../docs/qa-evidence/cart-accessibility-production-2026-12-01/README.md).
 
 B1 dodatkowe dowody deep-link/race zachowano w5dd2931/9ad970b; nie rozszerzać
 ich kosztem tego priorytetu. Nie powtarzać już odebranego hold-lock/pickingu.

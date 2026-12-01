@@ -1,0 +1,80 @@
+{
+  "base": "https://salesbeyond.vercel.app",
+  "captures": [
+    "/tmp/sb-cart-terraces-production/row-I3.png",
+    "/tmp/sb-cart-terraces-production/POV-filled-I3.png",
+    "/tmp/sb-cart-terraces-production/row-III3.png",
+    "/tmp/sb-cart-terraces-production/POV-empty-III3.png",
+    "/tmp/sb-cart-terraces-production/POV-filled-III3.png",
+    "/tmp/sb-cart-terraces-production/plan-2D-III3.png"
+  ],
+  "scenarios": [
+    {
+      "viewport": "desktop-1440x900",
+      "sector": "I-3",
+      "rowText": 0,
+      "pointer": [
+        35,
+        37
+      ],
+      "keyboard": [
+        "Enter→35",
+        "Space→37"
+      ],
+      "crowdOnOffPreservedSeat": true,
+      "hitboxes": [
+        [
+          462.5116271972656,
+          276.55517578125,
+          44,
+          44
+        ],
+        [
+          414.5116271972656,
+          276.55517578125,
+          44,
+          44
+        ]
+      ],
+      "horizontalOverflow": false,
+      "errors": []
+    },
+    {
+      "viewport": "mobile-390x844",
+      "sector": "III-3",
+      "pointer": [
+        "tap35",
+        "tap37"
+      ],
+      "crowdOnOffPreservedSeat": true,
+      "hitboxes": [
+        [
+          184.02647399902344,
+          277.88958740234375,
+          44,
+          44
+        ],
+        [
+          232.02647399902344,
+          277.88958740234375,
+          44.00001525878906,
+          44
+        ]
+      ],
+      "horizontalOverflow": false,
+      "errors": []
+    },
+    {
+      "viewport": "mobile-390x844",
+      "sector": "III-3",
+      "mode": "native2D noWebGL",
+      "selectedSeat": "III-3-23-35",
+      "nativeCanvas": true,
+      "mapLoading": false,
+      "horizontalOverflow": false,
+      "errors": []
+    }
+  ],
+  "failures": [],
+  "blockedApiCalls": []
+}
