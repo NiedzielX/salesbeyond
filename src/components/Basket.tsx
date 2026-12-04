@@ -12,7 +12,7 @@ import './basket.css';
 type Props={
  event:DemoEvent;seats:Seat[];ticketTypeBySeat:TicketTypeBySeat;message:string;demo:boolean;
  hold:SeatHold|null;state:CartReservationState;locked:boolean;checkoutLocked:boolean;checkoutHasOrder:boolean;
- checkoutAvailable:boolean;sandbox:boolean;onRetry:()=>void;
+ checkoutAvailable:boolean;onRetry:()=>void;
  onTicketType:(seatId:string,ticketTypeId:string)=>void;onRemove:(id:string)=>void;onClear:()=>void;
  onPreview:(seat:Seat)=>void;onReview:()=>void;
 };
@@ -52,7 +52,7 @@ function ReservationClock({deadline}:{deadline:string}){
 }
 
 export default function Basket({
- event,seats,ticketTypeBySeat,message,demo,hold,state,locked,checkoutLocked,checkoutHasOrder,checkoutAvailable,sandbox,
+ event,seats,ticketTypeBySeat,message,demo,hold,state,locked,checkoutLocked,checkoutHasOrder,checkoutAvailable,
  onTicketType,onRemove,onClear,onPreview,onReview,onRetry,
 }:Props){
  const {t,money,count}=useI18n();
@@ -71,7 +71,7 @@ export default function Basket({
   (!checkoutLocked||state.orderBlocked);
  const paymentMessage=!demo&&seats.length>0&&!checkoutLocked
   ?seats.length<event.selectionPolicy.minSeats?t('basket.minimum',{min:event.selectionPolicy.minSeats})
-   :!sandbox?t('basket.paymentUnavailable'):null
+   :null
   :null;
  function ticketLabel(option:DemoEvent['ticketTypes'][number]){
   if(option.id==='standard'&&option.label==='Normalny')return t('ticket.standard');
@@ -111,8 +111,9 @@ export default function Basket({
   {seats.length>0&&<div className="basket-bottom">
    <span>{t('basket.total')} <strong>{money(totalMinor,currency)}</strong></span>
    {paymentMessage&&<p className="basket-payment">{paymentMessage}</p>}
+   <p className="basket-payment">{t('simulation.hint')}</p>
    <button type="button" disabled={demo?locked:!checkoutAvailable} onClick={onReview}>
-    {t(demo?'basket.review':'checkout.start')} <ArrowRight size={15} aria-hidden="true"/>
+    {t('simulation.start')} <ArrowRight size={15} aria-hidden="true"/>
    </button>
   </div>}
  </section>;

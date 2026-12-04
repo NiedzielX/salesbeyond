@@ -289,3 +289,75 @@ test('an explicitly unknown checkout never supplies a Stripe link and retries un
   assert.equal(flow.getState().locked, true);
   assert.deepEqual([...storage.data], [[checkoutStorageKey(eventId), id]]);
 });
+
+test('history resume returns a fresh matching pending order, never a cached or different order', async () => {
+  const url = 'https://checkout.stripe.com/c/pay/cs_test_resume';
+  let gets = 0;
+  const fresh = {...baseOrder, checkoutUrl: url};
+  const flow = createCheckoutFlow({eventId, now, client: createCheckoutClient(async input => {
+    if (op(input) === 'status') return configured();
+    if (op(input) === 'current') return result(fresh);
+    gets++;
+    return result(fresh);
+  })});
+  await flow.restore();
+  assert.equal(await flow.refreshPendingOrder(otherId, holdId), null);
+  assert.equal(await flow.refreshPendingOrder(id, otherId), null);
+  assert.equal(gets, 0);
+  assert.equal((await flow.refreshPendingOrder(id, holdId))?.checkoutUrl, url);
+  assert.equal(gets, 1);
+  assert.equal(flow.getState().order?.id, id);
+});
+
+test('failed, busy or disposed history refresh cannot reuse a retained checkout URL', async () => {
+  const pending = Promise.withResolvers<Response>();
+  let fail = false, gets = 0;
+  const order = {...baseOrder, checkoutUrl: 'https://checkout.stripe.com/c/pay/cs_test_retained'};
+  const flow = createCheckoutFlow({eventId, now, client: createCheckoutClient(async input => {
+    if (op(input) === 'status') return configured();
+    if (op(input) === 'current') return result(order);
+    gets++;
+    return fail ? Response.json({ok:false,error:{code:'backend_failure'}},{status:503}) : pending.promise;
+  })});
+  await flow.restore();
+  fail = true;
+  assert.equal(await flow.refreshPendingOrder(id, holdId), null);
+  assert.equal(flow.getState().order?.checkoutUrl, order.checkoutUrl, 'cached presentation survives a read error');
+  assert.equal(flow.getState().locked, true);
+  fail = false;
+  const fresh = flow.refreshPendingOrder(id, holdId);
+  assert.equal(await flow.refreshPendingOrder(id, holdId), null, 'busy is not successful verification');
+  flow.dispose();
+  pending.resolve(result(order));
+  assert.equal(await fresh, null, 'late completion after disposal supplies no URL');
+  assert.equal(gets, 2);
+});
+
+test('history refresh accepts terminal updates but never resumes them or an expired pending order', async () => {
+  for (const status of ['paid','expired','cancelled','review_required'] as const) {
+    const initial = {...baseOrder, checkoutUrl:'https://checkout.stripe.com/c/pay/cs_test_terminal'};
+    const terminal: CheckoutOrder = {...baseOrder,status};
+    const flow = createCheckoutFlow({eventId,now,client:createCheckoutClient(async input =>
+      op(input)==='status'?configured():result(op(input)==='current'?initial:terminal))});
+    await flow.restore();
+    assert.equal(await flow.refreshPendingOrder(id,holdId),null);
+    assert.equal(flow.getState().order?.status,status);
+  }
+  const initial = {...baseOrder,checkoutUrl:'https://checkout.stripe.com/c/pay/cs_test_expired'};
+  const expired = {...initial,expiresAt:'2026-11-29T20:29:00.000Z'};
+  const flow=createCheckoutFlow({eventId,now,client:createCheckoutClient(async input =>
+    op(input)==='status'?configured():result(op(input)==='current'?initial:expired))});
+  await flow.restore();
+  assert.equal(await flow.refreshPendingOrder(id,holdId),null);
+});
+
+test('history refresh rejects changed hold identity without switching the active checkout', async () => {
+  const initial = {...baseOrder,checkoutUrl:'https://checkout.stripe.com/c/pay/cs_test_identity'};
+  const flow=createCheckoutFlow({eventId,now,client:createCheckoutClient(async input=>
+    op(input)==='status'?configured():result(op(input)==='current'?initial:{...initial,holdId:otherId}))});
+  await flow.restore();
+  assert.equal(await flow.refreshPendingOrder(id,holdId),null);
+  assert.equal(flow.getState().order?.holdId,holdId);
+  assert.equal(flow.getState().error,'invalid_response');
+  assert.equal(flow.getState().locked,true);
+});

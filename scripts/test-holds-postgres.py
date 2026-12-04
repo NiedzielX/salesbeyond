@@ -186,8 +186,70 @@ try:
     sql((root/'database/cart-sync-tests.sql').read_text())
     print('Cart SQL: snapshots, deadline, idempotency, checkout fences and privileges passed (rolled back)',flush=True)
     command(['python3',str(root/'scripts/test-cart-concurrency.py'),name,'hold_test'])
-    command(['node','--experimental-strip-types',str(root/'scripts/test-checkout-api-postgres.mjs'),name,'hold_test'])
     command(['python3',str(root/'scripts/test-accessible-terraces-postgres.py'),name,'hold_test'])
+    orders_migration, = (root/'database').glob('*_buyer_order_history.sql')
+    sql(orders_migration.read_text())
+    command(['node','--experimental-strip-types',str(root/'scripts/test-checkout-api-postgres.mjs'),name,'hold_test'])
+    single_seat_config=(root/'database/config/demo_single_seat_policy.sql').read_text()
+    single_seat_phase=f"""
+    begin;
+    create temporary table demo_policy_before on commit drop as
+      select e.id,e.version,e.min_seats,e.companion_policy,
+        (to_jsonb(e)-'version'-'min_seats') as event_rest,
+        (select count(*) from sb_hold.seats s where s.event_id=e.id) as seat_count,
+        (select md5(string_agg(s.seat_id||':'||s.state||':'||coalesce(s.active_hold::text,''),',' order by s.seat_id))
+          from sb_hold.seats s where s.event_id=e.id) as seat_signature,
+        (select jsonb_agg(to_jsonb(t) order by t.id) from sb_hold.ticket_types t where t.event_id=e.id) as ticket_types
+      from sb_hold.events e where e.id='enea-demo-alt';
+    create temporary table demo_policy_holds_before on commit drop as
+      select h.id,h.status,h.version,h.items from sb_hold.holds h where h.event_id='enea-demo-alt';
+    {single_seat_config}
+    {single_seat_config}
+    do $$
+    declare before_row record; current_row record;
+    begin
+      select * into before_row from demo_policy_before;
+      select e.version,e.min_seats,e.companion_policy,(to_jsonb(e)-'version'-'min_seats') as event_rest,
+        (select count(*) from sb_hold.seats s where s.event_id=e.id) as seat_count,
+        (select md5(string_agg(s.seat_id||':'||s.state||':'||coalesce(s.active_hold::text,''),',' order by s.seat_id))
+          from sb_hold.seats s where s.event_id=e.id) as seat_signature,
+        (select jsonb_agg(to_jsonb(t) order by t.id) from sb_hold.ticket_types t where t.event_id=e.id) as ticket_types
+      into current_row from sb_hold.events e where e.id='enea-demo-alt';
+      if current_row.min_seats <> 1
+        or current_row.version <> before_row.version + (case when before_row.min_seats is distinct from 1 then 1 else 0 end)
+        or current_row.companion_policy is distinct from before_row.companion_policy
+        or current_row.event_rest is distinct from before_row.event_rest
+        or current_row.seat_count is distinct from before_row.seat_count
+        or current_row.seat_signature is distinct from before_row.seat_signature
+        or current_row.ticket_types is distinct from before_row.ticket_types
+        or exists (select 1 from demo_policy_holds_before b left join sb_hold.holds h using (id)
+          where (h.id,h.status,h.version,h.items) is distinct from (b.id,b.status,b.version,b.items)) then
+        raise exception 'Demo single-seat config changed unrelated data or versioned more than once';
+      end if;
+    end;
+    $$;
+    do $$
+    declare seat_id text; quote_result jsonb; hold_result jsonb; release_result jsonb; current_version bigint;
+    begin
+      select version into current_version from sb_hold.events where id='enea-demo-alt';
+      select s.seat_id into seat_id from sb_hold.seats s where s.event_id='enea-demo-alt'
+        and s.state='available' and s.active_hold is null and s.kind='seat' order by s.seat_id limit 1;
+      quote_result := public.sb_quote_v2('enea-demo-alt',repeat('a',64),
+        jsonb_build_array(jsonb_build_object('seatId',seat_id,'ticketTypeId','standard')),current_version,false);
+      if quote_result->>'ok' <> 'true' then raise exception 'Single-seat quote failed: %',quote_result; end if;
+      hold_result := public.sb_create_hold_v2('enea-demo-alt',repeat('a',64),
+        (quote_result#>>'{{quote,quoteToken}}')::uuid,'single-seat-config-proof');
+      if hold_result->>'ok' <> 'true' then raise exception 'Single-seat hold failed: %',hold_result; end if;
+      release_result := public.sb_release_hold((hold_result#>>'{{hold,id}}')::uuid,repeat('a',64));
+      if release_result->>'ok' <> 'true' or release_result#>>'{{hold,status}}' <> 'released' then
+        raise exception 'Single-seat hold cleanup failed: %',release_result;
+      end if;
+    end;
+    $$;
+    rollback;
+    """
+    sql(single_seat_phase)
+    print('Demo single-seat data config: idempotent version bump; single-seat quote/hold/release passed and rolled back',flush=True)
     print(json.dumps({'result':'passed','database':'local ephemeral PostgreSQL '+pg_version,'cloudApplied':False}),flush=True)
 except subprocess.CalledProcessError as error:
     if error.stderr: print(error.stderr)

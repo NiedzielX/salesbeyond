@@ -1,4 +1,4 @@
-import type {CheckoutOrder} from './checkout.ts';
+import type {BuyerTicketOrder} from './buyerOrders.ts';
 import type {Locale} from './locale.ts';
 import {createDemoTicket, type DemoTicket} from './ticketFulfillment.ts';
 
@@ -7,7 +7,7 @@ type Output = (ticket: DemoTicket, signal: AbortSignal) => void | Promise<void>;
 
 /** Fetch through the session-owned API on every operation. This controller adds no payment authority. */
 export function createDemoTicketFlow({client, eventId, orderId, locale, onDownload, onPrint}: {
-  client: {get: (eventId: string, orderId: string, signal: AbortSignal) => Promise<CheckoutOrder>};
+  client: {get: (eventId: string, orderId: string, signal: AbortSignal) => Promise<BuyerTicketOrder>};
   eventId: string;
   orderId: string | null;
   locale: Locale;

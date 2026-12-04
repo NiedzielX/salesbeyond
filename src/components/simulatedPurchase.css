@@ -1,0 +1,15 @@
+.simulated-purchase { margin: 20px 0; padding: clamp(20px, 4vw, 32px); border: 1px solid #8bc6ad; border-radius: 16px; background: #f5fcf8; color: #173c32; }
+.simulation-heading { display: flex; align-items: center; gap: 12px; }
+.simulation-heading svg { flex: 0 0 auto; color: #237853; }
+.simulation-heading h2 { margin: 4px 0 0; font-size: clamp(20px, 4vw, 27px); line-height: 1.25; }
+.simulated-purchase p { max-width: 76ch; font-size: 14px; line-height: 1.6; }
+.simulated-purchase .eyebrow { margin: 0; font-size: 10px; }
+.simulation-reference { color: #567069; }
+.simulation-total { display: block; margin: 12px 0 20px; font-size: 24px; }
+.simulation-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.simulation-continue, .simulation-release button { min-height: 44px; padding: 10px 14px; border: 1px solid #9dbbac; border-radius: 9px; background: white; color: #214f40; font: inherit; cursor: pointer; }
+.simulation-storage { color: #567069; font-size: 12px !important; }
+.simulation-release { margin-top: 16px; padding: 12px; border: 1px solid #d5b66e; border-radius: 9px; background: #fff8e6; color: #6a4e19; }
+.simulation-release p { margin: 0 0 8px; }
+.simulated-purchase :focus-visible { outline: 3px solid #3789ef; outline-offset: 3px; }
+@media (max-width: 520px) { .simulation-actions { display: grid; } .simulation-heading { align-items: flex-start; } }

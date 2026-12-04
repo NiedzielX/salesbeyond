@@ -48,7 +48,7 @@ function readSession(value: unknown): StripeSession {
 }
 
 export function isStripeTestKey(key: string): boolean {
-  return /^sk_test_[A-Za-z0-9]+$/.test(key);
+  return /^[sr]k_test_[A-Za-z0-9]+$/.test(key);
 }
 
 export function createStripeCheckout(config: {secretKey: string; origin: string; fetcher?: typeof fetch}): StripeCheckout {
@@ -77,6 +77,8 @@ export function createStripeCheckout(config: {secretKey: string; origin: string;
       returnUrl.searchParams.set('checkout', order.id);
       const body = new URLSearchParams({
         mode: 'payment', ui_mode: 'hosted_page',
+        // UUID randomness gives a stable eight-letter suffix across idempotent retries.
+        integration_identifier: `salesbeyond-${order.id.replaceAll('-', '').slice(0, 8).split('').map(hex => String.fromCharCode(97 + parseInt(hex, 16))).join('')}`,
         success_url: returnUrl.href, cancel_url: returnUrl.href,
         client_reference_id: order.id, 'metadata[salesbeyond_order_id]': order.id,
         expires_at: String(order.requestedExpiresAt), 'adaptive_pricing[enabled]': 'false',

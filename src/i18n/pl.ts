@@ -1,3 +1,6 @@
+import {clubWorkspacePl} from './clubWorkspace.ts';
+import {clubDraftTransferPl} from './clubDraftTransfer.ts';
+import {simulatedPurchasePl} from './simulatedPurchase.ts';
 import {checkoutPl} from './checkout.ts';
 import {seatComparisonPl} from './seatComparison.ts';
 import {scene3dPl} from './scene3d.ts';
@@ -7,6 +10,7 @@ import {seatBrowserPl} from './seatBrowser.ts';
 import {experiencePl} from './experience.ts';
 import {mapLabelsPl} from './mapLabels.ts';
 import {noticesPl} from './notices.ts';
+import {buyerOrdersPl} from './buyerOrders.ts';
 const pl = {
   pageTitle: 'SalesBeyond — Twój widok na stadion',
   pageDescription: 'Odkryj stadion w 3D. Wybierz sektor, usiądź na trybunie i zobacz widok z miejsca. Koncepcyjne demo SalesBeyond.',
@@ -16,9 +20,14 @@ const pl = {
   ...seatPreviewPl,
   ...seatComparisonPl,
   ...checkoutPl,
+  ...buyerOrdersPl,
+  ...simulatedPurchasePl,
+  ...clubWorkspacePl,
+  ...clubDraftTransferPl,
   ...sceneControlsPl,
   ...mapLabelsPl,
   ...scene3dPl,
+  'workspace.previewSave': 'Zapisz i obejrzyj szkic',
   'row.navigation':'Nawigacja rzędów',
   'row.back':'Wróć do rzędu {row}',
   'row.first':'Pokaż pierwszy rząd',

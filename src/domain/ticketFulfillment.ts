@@ -1,8 +1,8 @@
-import type {CheckoutOrder} from './checkout.ts';
-import type {Locale} from './locale.ts';
+import type {BuyerTicketOrder} from './buyerOrders.ts';
+import {isLocale, type Locale} from './locale.ts';
 import {formatMoney} from './format.ts';
 import {eventCatalog, isSeatInEvent} from '../data/event.ts';
-import {resolveSeat} from '../data/stadium.ts';
+import {resolveSeat, type Seat} from '../data/stadium.ts';
 
 export type DemoTicket = Readonly<{
   eventId: string;
@@ -30,10 +30,6 @@ const text = {
   en: {warning: 'DEMO — NOT VALID FOR ADMISSION', section: 'Section', row: 'Row', seat: 'Seat', standard: 'Standard', reduced: 'Concession', child: 'Child', wheelchair: 'Wheelchair space', companion: 'Companion seat'},
 } as const;
 
-function isLocale(value: unknown): value is Locale {
-  return value === 'pl' || value === 'en';
-}
-
 function ticketTypeLabel(id: string, locale: Locale): string | null {
   const labels = text[locale];
   if (id === 'standard') return labels.standard;
@@ -43,7 +39,7 @@ function ticketTypeLabel(id: string, locale: Locale): string | null {
 }
 
 /** Build a printable ticket only from a paid session-owned order snapshot. This is not authorization. */
-export function createDemoTicket(order: CheckoutOrder, expectedEventId: string, locale: Locale): DemoTicket | null {
+export function createDemoTicket(order: BuyerTicketOrder, expectedEventId: string, locale: Locale): DemoTicket | null {
   if (!order || order.status !== 'paid' || !isLocale(locale) || typeof expectedEventId !== 'string') return null;
   if (order.eventId !== expectedEventId || !Number.isSafeInteger(order.subtotalMinor) || order.subtotalMinor < 0) return null;
 
@@ -54,7 +50,7 @@ export function createDemoTicket(order: CheckoutOrder, expectedEventId: string, 
 
   const seen = new Set<string>();
   let sum = 0;
-  const copy: DemoTicket['items'][number][] = [];
+  const snapshot: DemoTicketSnapshotItem[] = [];
   for (const item of order.items) {
     if (!item || typeof item.seatId !== 'string' || seen.has(item.seatId)
       || !Number.isSafeInteger(item.priceMinor) || item.priceMinor < 0
@@ -65,28 +61,44 @@ export function createDemoTicket(order: CheckoutOrder, expectedEventId: string, 
     const localizedType = ticketTypeLabel(item.ticketTypeId, locale);
     if (!seat || !type || !localizedType || (item.kind !== undefined && item.kind !== seat.kind)) return null;
     if (item.kind !== undefined && item.kind !== 'seat' && item.kind !== 'wheelchair_bay' && item.kind !== 'companion_seat') return null;
-    const words = text[locale];
+    sum += item.priceMinor;
+    if (!Number.isSafeInteger(sum)) return null;
+    seen.add(item.seatId);
+    snapshot.push({seat, ticketTypeLabel: localizedType, priceMinor: item.priceMinor});
+  }
+  if (sum !== order.subtotalMinor) return null;
+  return formatDemoTicketSnapshot(event.id, locale, order.currency, order.subtotalMinor, snapshot);
+}
+
+type DemoTicketSnapshotItem = Readonly<{
+  seat: Pick<Seat, 'sectorId' | 'row' | 'number' | 'kind'>;
+  ticketTypeLabel: string;
+  priceMinor: number;
+}>;
+
+/** Format snapshot items already validated by the respective purchase or order path. */
+export function formatDemoTicketSnapshot(
+  eventId: string, locale: Locale, currency: string, subtotalMinor: number, items: readonly DemoTicketSnapshotItem[],
+): DemoTicket | null {
+  if (!isLocale(locale) || !Object.hasOwn(eventLabels, eventId)) return null;
+  const labels = eventLabels[eventId as keyof typeof eventLabels][locale];
+  const words = text[locale];
+  const copy = items.map(({seat, ticketTypeLabel, priceMinor}) => {
     const place = `${words.section} ${seat.sectorId} · ${words.row} ${seat.row} · ${words.seat} ${seat.number}`;
     const accessibilityLabel = seat.kind === 'wheelchair_bay'
       ? words.wheelchair
       : seat.kind === 'companion_seat' ? words.companion : null;
-    const ticketType = accessibilityLabel ? `${localizedType} · ${accessibilityLabel}` : localizedType;
-    sum += item.priceMinor;
-    if (!Number.isSafeInteger(sum)) return null;
-    seen.add(item.seatId);
-    copy.push(Object.freeze({place, ticketType, amount: formatMoney(locale, item.priceMinor, order.currency)}));
-  }
-  if (sum !== order.subtotalMinor) return null;
-
-  const labels = eventLabels[event.id as keyof typeof eventLabels][locale];
+    const ticketType = accessibilityLabel ? `${ticketTypeLabel} · ${accessibilityLabel}` : ticketTypeLabel;
+    return Object.freeze({place, ticketType, amount: formatMoney(locale, priceMinor, currency)});
+  });
   return Object.freeze({
-    eventId: event.id,
+    eventId,
     locale,
     title: labels.title,
     dateLabel: labels.date,
-    warning: text[locale].warning,
+    warning: words.warning,
     items: Object.freeze(copy),
-    total: formatMoney(locale, order.subtotalMinor, order.currency),
+    total: formatMoney(locale, subtotalMinor, currency),
   });
 }
 

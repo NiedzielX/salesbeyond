@@ -199,6 +199,27 @@ export function createCheckoutFlow({
     }, code => publish({operation: null, error: code}));
   }
 
+  /** A history row cannot activate an order or treat a failed refresh as a live payment link. */
+  async function refreshPendingOrder(expectedId: string, expectedHoldId: string): Promise<CheckoutOrder | null> {
+    const previous = state.order;
+    if (disposed || request || state.mode !== 'sandbox' || state.operation || attemptId || recoveryBlocked ||
+        previous?.id !== expectedId || previous.holdId !== expectedHoldId || previous.eventId !== eventId ||
+        previous.status !== 'pending_payment' || !previous.expiresAt || Date.parse(previous.expiresAt) <= now()) return null;
+    let verified: CheckoutOrder | null = null;
+    await run('checking', async signal => {
+      const order = await client.get(eventId, expectedId, signal);
+      signal.throwIfAborted();
+      if (disposed || state.order?.id !== expectedId || state.order.holdId !== expectedHoldId) return;
+      if (order.id !== expectedId || order.holdId !== expectedHoldId || order.eventId !== eventId) {
+        throw new CheckoutClientError('invalid_response');
+      }
+      accept(order);
+      if (order.status === 'pending_payment' && order.checkoutUrl && order.expiresAt &&
+          Date.parse(order.expiresAt) > now()) verified = order;
+    }, code => publish({operation: null, error: code}));
+    return disposed ? null : verified;
+  }
+
   async function discoverCurrent() {
     if (state.mode !== 'sandbox') await restore();
     if (state.mode !== 'sandbox') return false;
@@ -239,6 +260,7 @@ export function createCheckoutFlow({
     restore,
     refresh,
     discoverCurrent,
+    refreshPendingOrder,
     async start(hold: HoldSnapshot) {
       if (state.locked || state.order?.holdId === hold.id || hold.eventId !== eventId ||
           hold.status !== 'active' || Date.parse(hold.expiresAt) <= now() ||

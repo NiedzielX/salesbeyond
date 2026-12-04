@@ -56,7 +56,7 @@ export const eventCatalog: readonly DemoEvent[] = [
     currency: 'PLN',
     preventSingleSeats: false,
     catalogPriceMultiplier: 1.2,
-    selectionPolicy: {minSeats: 2, maxSeats: 6, companionPolicy: 'optional'},
+    selectionPolicy: {minSeats: 1, maxSeats: 6, companionPolicy: 'optional'},
     ticketTypes: ticketTypesB,
     defaultTicketTypeId: 'standard',
   },

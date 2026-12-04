@@ -200,6 +200,7 @@ test('lost create response reuses exact session key and payload, and exposes URL
   assert.equal(form.get('success_url'), `${origin}/?event=${eventId}&checkout=${orderId}`);
   assert.equal(form.get('cancel_url'), form.get('success_url'));
   assert.ok(!first.form.includes(secret));
+  assert.match(new URLSearchParams(first.form).get('integration_identifier') ?? '', /^salesbeyond-[a-p]{8}$/);
 });
 
 test('attach uses the provider-returned deadline within the permitted expiry window', async () => {
@@ -434,4 +435,14 @@ test('completion without paid and stale async failure cannot confirm or release;
   authoritative = {...paid, url: stripeUrl};
   assert.equal((await receive(failure())).status, 200);
   assert.equal(calls.filter(call => call.name === 'sb_checkout_apply').length, 1);
+});
+
+test('a restricted Stripe test key can configure sandbox without enabling live or public keys', async () => {
+  const noNetwork: typeof fetch = async()=>assert.fail('Configuration status must not use a credential');
+  const test = createCheckoutRuntime({...env,STRIPE_SECRET_KEY:'rk_test_fixture'},noNetwork);
+  assert.deepEqual(await(await test.checkout(browser('status'))).json(),{ok:true,configured:true,mode:'sandbox'});
+  for(const key of ['rk_live_fixture','sk_live_fixture','pk_test_fixture','rk_test_']){
+    const disabled=createCheckoutRuntime({...env,STRIPE_SECRET_KEY:key},noNetwork);
+    assert.deepEqual(await(await disabled.checkout(browser('status'))).json(),{ok:true,configured:false,mode:'unavailable'});
+  }
 });
