@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {getSeat, sectorSeats, sectors, rows, seatsPerRow} from './stadium.ts';
+import {getSeat, sectorSeats, sectors, rows, seatsPerRow, stadiumSeats} from './stadium.ts';
 test('identyfikatory i współrzędne miejsc są unikalne i stabilne',()=>{
  const seats=sectors.flatMap(s=>sectorSeats(s.id));
  assert.equal(seats.length,3*rows*seatsPerRow);
@@ -22,4 +22,16 @@ test('każdy rząd ma miejsca dostępne i przykładowe zajęte',()=>{
  const seats=sectorSeats(sector.id).filter(s=>s.row===row);
  assert.ok(seats.some(s=>s.available));assert.ok(seats.some(s=>!s.available));
  }
+});
+test('fixture dostępności ma stabilne atomowe pary bez udawania zwykłych foteli',()=>{
+ const accessible=stadiumSeats().filter(seat=>seat.kind!=='seat');
+ assert.equal(accessible.length,8);
+ assert.equal(accessible.filter(seat=>seat.kind==='wheelchair_bay').length,4);
+ for(const place of accessible){
+  assert.ok(place.pairId);assert.ok(place.pairedSeatId);
+  const paired=accessible.find(candidate=>candidate.id===place.pairedSeatId);
+  assert.ok(paired);assert.equal(paired.pairId,place.pairId);
+  assert.notEqual(paired.kind,place.kind);
+ }
+ assert.equal(stadiumSeats().filter(seat=>seat.kind==='seat').length,stadiumSeats().length-8);
 });

@@ -1,41 +1,91 @@
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, Line, Html } from '@react-three/drei';
-import { useMemo, useRef, useEffect, useState, Component, type ReactNode } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
+import { Line, Html } from '@react-three/drei';
+import { useMemo, useRef, useEffect, useLayoutEffect, useState, Component, type ReactNode } from 'react';
 import * as THREE from 'three';
-import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
-import { sectors, sectorSeats, type SectorId, type Seat } from '../data/stadium';
-export type View = 'overview' | 'sector' | 'seat';
-type Props = {sector: SectorId | null; seat:Seat|null; view:View; roof:boolean; onSector:(id:SectorId)=>void; onSeat:(seat:Seat)=>void; reset:number};
-function Box({position,size,color,rotation=0}: {position:[number,number,number];size:[number,number,number];color:string;rotation?:number}){return <mesh position={position} rotation-y={rotation} receiveShadow castShadow><boxGeometry args={size}/><meshStandardMaterial color={color} roughness={.8}/></mesh>}
+import { layout, allSectors, sectorSeats, sectorFrame, type SectorId, type Seat } from '../data/stadium';
+import {roofCutawayNormal,showRoof} from './structure';
+import {createEneaModel} from '../integrations/eneaModel';
+import {createBeyondAdvertising} from '../integrations/beyondAdvertising';
+import {eneaLayout} from '../data/eneaLayout';
+import {watchContextLoss} from './contextLoss';
+import type {ClubPresentation} from '../data/clubPresentation';
+import {installSeatPicking} from '../integrations/seatPicking';
+import {writeSeatTransforms,createSeatColors,seatsWithChairs} from '../integrations/seatInstances';
+import Crowd from './Crowd';
+import LandscapeTrees from './LandscapeTrees';
+import type {Point} from '../domain/camera';
+import type { View } from '../domain/selection';
+import {webGL2Available} from '../domain/webglSupport';
+import {StadiumCamera,type StadiumCameraProps} from './StadiumCamera';
+import {rowHighlightPaths} from '../domain/rowHighlight';
+import AccessiblePlatforms from './AccessiblePlatforms';
+import {accessiblePlatformForSeat} from '../data/accessiblePlatforms';
+import {useI18n} from './I18nProvider';
+export type { View } from '../domain/selection';
+type Props = {sector: SectorId | null; seat:Seat|null; row:number;rowFocused?:boolean; chosenIds:readonly string[]; inventory?:ReadonlyMap<string,Seat>; view:View; roof:boolean; crowd:boolean; flying:boolean; navigationGeneration:number; recenterRequest:StadiumCameraProps['recenterRequest']; profile:ClubPresentation; captureContext:StadiumCameraProps['captureContext']; currency?:string; onSector:(id:SectorId,row?:number)=>void; onSeat:(seat:Seat)=>void; reset:number; onReady:(generation:number)=>void; onUnavailable:()=>void;onPreview:StadiumCameraProps['onPreview']};
+function Box({position,size,color,rotation=0,tiltX=0,tiltZ=0}: {position:[number,number,number];size:[number,number,number];color:string;rotation?:number;tiltX?:number;tiltZ?:number}){return <mesh position={position} rotation={[tiltX,rotation,tiltZ]} receiveShadow castShadow><boxGeometry args={size}/><meshStandardMaterial color={color} roughness={.8}/></mesh>}
+function Architecture({roof,view,side}:{roof:boolean;view:View;side:number}){
+ const parts=useMemo(()=>[...createEneaModel(),...createBeyondAdvertising()],[]);
+ const planes=useMemo(()=>{const normal=roofCutawayNormal(view,side);return normal?[new THREE.Plane(new THREE.Vector3(...normal),0)]:[];},[view,side]);
+ return <group>{parts.filter(p=>p.layer==='bowl'||roof).map(p=><mesh key={p.name} geometry={p.geometry} receiveShadow castShadow={p.castShadow!==false}><meshStandardMaterial color={p.color} roughness={p.layer==='frame'?.55:.85} side={THREE.DoubleSide} transparent={p.opacity!==undefined} opacity={p.opacity??1} depthWrite={p.opacity===undefined} clippingPlanes={p.layer==='bowl'?undefined:planes} clipShadows/></mesh>)}</group>;
+}
 function Pitch(){
  const markings=useMemo(()=>{
  const rect=(a:number,b:number,x=0,z=0):[number,number,number][]=>[[-a/2+x,.15,-b/2+z],[a/2+x,.15,-b/2+z],[a/2+x,.15,b/2+z],[-a/2+x,.15,b/2+z],[-a/2+x,.15,-b/2+z]];
  return [rect(105,68),[[0,.15,-34],[0,.15,34]] as [number,number,number][],...[-1,1].flatMap(s=>[rect(16.5,40.32,s*44.25),rect(5.5,18.32,s*49.75)]),Array.from({length:65},(_,i)=>[Math.cos(i/64*Math.PI*2)*9.15,.15,Math.sin(i/64*Math.PI*2)*9.15] as [number,number,number])];},[]);
- return <group><Box position={[0,-.4,0]} size={[119,.7,82]} color="#417a55"/>{Array.from({length:14},(_,i)=><Box key={i} position={[-48.75+i*7.5,0,0]} size={[7.5,.12,68]} color={i%2?'#72a16a':'#7caa73'}/>)}{markings.map((p,i)=><Line key={i} points={p} color="#edf4dd" lineWidth={1.2}/>)}{[-1,1].map(s=><group key={s}><Line points={[[s*52.5,.2,-3.66],[s*52.5,2.44,-3.66],[s*52.5,2.44,3.66],[s*52.5,.2,3.66]]} color="white" lineWidth={3}/><Box position={[s*54,1.2,0]} size={[.12,2.4,7.32]} color="#c2d2c5"/></group>)}</group>
+ return <group><Box position={[0,-.4,0]} size={[119,.7,82]} color="#417a55"/>{Array.from({length:14},(_,i)=><Box key={i} position={[-48.75+i*7.5,0,0]} size={[7.5,.12,68]} color={i%2?'#72a16a':'#7caa73'}/>)}{markings.map((p,i)=><Line key={i} points={p} color="#edf4dd" lineWidth={1.2}/>)}{[-1,1].map(s=><group key={s}><Line points={[[s*52.5,.2,-3.66],[s*52.5,2.44,-3.66],[s*52.5,2.44,3.66],[s*52.5,.2,3.66]]} color="white" lineWidth={3}/></group>)}</group>
 }
-function Tier({side}:{side:number}){
- const mesh=useRef<THREE.InstancedMesh>(null); const backs=useRef<THREE.InstancedMesh>(null);
- const length=side<2?118:82; const count=Math.floor(length/1.25); const rot=side<2?0:Math.PI/2;
- useEffect(()=>{if(!mesh.current||!backs.current)return;const obj=new THREE.Object3D();let idx=0;for(let r=0;r<27;r++)for(let c=0;c<count;c++){const along=(c-(count-1)/2)*1.25;const out=43+r*1.28;obj.position.set(side<2?along:(side===2?1:-1)*(61+r*1.28),2.1+r*.82,side<2?(side===0?1:-1)*out:along);obj.rotation.set(0,rot,0);obj.updateMatrix();mesh.current.setMatrixAt(idx,obj.matrix);obj.position.y+=.46;obj.position.z+=side===0?.3:side===1?-.3:0;obj.position.x+=side===2?.3:side===3?-.3:0;obj.updateMatrix();backs.current.setMatrixAt(idx,obj.matrix);const col=new THREE.Color((c%24<2)?'#b6c2d2':((r+c*3)%11<2?'#e0e6ef':'#2363b3'));mesh.current.setColorAt(idx,col);backs.current.setColorAt(idx,col);idx++;}mesh.current.instanceMatrix.needsUpdate=true;backs.current.instanceMatrix.needsUpdate=true;},[side,count,rot]);
- return <group>{Array.from({length:27},(_,r)=><Box key={r} position={side<2?[0,1.1+r*.82,(side===0?1:-1)*(43+r*1.28)]:[(side===2?1:-1)*(61+r*1.28),1.1+r*.82,0]} size={side<2?[118,.8,1.4]:[1.4,.8,82]} color={r%8===0?'#d5dbe1':'#aab4c1'}/>)}<instancedMesh ref={mesh} args={[undefined,undefined,count*27]}><boxGeometry args={[.88,.24,.9]}/><meshStandardMaterial roughness={.65}/></instancedMesh><instancedMesh ref={backs} args={[undefined,undefined,count*27]}><boxGeometry args={[.88,.72,.15]}/><meshStandardMaterial roughness={.65}/></instancedMesh></group>
+function DemoSeats({sector,onSeat,selected,interactive,row,focusRow,overview,onSector,emphasized,chosen,inventory,currency,profile}:{sector:SectorId;onSeat:(seat:Seat)=>void;selected:Seat|null;interactive:boolean;row:number;focusRow:boolean;overview:boolean;onSector:(id:SectorId,row?:number)=>void;emphasized:boolean;chosen:ReadonlySet<string>;inventory?:ReadonlyMap<string,Seat>;currency:string;profile:ClubPresentation}){
+ const {t,money}=useI18n();
+ const ref=useRef<THREE.InstancedMesh>(null);const backs=useRef<THREE.InstancedMesh>(null);const all=useMemo(()=>sectorSeats(sector),[sector]);
+ const seats=useMemo(()=>seatsWithChairs(all),[all]);
+ const bays=useMemo(()=>all.filter(seat=>seat.kind==='wheelchair_bay'),[all]);
+ const highlightPaths=useMemo(()=>focusRow?rowHighlightPaths(all,row,eneaLayout.seatSpacing):[],[all,focusRow,row]);
+ const [hovered,setHovered]=useState<Seat|null>(null);
+ const hover=interactive?hovered:null;
+ const rowStart=all.find(s=>s.row===row);
+ useEffect(()=>{if(!interactive)setHovered(null);return()=>{document.body.style.cursor='auto';};},[interactive]);
+ const colors=useRef<ReturnType<typeof createSeatColors>|null>(null);
+ useLayoutEffect(()=>{
+ if(!ref.current||!backs.current)return;
+ writeSeatTransforms(seats,ref.current,backs.current);colors.current=createSeatColors(seats,ref.current,backs.current);
+ const picking=[installSeatPicking(ref.current),installSeatPicking(backs.current)];
+ return()=>{picking.forEach(index=>index.dispose());colors.current=null;};
+ },[seats]);
+ useLayoutEffect(()=>{colors.current?.update({selectedId:selected?.id??null,hoveredId:hover?.id??null,row:focusRow?row:null,emphasized,chosen,inventory,palette:profile.colors});},[seats,selected?.id,hover?.id,focusRow,row,emphasized,chosen,inventory,profile.colors]);
+ const liveHover=hover&&inventory?.get(hover.id),hoverInfo=hover&&liveHover?{...hover,price:liveHover.price,available:liveHover.available}:hover;
+ return <group
+  onClick={interactive?e=>{e.stopPropagation();if(e.instanceId!==undefined){const seat=seats[e.instanceId];if(overview)onSector(seat.sectorId,seat.row);else{const live=inventory?.get(seat.id);onSeat(live?{...seat,price:live.price,available:live.available}:seat);}}}:undefined}
+  onPointerMove={interactive?e=>{e.stopPropagation();const seat=e.instanceId===undefined?null:seats[e.instanceId];setHovered(seat);document.body.style.cursor=seat?'pointer':'auto';}:undefined}
+  onPointerOut={interactive?()=>{setHovered(null);document.body.style.cursor='auto';}:undefined}
+ ><instancedMesh ref={ref} args={[undefined,undefined,seats.length]}><boxGeometry args={[1,layout.seatThickness,eneaLayout.seatDepth]}/><meshStandardMaterial roughness={.5}/></instancedMesh><instancedMesh ref={backs} args={[undefined,undefined,seats.length]}><boxGeometry args={[1,.56,.09]}/><meshStandardMaterial roughness={.5}/></instancedMesh>
+ {bays.map(bay=>{const live=inventory?.get(bay.id)??bay;const platform=accessiblePlatformForSeat(bay.id);const color=selected?.id===bay.id?profile.colors.selected:chosen.has(bay.id)?'#199b7a':live.available?'#7857c7':'#9aa7b7';const rowEmphasized=focusRow&&bay.row===row;return <mesh key={bay.id} position={[bay.position[0],bay.position[1]-layout.seatThickness/2+.011,bay.position[2]]} rotation={[0,bay.heading??0,0]} receiveShadow onClick={interactive?event=>{event.stopPropagation();if(overview)onSector(bay.sectorId,bay.row);else onSeat(live);}:undefined} onPointerMove={interactive?event=>{event.stopPropagation();setHovered(bay);document.body.style.cursor='pointer';}:undefined}><boxGeometry args={[platform?.width??.9,.022,platform?.depth??1.4]}/><meshStandardMaterial color={color} emissive={rowEmphasized?profile.colors.primary:'#000000'} emissiveIntensity={rowEmphasized?.45:0} roughness={.7}/></mesh>;})}
+ {highlightPaths.map((points,index)=>points.length===1
+  ?<mesh key={`${row}-${index}`} position={points[0]} rotation-x={-Math.PI/2} renderOrder={5} raycast={()=>null}><ringGeometry args={[.22,.32,24]}/><meshBasicMaterial color={profile.colors.primary} depthTest={false} depthWrite={false} toneMapped={false}/></mesh>
+  :<Line key={`${row}-${index}`} points={points} color={profile.colors.primary} lineWidth={3} depthTest={false} depthWrite={false} renderOrder={5} raycast={()=>null}/>) }
+ {focusRow&&rowStart&&<Html position={[rowStart.position[0],rowStart.position[1]+1.5,rowStart.position[2]]} center style={{pointerEvents:'none'}} zIndexRange={[6,0]}><span className="row-marker">{t('scene3d.rowMarker',{row})}</span></Html>}{hoverInfo&&<Html position={[hoverInfo.position[0],hoverInfo.position[1]+2.5,hoverInfo.position[2]]} center style={{pointerEvents:'none'}} zIndexRange={[7,0]}><div className="seat-tooltip"><strong>{t('scene3d.section',{sector:hoverInfo.sectorId})} · {t('scene3d.row',{row:hoverInfo.row})}</strong><span>{t('scene3d.seat',{seat:hoverInfo.number})}<b>{hoverInfo.available?money(Math.round(hoverInfo.price*100),currency):t('scene3d.occupied')}</b></span><small>{t(hoverInfo.kind==='wheelchair_bay'?'seatKind.wheelchair_bay':hoverInfo.kind==='companion_seat'?'seatKind.companion_seat':'seatKind.seat')} · {t(hoverInfo.available?'scene3d.pickSeat':'scene3d.viewOccupied')}</small></div></Html>}</group>
 }
-function DemoSeats({sector,onSeat,selected}:{sector:SectorId;onSeat:(seat:Seat)=>void;selected:Seat|null}){
- const ref=useRef<THREE.InstancedMesh>(null);const seats=useMemo(()=>sectorSeats(sector),[sector]);
- useEffect(()=>{if(!ref.current)return;const o=new THREE.Object3D();seats.forEach((s,i)=>{o.position.set(...s.position);o.position.y+=.4;o.updateMatrix();ref.current!.setMatrixAt(i,o.matrix);ref.current!.setColorAt(i,new THREE.Color(selected?.id===s.id?'#ffd268':s.available?'#68a8ff':'#88929c'));});ref.current.instanceMatrix.needsUpdate=true;if(ref.current.instanceColor)ref.current.instanceColor.needsUpdate=true;},[seats,selected]);
- return <instancedMesh ref={ref} args={[undefined,undefined,seats.length]} onClick={e=>{e.stopPropagation();if(e.instanceId!==undefined&&seats[e.instanceId].available)onSeat(seats[e.instanceId]);}} onPointerOver={e=>{e.stopPropagation();document.body.style.cursor='pointer';}} onPointerOut={()=>document.body.style.cursor='auto'}><boxGeometry args={[1.2,.6,1]}/><meshStandardMaterial roughness={.5}/></instancedMesh>
+function Scene(p:Props){const {gl}=useThree();
+useEffect(()=>watchContextLoss(gl.domElement,p.onUnavailable),[gl,p.onUnavailable]);
+const chosen=useMemo(()=>new Set(p.chosenIds),[p.chosenIds]);
+const [hover,setHover]=useState<SectorId|null>(null);
+return <><color attach="background" args={['#eef1f3']}/><fog attach="fog" args={['#eef1f3',260,640]}/><ambientLight intensity={.65}/><hemisphereLight args={['#e9f3ff','#8e9c8b',1.1]}/><directionalLight position={[-90,140,40]} intensity={2.5} castShadow shadow-mapSize={[2048,2048]} shadow-camera-left={-180} shadow-camera-right={180} shadow-camera-top={180} shadow-camera-bottom={-180} shadow-camera-far={500} shadow-bias={-.001}/><mesh rotation-x={-Math.PI/2} position-y={-1.5} receiveShadow><planeGeometry args={[1800,1800]}/><meshStandardMaterial color="#e0e5df"/></mesh><Box position={[0,-1,0]} size={[270,.8,236]} color="#c8d1ce"/><Box position={[0,-.5,0]} size={[258,.5,224]} color="#dfe3e2"/>
+<LandscapeTrees/>
+<Pitch/><Architecture view={p.view} side={allSectors.find(s=>s.id===p.sector)?.side??-1} roof={showRoof(p.roof,p.flying)}/>
+<AccessiblePlatforms sector={p.view==='sector'?p.sector:null} onSeat={p.onSeat} inventory={p.inventory}/>
+{allSectors.map(s=><group key={s.id}>
+{p.view==='overview'&&<Html position={sectorFrame(s.id).target.map((v,i)=>v+(i===1?6:0)) as Point} center distanceFactor={180} zIndexRange={[5,0]}><button className={`sector-label ${hover===s.id?'active':''}`} onMouseEnter={()=>setHover(s.id)} onMouseLeave={()=>setHover(null)} onClick={()=>p.onSector(s.id)}>{s.id}<span> ↗</span></button></Html>}
+<DemoSeats profile={p.profile} chosen={chosen} inventory={p.inventory} currency={p.currency??'PLN'} sector={s.id} selected={p.seat} row={p.row} onSeat={p.onSeat} onSector={p.onSector} overview={p.view==='overview'} emphasized={p.view==='overview'&&hover===s.id} interactive={p.view!=='seat'} focusRow={p.view==='sector'&&!!p.rowFocused&&p.sector===s.id}/></group>)}
+<Crowd enabled={p.crowd} view={p.view} seatId={p.seat?.id??null} flying={p.flying}/>
+<StadiumCamera {...p}/></>}
+function Unavailable({notify}:{notify:()=>void}){
+ const {t}=useI18n();
+ useEffect(()=>notify(),[notify]);
+ return <div className="webgl-error" role="alert">{t('scene3d.unavailable')}<br/>{t('scene3d.enableWebgl')}<br/>{t('scene3d.seatViewUnavailable')}</div>;
 }
-function Camera({view,seat,sector,reset}:{view:View;seat:Seat|null;sector:SectorId|null;reset:number}){
- const controls=useRef<OrbitControlsType>(null);const {camera}=useThree();const flight=useRef(true);const elapsed=useRef(0);const from=useRef(new THREE.Vector3());const fromTarget=useRef(new THREE.Vector3());const to=useRef(new THREE.Vector3());const target=useRef(new THREE.Vector3());
- useEffect(()=>{from.current.copy(camera.position);fromTarget.current.copy(controls.current?.target||new THREE.Vector3());elapsed.current=0;flight.current=true; if(view==='seat'&&seat){to.current.set(seat.position[0],seat.position[1]+1.2,seat.position[2]);target.current.set(0,1,0);}else if(view==='sector'){to.current.set(sectors.find(s=>s.id===sector)?.center||0,65,108);target.current.set(sectors.find(s=>s.id===sector)?.center||0,5,45);}else{to.current.set(148,138,168);target.current.set(0,0,0);}},[view,seat,sector,reset,camera]);
- useFrame((_,delta)=>{if(!flight.current||!controls.current)return;elapsed.current+=Math.min(delta,.05);const p=Math.min(elapsed.current/(window.matchMedia('(prefers-reduced-motion: reduce)').matches?.01:2.4),1);const t=p*p*(3-2*p);camera.position.lerpVectors(from.current,to.current,t);controls.current.target.lerpVectors(fromTarget.current,target.current,t);controls.current.update();if(p===1)flight.current=false;});
- return <OrbitControls ref={controls} makeDefault enableDamping enablePan={false} minDistance={view==='seat'?1:45} maxDistance={330} minPolarAngle={.15} maxPolarAngle={view==='seat'?Math.PI*.64:Math.PI*.47} enableZoom={view!=='seat'} onStart={()=>{flight.current=false;}} rotateSpeed={.5}/>;
+class Boundary extends Component<{children:ReactNode;notify:()=>void},{error:boolean}>{
+ state={error:false};
+ static getDerivedStateFromError(){return {error:true}}
+ render(){return this.state.error?<Unavailable notify={this.props.notify}/>:this.props.children}
 }
-function Scene(p:Props){const [hover,setHover]=useState<SectorId|null>(null);const trees=useMemo(()=>Array.from({length:65},(_,i)=>{const a=i*2.399;const r=133+(i%5)*8;return [Math.cos(a)*r,Math.sin(a)*r] as const}),[]);
-return <><color attach="background" args={['#eef1f3']}/><fog attach="fog" args={['#eef1f3',260,640]}/><ambientLight intensity={1.4}/><hemisphereLight args={['#e9f3ff','#8e9c8b',1.4]}/><directionalLight position={[-90,140,40]} intensity={2.5} castShadow shadow-mapSize={[2048,2048]} shadow-camera-left={-180} shadow-camera-right={180} shadow-camera-top={180} shadow-camera-bottom={-180} shadow-camera-far={500} shadow-bias={-.001}/><mesh rotation-x={-Math.PI/2} position-y={-1.5} receiveShadow><planeGeometry args={[1800,1800]}/><meshStandardMaterial color="#e0e5df"/></mesh><Box position={[0,-1,0]} size={[224,.8,187]} color="#c8d1ce"/><Box position={[0,-.5,0]} size={[204,.5,165]} color="#dfe3e2"/>
-{trees.map(([x,z],i)=><group key={i} position={[x,0,z]}><mesh position-y={2}><cylinderGeometry args={[.5,.7,4,5]}/><meshStandardMaterial color="#8b8e7a"/></mesh><mesh position-y={5+i%3} castShadow><icosahedronGeometry args={[3+i%3,1]}/><meshStandardMaterial color={i%2?'#8eaa91':'#a4b5a0'}/></mesh></group>)}
-<Pitch/>{[0,1,2,3].map(i=><Tier key={i} side={i}/>)}
-{[0,1,2,3].map(side=><group key={side}>{Array.from({length:side<2?9:7},(_,i)=>{const a=(i-(side<2?4:3))*15;const pos:[number,number,number]=side<2?[a,16,(side===0?1:-1)*79]:[(side===2?1:-1)*97,16,a];return <group key={i}><Box position={pos} size={[.7,33,.7]} color="#e7e9ea"/>{(p.roof||side===1||side===3)&&<Box position={[pos[0],32,pos[2]]} size={side<2?[1.1,.8,38]:[38,.8,1.1]} color="#f6f7f8"/>}</group>})}{(p.roof||side===1||side===3)&&<Box position={side<2?[0,32,(side===0?1:-1)*66]:[(side===2?1:-1)*84,32,0]} size={side<2?[128,.7,32]:[32,.7,104]} color="#f8fafc"/>}</group>)}
-{sectors.map(s=><group key={s.id}><mesh position={[s.center,8.8,53]} rotation-x={-.49} onClick={e=>{e.stopPropagation();p.onSector(s.id);}} onPointerOver={e=>{e.stopPropagation();setHover(s.id);document.body.style.cursor='pointer';}} onPointerOut={()=>{setHover(null);document.body.style.cursor='auto';}}><boxGeometry args={[33,.35,24]}/><meshStandardMaterial color={p.sector===s.id?'#3181f7':hover===s.id?'#7db5ff':'#2f72d4'} transparent opacity={p.sector===s.id?.8:hover===s.id?.6:.15} depthWrite={false}/></mesh>{p.view!=='seat'&&<Html position={[s.center,19,64]} center distanceFactor={170} zIndexRange={[5,0]}><button className={`sector-label ${p.sector===s.id?'active':''}`} onClick={()=>p.onSector(s.id)}>{s.id}<span> ↗</span></button></Html>}</group>)}{p.sector&&p.view!=='overview'&&<DemoSeats sector={p.sector} selected={p.seat} onSeat={p.onSeat}/>}
-<Camera {...p}/></>}
-class Boundary extends Component<{children:ReactNode},{error:boolean}>{state={error:false};static getDerivedStateFromError(){return {error:true}}render(){return this.state.error?<div className="webgl-error">Nie udało się uruchomić sceny 3D.<br/>Włącz WebGL w przeglądarce i odśwież stronę.</div>:this.props.children}}
-export default function Stadium(props:Props){return <Boundary><Canvas shadows dpr={[1,1.7]} camera={{position:[148,138,168],fov:43,near:.1,far:1200}} gl={{antialias:true}}><Scene {...props}/></Canvas></Boundary>}
+export default function Stadium(props:Props){const {t}=useI18n();const [available]=useState(webGL2Available);return available?<Boundary notify={props.onUnavailable}><Canvas fallback={<p>{t('scene3d.overviewFallback')}</p>} shadows dpr={[1,1.7]} camera={{position:[148,138,168],fov:43,near:.1,far:1200}} gl={{antialias:true,localClippingEnabled:true}}><Scene {...props}/></Canvas></Boundary>:<Unavailable notify={props.onUnavailable}/>}
