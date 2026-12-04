@@ -30,6 +30,11 @@ const text = {
   en: {warning: 'DEMO — NOT VALID FOR ADMISSION', section: 'Section', row: 'Row', seat: 'Seat', standard: 'Standard', reduced: 'Concession', child: 'Child', wheelchair: 'Wheelchair space', companion: 'Companion seat'},
 } as const;
 
+export function demoEventTitle(eventId: string, locale: Locale): string | null {
+  if (!isLocale(locale) || !Object.hasOwn(eventLabels, eventId)) return null;
+  return eventLabels[eventId as keyof typeof eventLabels][locale].title;
+}
+
 function ticketTypeLabel(id: string, locale: Locale): string | null {
   const labels = text[locale];
   if (id === 'standard') return labels.standard;

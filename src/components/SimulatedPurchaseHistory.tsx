@@ -1,10 +1,11 @@
 import {History, ChevronDown} from 'lucide-react';
-import type {SimulatedPurchase} from '../domain/simulatedPurchase';
+import type {LibraryReceipt} from '../domain/demoTicketLibrary';
+import {demoEventTitle} from '../domain/ticketFulfillment';
 import SimulatedTicketButton from './SimulatedTicketButton';
 import {useI18n} from './I18nProvider';
 import './simulatedPurchaseHistory.css';
 
-type Props = {receipts: readonly SimulatedPurchase[]; saved: boolean};
+type Props = {receipts: readonly LibraryReceipt[]; saved: boolean};
 
 export default function SimulatedPurchaseHistory({receipts, saved}: Props) {
   const {t, locale, money, count} = useI18n();
@@ -14,9 +15,10 @@ export default function SimulatedPurchaseHistory({receipts, saved}: Props) {
     <div className="demo-library-content">
       <p className="demo-library-hint">{t('library.hint')}</p>
       {!saved && <p className="demo-library-warning" role="status">{t('simulation.unsaved')}</p>}
-      {receipts.length ? <ol className="demo-library-list">{receipts.map(receipt => <li key={receipt.id}>
+      {receipts.length ? <ol className="demo-library-list">{receipts.map(({key, eventTitle, receipt}) => <li key={key}>
         <div className="demo-library-description">
-          <h3>{t('simulation.reference', {id: receipt.id.slice(0, 8).toUpperCase()})}</h3>
+          <h3>{demoEventTitle(receipt.eventId, locale) ?? eventTitle}</h3>
+          <span>{t('simulation.reference', {id: receipt.id.slice(0, 8).toUpperCase()})}</span>
           <time dateTime={receipt.createdAt}>{dates.format(new Date(receipt.createdAt))}</time>
           <span>{t('library.items', {count: receipt.items.length})}</span>
         </div>

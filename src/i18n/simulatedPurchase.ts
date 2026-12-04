@@ -1,6 +1,6 @@
 export const simulatedPurchasePl = {
   'library.title': 'Moje bilety demo',
-  'library.hint': 'Do 20 ostatnich zakupów demo na to wydarzenie. Zapisane tylko w tej przeglądarce; wyczyszczenie jej danych usuwa bilety. Dokumenty nie uprawniają do wejścia.',
+  'library.hint': 'Do 20 ostatnich zakupów demo na każde wydarzenie. Zapisane tylko w tej przeglądarce; wyczyszczenie jej danych usuwa bilety. Dokumenty nie uprawniają do wejścia.',
   'library.items': 'Liczba miejsc: {count}',
   'library.empty': 'Po potwierdzeniu zakupu demo znajdziesz tutaj swoje bilety.',
   'simulation.start': 'Potwierdź zakup demo',
@@ -18,7 +18,7 @@ export const simulatedPurchasePl = {
 } as const;
 export const simulatedPurchaseEn: Record<keyof typeof simulatedPurchasePl, string> = {
   'library.title': 'My demo tickets',
-  'library.hint': 'Up to 20 recent demo purchases for this event. Saved only in this browser; clearing its data removes the tickets. Documents do not grant admission.',
+  'library.hint': 'Up to 20 recent demo purchases per event. Saved only in this browser; clearing its data removes the tickets. Documents do not grant admission.',
   'library.items': 'Number of seats: {count}',
   'library.empty': 'Your tickets will appear here after you confirm a demo purchase.',
   'simulation.start': 'Confirm demo purchase',

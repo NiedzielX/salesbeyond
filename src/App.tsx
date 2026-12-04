@@ -24,6 +24,7 @@ import Basket from './components/Basket';
 import SimulatedPurchasePanel from './components/SimulatedPurchasePanel';
 import SimulatedPurchaseHistory from './components/SimulatedPurchaseHistory';
 import {createSimulatedPurchase,createLocalSimulatedPurchase,readSimulatedPurchases,mergeSimulatedPurchases,saveSimulatedPurchase,type SimulatedPurchase} from './domain/simulatedPurchase';
+import {readDemoTicketLibrary} from './domain/demoTicketLibrary';
 import SeatFilters from './components/SeatFilters';
 import GroupFinder from './components/GroupFinder';
 import SeatShare from './components/SeatShare';
@@ -74,6 +75,11 @@ export function EventExperience({previewInventory,event,routeSeatId,checkoutHint
  const [crowd,setCrowd]=useState(false);
  const seatNavigation=useMemo(()=>createSeatNavigationIndex(inventory),[inventory]);
  const [purchaseHistory,setPurchaseHistory]=useState<readonly SimulatedPurchase[]>(()=>{if(previewMode)return [];try{return readSimulatedPurchases(window.localStorage,event.id);}catch{return [];}});
+ const libraryReceipts=useMemo(()=>{
+  if(previewMode)return [];
+  try{return readDemoTicketLibrary(window.localStorage,eventCatalog,event.id,purchaseHistory);}
+  catch{return purchaseHistory.map(receipt=>({key:`${event.id}:${receipt.id}`,eventTitle:event.title,receipt}));}
+ },[previewMode,event.id,event.title,purchaseHistory]);
  const [purchase,setPurchase]=useState<SimulatedPurchase|null>(()=>purchaseHistory[0]??null);
  const [purchaseSaved,setPurchaseSaved]=useState(true);
  const [purchaseFocus,setPurchaseFocus]=useState(0);
@@ -389,7 +395,7 @@ export function EventExperience({previewInventory,event,routeSeatId,checkoutHint
  {(sessionNotice||routeNotice)&&<div className="session-notice" role="status"><span>{routeNotice||sessionNotice}</span>{sessionNotice&&!routeNotice&&<button aria-label={t('session.dismiss')} onClick={dismissSessionNotice}><X size={14}/></button>}</div>}
  <div className="club-workspace-entry"><a href={`/?${new URLSearchParams({workspace:'club',club:presentation.id,event:event.id,lang:locale})}`}>{t('workspace.nav')} <ArrowUpRight size={14} aria-hidden="true"/></a></div>
  {!previewMode&&<EventChooser event={event} status={eventStatus} locked={eventSwitchLocked} holdLocked={!!serverHold&&!checkoutLocked} legacyOnly={localRenderer} onChange={onEventChange}/>}
- {!previewMode&&<SimulatedPurchaseHistory receipts={purchaseHistory} saved={purchaseSaved}/>}
+ {!previewMode&&<SimulatedPurchaseHistory receipts={libraryReceipts} saved={purchaseSaved}/>}
  {!previewMode&&!localRenderer&&checkout.state.mode==='sandbox'&&<BuyerOrdersPanel event={event} canResumeOrderId={canResumeOrderId} resumeBusy={!!checkout.state.operation} onResume={resumeOrder}/>}
  {checkoutLocked&&checkout.state.mode!=='loading'&&<p className="search-empty" role="status">{t('checkout.locked')}</p>}
  {eventMessage&&<p className="search-empty" role="status">{eventMessage}</p>}
