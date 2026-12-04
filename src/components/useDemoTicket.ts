@@ -2,7 +2,7 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import {createDemoTicketFlow} from '../domain/demoTicketFlow.ts';
 import {ticketToSvg} from '../domain/ticketFulfillment.ts';
 import type {Locale} from '../domain/locale.ts';
-import {createCheckoutClient} from '../integrations/checkoutClient.ts';
+import {createBuyerOrdersClient} from '../integrations/buyerOrdersClient.ts';
 
 export function useDemoTicket(eventId: string, orderId: string | null, locale: Locale) {
   const flow = useRef<ReturnType<typeof createDemoTicketFlow> | null>(null);
@@ -13,7 +13,7 @@ export function useDemoTicket(eventId: string, orderId: string | null, locale: L
 
   useEffect(() => {
     const controller = createDemoTicketFlow({
-      client: createCheckoutClient(), eventId, orderId, locale,
+      client: createBuyerOrdersClient(), eventId, orderId, locale,
       onDownload(ticket, signal) {
         signal.throwIfAborted();
         const url = URL.createObjectURL(new Blob([ticketToSvg(ticket)], {type: 'image/svg+xml;charset=utf-8'}));

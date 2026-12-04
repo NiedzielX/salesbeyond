@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createDemoTicketFlow} from './demoTicketFlow.ts';
 import type {CheckoutOrder, CheckoutStatus} from './checkout.ts';
+import type {BuyerTicketOrder} from './buyerOrders.ts';
 
 const id = '10000000-0000-4000-8000-000000000001';
 const order: CheckoutOrder = {
@@ -10,7 +11,7 @@ const order: CheckoutOrder = {
   items: [{seatId: '101-1-1', ticketTypeId: 'standard', priceMinor: 6501}],
   expiresAt: '2026-11-30T15:00:00.000Z',
 };
-function fixture(get: (eventId: string, orderId: string, signal: AbortSignal) => Promise<CheckoutOrder>) {
+function fixture(get: (eventId: string, orderId: string, signal: AbortSignal) => Promise<BuyerTicketOrder>) {
   const outputs: string[] = [];
   const flow = createDemoTicketFlow({client: {get}, eventId: order.eventId, orderId: id, locale: 'pl',
     onDownload: ticket => {outputs.push('download:' + ticket.total);},
@@ -107,4 +108,18 @@ test('missing order does not call API; output errors clear document and allow re
     client: {get: async () => order}, onDownload() {throw new Error('Download blocked');}, onPrint() {}});
   await flow.download(); assert.equal(flow.getState().ticket, null); assert.equal(flow.getState().error, true);
   await flow.open(); assert.ok(flow.getState().ticket); assert.equal(flow.getState().error, false); flow.dispose();
+});
+
+
+test('ticket reader needs only the private-field-free paid snapshot', async () => {
+  const minimal: BuyerTicketOrder = {id:order.id,eventId:order.eventId,status:order.status,
+    currency:order.currency,subtotalMinor:order.subtotalMinor,items:order.items};
+  let reads=0;
+  const {flow,outputs}=fixture(async()=>{reads++;return minimal;});
+  await flow.open();
+  await flow.download();
+  await flow.print();
+  assert.equal(reads,3);
+  assert.ok(flow.getState().ticket);
+  assert.equal(outputs.length,2);
 });

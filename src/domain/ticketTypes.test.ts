@@ -23,7 +23,7 @@ test('ticket pricing consumes an event-projected or live base exactly once and p
 test('eventy mają odseparowane polityki i całkowitoliczbowe cenniki typów demo', () => {
   const [eventA,eventB] = eventCatalog;
   assert.deepEqual(eventA.selectionPolicy,{minSeats:1,maxSeats:10,companionPolicy:'requires_pair'});
-  assert.deepEqual(eventB.selectionPolicy,{minSeats:2,maxSeats:6,companionPolicy:'optional'});
+  assert.deepEqual(eventB.selectionPolicy,{minSeats:1,maxSeats:6,companionPolicy:'optional'});
   assert.deepEqual(eventA.ticketTypes.map(({id})=>id),['standard','reduced','child']);
   assert.equal(ticketPriceMinor(eventA,seat,'standard')-ticketPriceMinor(eventA,seat,'child'),2000);
   assert.equal(ticketPriceMinor(eventB,seat,'standard')-ticketPriceMinor(eventB,seat,'child'),3000);
@@ -40,10 +40,14 @@ test('przypisania obejmują tylko fotele w koszyku i dozwolone typy wydarzenia',
   ]);
 });
 
-test('minimum nie blokuje pustego wyboru, ale blokuje niepełny koszyk',()=>{
-  const event=eventCatalog[1];
-  assert.equal(selectionPolicyIssue(event,0),null);
-  assert.equal(selectionPolicyIssue(event,1),'below_minimum');
-  assert.equal(selectionPolicyIssue(event,2),null);
-  assert.equal(selectionPolicyIssue(event,7),'seat_limit');
+test('pojedyncze miejsce jest dozwolone dla eventu B, a jawna polityka minimum nadal blokuje niepełny koszyk',()=>{
+  const eventB=eventCatalog[1];
+  const eventWithPairMinimum={...eventB,selectionPolicy:{...eventB.selectionPolicy,minSeats:2}};
+  assert.equal(selectionPolicyIssue(eventB,0),null);
+  assert.equal(selectionPolicyIssue(eventB,1),null);
+  assert.equal(selectionPolicyIssue(eventB,2),null);
+  assert.equal(selectionPolicyIssue(eventWithPairMinimum,0),null);
+  assert.equal(selectionPolicyIssue(eventWithPairMinimum,1),'below_minimum');
+  assert.equal(selectionPolicyIssue(eventWithPairMinimum,2),null);
+  assert.equal(selectionPolicyIssue(eventWithPairMinimum,7),'seat_limit');
 });

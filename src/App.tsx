@@ -14,12 +14,16 @@ import ExperienceHeader from './components/ExperienceHeader';
 import RowActions from './components/RowActions';
 import AccessibleSeatNotice from './components/AccessibleSeatNotice';
 import SeatPreviewCard from './components/SeatPreviewCard';
+import SeatPurchaseBar from './components/SeatPurchaseBar';
 import {useI18n} from './components/I18nProvider';
 import {useSeatComparison} from './components/useSeatComparison';
 import {capturePresentationKey, COMPARISON_LIMIT, matchingCapture, type SeatCapture, type SeatCaptureContext} from './domain/seatComparison';
 import {useClubPresentation} from './components/useClubPresentation';
 const localRenderer=new URLSearchParams(window.location.search).get('renderer')==='local';
 import Basket from './components/Basket';
+import SimulatedPurchasePanel from './components/SimulatedPurchasePanel';
+import SimulatedPurchaseHistory from './components/SimulatedPurchaseHistory';
+import {createSimulatedPurchase,createLocalSimulatedPurchase,readSimulatedPurchases,mergeSimulatedPurchases,saveSimulatedPurchase,type SimulatedPurchase} from './domain/simulatedPurchase';
 import SeatFilters from './components/SeatFilters';
 import GroupFinder from './components/GroupFinder';
 import SeatShare from './components/SeatShare';
@@ -28,6 +32,7 @@ import {useCartReservation} from './components/useCartReservation';
 import {cartHoldStorageKey,cartIsLocked,readCartAttempt,type CartEdit} from './domain/cartReservation';
 import {useCheckout} from './components/useCheckout';
 import CheckoutPanel from './components/CheckoutPanel';
+import BuyerOrdersPanel from './components/BuyerOrdersPanel';
 import {checkoutAttemptStorageKey,checkoutStorageKey} from './domain/checkoutFlow';
 import {isCheckoutId} from './integrations/checkoutClient';
 import {useSectionInventory} from './components/useSectionInventory';
@@ -47,16 +52,17 @@ import {serviceBackedSection} from './domain/inventorySource';
 import {normalizeTicketTypeAssignments,selectionPolicyIssue} from './domain/ticketTypes';
 import {accessibleAddition,pairedRemovalIds} from './domain/seatAccessibility';
 import { allSectors, stands, seatsInRow, sectorSeats, sectorRows, rows, type SectorId, type Seat } from './data/stadium';
-type ExperienceProps={event:DemoEvent;routeSeatId:string|null;checkoutHint:string|null;routeRevision:number;routeNotice:string;onEventChange:(eventId:string)=>void;onHoldLock:(locked:boolean)=>void;onRouteSeatChange:(seatId:string|null)=>void};
-function EventExperience({event,routeSeatId,checkoutHint,routeRevision,routeNotice,onEventChange,onHoldLock,onRouteSeatChange}:ExperienceProps){
- const {t,money}=useI18n();
+type ExperienceProps={previewInventory?:readonly Seat[];event:DemoEvent;routeSeatId:string|null;checkoutHint:string|null;routeRevision:number;routeNotice:string;onEventChange:(eventId:string)=>void;onHoldLock:(locked:boolean)=>void;onRouteSeatChange:(seatId:string|null)=>void};
+export function EventExperience({previewInventory,event,routeSeatId,checkoutHint,routeRevision,routeNotice,onEventChange,onHoldLock,onRouteSeatChange}:ExperienceProps){
+ const previewMode=previewInventory!==undefined;
+ const {t,money,locale}=useI18n();
  const presentation=useClubPresentation();
- const inventory=useMemo(()=>seatsForEvent(event.id,localRenderer),[event.id]);
+ const inventory=useMemo(()=>previewInventory??seatsForEvent(event.id,localRenderer),[previewInventory,event.id]);
  const catalogById=useMemo(()=>new Map(inventory.map(seat=>[seat.id,seat] as const)),[inventory]);
  const resolveCatalog=useCallback((id:string)=>catalogById.get(id)??null,[catalogById]);
- const {initial,notice:sessionNotice,dismiss:dismissSessionNotice,save:saveSession}=useFanSession(event.id,localRenderer,resolveCatalog);
+ const {initial,notice:sessionNotice,dismiss:dismissSessionNotice,save:saveSession}=useFanSession(event.id,localRenderer,resolveCatalog,previewMode);
  const [{sector,seat:previewSeat,row,view,rowFocused},dispatch]=useReducer(selectionReducer,initial.selection);
- const appliedRouteRevision=useRef(routeRevision);
+ const appliedRouteRevision=useRef(previewMode?-1:routeRevision);
  const suppressRouteEcho=useRef(false);
  const [roof,setRoof]=useState(true);const [reset,setReset]=useState(0);const [tour,setTour]=useState(false);const [info,setInfo]=useState(false);const [full,setFull]=useState(false);const [flying,setFlying]=useState(initial.surface==='3d'&&initial.selection.view!=='overview');const container=useRef<HTMLDivElement>(null);const panel=useRef<HTMLDivElement>(null);const modal=useRef<HTMLElement>(null);const viewport=useRef<HTMLDivElement>(null);const seatHeading=useRef<HTMLHeadingElement>(null);const previousSeatButton=useRef<HTMLButtonElement>(null);const nextSeatButton=useRef<HTMLButtonElement>(null);const navigationIntent=useRef<'previous'|'next'|null>(null);
  const [controlNotice,setControlMessage]=useState<UiMessage|null>(null);const controlMessage=renderUiMessage(controlNotice,t);
@@ -67,15 +73,37 @@ function EventExperience({event,routeSeatId,checkoutHint,routeRevision,routeNoti
  const [sceneTouchMode,setSceneTouchMode]=useState<SceneTouchMode>('page');
  const [crowd,setCrowd]=useState(false);
  const seatNavigation=useMemo(()=>createSeatNavigationIndex(inventory),[inventory]);
- const checkout=useCheckout(event.id,!localRenderer,checkoutHint);
+ const [purchaseHistory,setPurchaseHistory]=useState<readonly SimulatedPurchase[]>(()=>{if(previewMode)return [];try{return readSimulatedPurchases(window.localStorage,event.id);}catch{return [];}});
+ const [purchase,setPurchase]=useState<SimulatedPurchase|null>(()=>purchaseHistory[0]??null);
+ const [purchaseSaved,setPurchaseSaved]=useState(true);
+ const [purchaseFocus,setPurchaseFocus]=useState(0);
+ const [purchaseBusy,setPurchaseBusy]=useState(false);
+ const purchaseGuard=useRef(false);
+ const checkout=useCheckout(event.id,!localRenderer&&!previewMode,checkoutHint);
  const hasSeat=useCallback((id:string)=>catalogById.has(id),[catalogById]);
- const reservation=useCartReservation(event.id,!localRenderer,hasSeat);
+ const reservation=useCartReservation(event.id,!localRenderer&&!previewMode,hasSeat);
  const reservationState=reservation.state;
  const order=checkout.state.order;
  const pendingOrder=order?.status==='pending_payment'?order:null;
  const checkoutLocked=checkout.state.locked||order?.status==='review_required';
- const cartLocked=!localRenderer&&cartIsLocked(reservationState);
- const editsLocked=checkoutLocked||cartLocked;
+ const canResumeOrderId=!localRenderer&&checkout.state.mode==='sandbox'&&pendingOrder&&
+  !reservationState.operation&&!reservationState.recovery?pendingOrder.id:null;
+ async function resumeOrder(id:string):Promise<boolean>{
+  const before=checkout.getState(),cartBefore=reservation.getState();
+  const current=before.order;
+  if(localRenderer||before.mode!=='sandbox'||before.operation||cartBefore.operation||cartBefore.recovery||
+   current?.id!==id||current.eventId!==event.id||current.status!=='pending_payment')return false;
+  const verified=await checkout.refreshPendingOrder(id,current.holdId);
+  const after=checkout.getState(),cartAfter=reservation.getState();
+  if(!verified||after.order!==verified||after.operation||after.error||cartAfter.operation||cartAfter.recovery||
+   verified.eventId!==event.id||verified.id!==id||verified.holdId!==current.holdId||
+   verified.status!=='pending_payment'||!verified.checkoutUrl||!verified.expiresAt||
+   Date.parse(verified.expiresAt)<=Date.now())return false;
+  window.location.assign(verified.checkoutUrl);
+  return true;
+ }
+ const cartLocked=!previewMode&&!localRenderer&&cartIsLocked(reservationState);
+ const editsLocked=checkoutLocked||cartLocked||purchaseBusy;
  const serverHold=reservationState.hold;
  const sourceHoldTransferred=!!serverHold&&serverHold.id===order?.holdId&&order.expiresAt!==null;
  const ownHold=sourceHoldTransferred?null:serverHold;
@@ -100,10 +128,11 @@ function EventExperience({event,routeSeatId,checkoutHint,routeRevision,routeNoti
  const ownedItems=pendingOrder?.items??ownHold?.items;
  const ownedIds=useMemo(()=>ownedItems?.map(item=>item.seatId)??[],[ownedItems]);
  const ownedSet=useMemo(()=>new Set(ownedIds),[ownedIds]);
- const liveInventory=!localRenderer&&(reservationState.mode==='service'||!!serverHold);
+ const liveInventory=!previewMode&&!localRenderer&&(reservationState.mode==='service'||!!serverHold);
  const sectionInventory=useSectionInventory(inventory,liveInventory,sector,ownedIds,
   `${serverHold?.id??''}:${order?.id??''}:${order?.status??''}:${reservationState.error??''}`,undefined,event.id);
- const overlays=useMemo(()=>new Map(Object.values(sectionInventory.snapshot.bySection).flatMap(seats=>seats.map(s=>[s.id,s] as const))),[sectionInventory.snapshot]);
+ const liveOverlays=useMemo(()=>new Map(Object.values(sectionInventory.snapshot.bySection).flatMap(seats=>seats.map(s=>[s.id,s] as const))),[sectionInventory.snapshot]);
+ const overlays=useMemo(()=>previewMode?new Map(inventory.map(s=>[s.id,s] as const)):liveOverlays,[previewMode,inventory,liveOverlays]);
  const resolveCurrent=useCallback((id:string)=>overlays.get(id)??resolveCatalog(id),[overlays,resolveCatalog]);
  const seat=useMemo(()=>previewSeat?(overlays.get(previewSeat.id)??previewSeat):null,[previewSeat,overlays]);
  const ruleInventory=useMemo(()=>inventory.map(s=>{
@@ -206,7 +235,7 @@ function EventExperience({event,routeSeatId,checkoutHint,routeRevision,routeNoti
   else seatHeading.current?.focus({preventScroll:true});
  },[seat?.id]);
  useEffect(()=>{if(!tour)return;advanceNavigation();dispatch({type:'reset'});setFlying(true);setReset(r=>r+1);return scheduleTour(action=>{advanceNavigation();dispatch(action);setFlying(true)},()=>setTour(false))},[tour,advanceNavigation]);
- useEffect(()=>{const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape'){if(comparisonOpen){closeComparison();return;}if(!info&&!review&&view==='seat')backToRow();setTour(false);setInfo(false);setReview(false);}};const onFull=()=>setFull(!!document.fullscreenElement);window.addEventListener('keydown',onKey);document.addEventListener('fullscreenchange',onFull);return()=>{window.removeEventListener('keydown',onKey);document.removeEventListener('fullscreenchange',onFull)}},[backToRow,view,info,review,comparisonOpen,closeComparison]);
+ useEffect(()=>{const onKey=(e:KeyboardEvent)=>{if(e.defaultPrevented)return;if(e.key==='Escape'){if(comparisonOpen){closeComparison();return;}if(!info&&!review&&view==='seat')backToRow();setTour(false);setInfo(false);setReview(false);}};const onFull=()=>setFull(!!document.fullscreenElement);window.addEventListener('keydown',onKey);document.addEventListener('fullscreenchange',onFull);return()=>{window.removeEventListener('keydown',onKey);document.removeEventListener('fullscreenchange',onFull)}},[backToRow,view,info,review,comparisonOpen,closeComparison]);
  useEffect(()=>{
  if(!info&&!review)return;
  const opener=document.activeElement instanceof HTMLElement?document.activeElement:null;
@@ -250,6 +279,7 @@ function EventExperience({event,routeSeatId,checkoutHint,routeRevision,routeNoti
   void updateBasket('remove',target,uiMessage(basketIds.length-target.length>1?'notice.removedPair':'notice.removedSeat'));
  }
  function addSeat(){
+  if(previewMode)return;
   if(!seat||editsLocked)return;
   if(basketIds.includes(seat.id)){removeSeat(seat.id);return;}
   const addition=accessibleAddition(seat,resolveCurrent,event.selectionPolicy.companionPolicy);
@@ -268,23 +298,64 @@ function EventExperience({event,routeSeatId,checkoutHint,routeRevision,routeNoti
   return updateBasket('add',result.ids,uiMessage('notice.addedGroup',{count:group.length,sector:group[0].sectorId,row:group[0].row}));
  }
  const policyIssue=selectionPolicyIssue(event,basket.length);
- const validCheckout=!!ownHold&&eventStatus==='open'&&ownHold.items.every(item=>!!item.ticketTypeId)&&
-  ownHold.id!==order?.holdId&&checkout.state.mode==='sandbox'&&!editsLocked&&!policyIssue;
- function reviewBasket(){
-  if(editsLocked||checkout.isLocked())return;
+ const unresolvedDemoClear=useMemo(()=>{
+  if(!purchase?.sourceHoldId||reservationState.recovery!=='mutation')return false;
+  try{const attempt=readCartAttempt(window.sessionStorage,event.id);return attempt?.edit==='clear'&&attempt.input.expectedHoldId===purchase.sourceHoldId;}catch{return false;}
+ },[purchase,reservationState.recovery,reservationState.operation,event.id]);
+ const samePurchaseHold=!!purchase?.sourceHoldId&&purchase.sourceHoldId===ownHold?.id;
+ const validCheckout=!!ownHold&&eventStatus==='open'&&ownHold.status==='active'&&
+  Number.isFinite(Date.parse(ownHold.expiresAt))&&Date.parse(ownHold.expiresAt)>Date.now()&&
+  !checkout.state.operation&&!editsLocked&&!policyIssue&&!samePurchaseHold;
+ async function releaseDemoHold(receipt:SimulatedPurchase){
+  if(localRenderer||!receipt.sourceHoldId||purchaseGuard.current)return;
+  purchaseGuard.current=true;setPurchaseBusy(true);
+  try{
+   let current=reservation.getState();
+   // Only replay this receipt's exact clear. A newer/unknown edit belongs to the cart.
+   let attempt:ReturnType<typeof readCartAttempt>=null;
+   try{attempt=readCartAttempt(window.sessionStorage,event.id);}catch{/* Existing cart recovery remains visible. */}
+   if(current.recovery==='mutation'&&attempt?.edit==='clear'&&attempt.input.expectedHoldId===receipt.sourceHoldId){
+    await reservation.retry();current=reservation.getState();
+   }else if(!current.operation&&current.recovery!=='mutation'){
+    if(current.recovery==='read'||current.mode==='unavailable'){
+     if(attempt&&(attempt.edit!=='clear'||attempt.input.expectedHoldId!==receipt.sourceHoldId))return;
+     await reservation.retry();
+    }else await reservation.refresh();
+    current=reservation.getState();
+   }
+   if(current.hold?.id!==receipt.sourceHoldId||cartIsLocked(current)||checkout.getState().operation||checkout.isLocked())return;
+   await reservation.edit('clear',[],false);
+  }finally{purchaseGuard.current=false;setPurchaseBusy(false);}
+ }
+ async function reviewBasket(){
+  if(purchaseGuard.current||editsLocked||checkout.isLocked()||checkout.getState().operation)return;
+  let receipt:SimulatedPurchase|null=null;
   if(!localRenderer){
-   const current=reservation.getState();
-   const hold=current.hold;
-   if(!validCheckout||cartIsLocked(current)||!hold||hold.id!==ownHold?.id||Date.parse(hold.expiresAt)<=Date.now())return;
-   if(selectionPolicyIssue(event,hold.items.length))return;
-   void checkout.start(hold);
-   return;
+   const current=reservation.getState(),hold=current.hold;
+   if(cartIsLocked(current)||eventStatus!=='open'||!hold||hold.id!==ownHold?.id)return;
+   const previous=purchaseHistory.find(receipt=>receipt.sourceHoldId===hold.id);
+   if(previous){setPurchase(previous);setPurchaseFocus(v=>v+1);return;}
+   receipt=createSimulatedPurchase(event,hold);
+  }else{
+   const checked=reconcileBasket(basket,resolveCurrent);
+   if(checked.changed){demoCart({type:'replace',ids:checked.seats.map(s=>s.id)});setBasketMessage(checked.discarded?uiMessage('notice.catalogDiscarded'):uiMessage('notice.catalogPrice'));return;}
+   const allowed=checkAddition([]);if(!allowed.ok){reportRule(allowed.reason);return;}
+   receipt=createLocalSimulatedPurchase(event,basket.map(item=>({seatId:item.id,ticketTypeId:ticketTypeBySeat[item.id]??event.defaultTicketTypeId,priceMinor:ticketPriceMinor(event,item,ticketTypeBySeat[item.id]),kind:item.kind})));
   }
-  const checked=reconcileBasket(basket,resolveCurrent);
-  if(checked.changed){demoCart({type:'replace',ids:checked.seats.map(s=>s.id)});setBasketMessage(checked.discarded?uiMessage('notice.catalogDiscarded'):uiMessage('notice.catalogPrice'));return;}
-  const allowed=checkAddition([]);if(!allowed.ok){reportRule(allowed.reason);return;}
-  if(policyIssue==='below_minimum'){const message=uiMessage('notice.minimum',{min:event.selectionPolicy.minSeats});setBasketMessage(message);setControlMessage(message);return;}
-  setTour(false);setInfo(false);setReview(true);
+  if(!receipt){setBasketMessage(uiMessage('simulation.invalid'));return;}
+  // Persist the immutable demo receipt before releasing any server hold.
+  let saved=false;
+  try{saved=saveSimulatedPurchase(window.localStorage,receipt,purchaseHistory);}catch{/* Still downloadable for this session. */}
+  let history=mergeSimulatedPurchases(purchaseHistory,receipt);
+  if(saved){try{history=readSimulatedPurchases(window.localStorage,event.id);}catch{saved=false;}}
+  const confirmed=history.find(item=>item.id===receipt.id||receipt.sourceHoldId!==null&&item.sourceHoldId===receipt.sourceHoldId)??receipt;
+  setPurchaseHistory(history);setPurchase(confirmed);setPurchaseSaved(saved);setPurchaseFocus(v=>v+1);setBasketMessage(null);
+  setTour(false);setInfo(false);setReview(false);
+  if(localRenderer){
+   purchaseGuard.current=true;
+   try{demoCart({type:'replace',ids:[]});await Promise.resolve();}
+   finally{purchaseGuard.current=false;}
+  }else await releaseDemoHold(confirmed);
  }
  async function retryBasket(){
   if(reservation.getState().orderBlocked){await recoverOrder();return;}
@@ -303,19 +374,23 @@ function EventExperience({event,routeSeatId,checkoutHint,routeRevision,routeNoti
  const filterSummaries=sector?summaries.filter(s=>s.id===sector):summaries;
  const filterTotals=filterSummaries.reduce((sum,s)=>({matching:sum.matching+s.matching,total:sum.total+s.total}),{matching:0,total:0});
  const availableRows=sector?sectorRows(sector):Array.from({length:rows},(_,i)=>i+1);
- const liveSeat=seat?overlays.get(seat.id):null;
+ const liveSeat=!previewMode&&seat?liveOverlays.get(seat.id):null;
  const seatAvailability=seat&&ownedSet.has(seat.id)?'own':liveSeat?.inventoryStatus==='held'?'held':seat?.available?(liveSeat?'availableLive':'availableDemo'):'unavailable';
  const visibleSeats=sector?seatsInRow(sector,row).map(s=>overlays.get(s.id)??resolveCatalog(s.id)??s):[];
  const seatGridTabId=visibleSeats.some(candidate=>candidate.id===seat?.id)?seat!.id:visibleSeats[0]?.id;
  const touchControl=sceneTouchControl(sceneTouchMode);
  const previewInBasket=!!seat&&basketIds.includes(seat.id);
+ const selectedPriceMinor=liveSeat?.priceMinor??Math.round((seat?.price??0)*100);
  const demoTotalMinor=demoBasket.reduce((sum,item)=>sum+ticketPriceMinor(event,item,ticketTypeBySeat[item.id]),0);
  const comparisonNotice=comparison.saving?t('compare.saving'):comparison.notice?t(`compare.${comparison.notice}`,{max:COMPARISON_LIMIT}):'';
  return <div className="app" data-club={presentation.id} ref={container} style={{'--club-primary':presentation.colors.primary,'--club-primary-contrast':presentation.colors.primaryContrast,'--club-focus':presentation.colors.focus,'--club-seat':presentation.colors.seat,'--club-selected':presentation.colors.selected,'--club-surface':presentation.colors.surface} as CSSProperties}>
  <ExperienceHeader onAbout={()=>{setTour(false);setInfo(true)}}/>
  <main>
  {(sessionNotice||routeNotice)&&<div className="session-notice" role="status"><span>{routeNotice||sessionNotice}</span>{sessionNotice&&!routeNotice&&<button aria-label={t('session.dismiss')} onClick={dismissSessionNotice}><X size={14}/></button>}</div>}
- <EventChooser event={event} status={eventStatus} locked={eventSwitchLocked} holdLocked={!!serverHold&&!checkoutLocked} legacyOnly={localRenderer} onChange={onEventChange}/>
+ <div className="club-workspace-entry"><a href={`/?${new URLSearchParams({workspace:'club',club:presentation.id,event:event.id,lang:locale})}`}>{t('workspace.nav')} <ArrowUpRight size={14} aria-hidden="true"/></a></div>
+ {!previewMode&&<EventChooser event={event} status={eventStatus} locked={eventSwitchLocked} holdLocked={!!serverHold&&!checkoutLocked} legacyOnly={localRenderer} onChange={onEventChange}/>}
+ {!previewMode&&<SimulatedPurchaseHistory receipts={purchaseHistory} saved={purchaseSaved}/>}
+ {!previewMode&&!localRenderer&&checkout.state.mode==='sandbox'&&<BuyerOrdersPanel event={event} canResumeOrderId={canResumeOrderId} resumeBusy={!!checkout.state.operation} onResume={resumeOrder}/>}
  {checkoutLocked&&checkout.state.mode!=='loading'&&<p className="search-empty" role="status">{t('checkout.locked')}</p>}
  {eventMessage&&<p className="search-empty" role="status">{eventMessage}</p>}
  <SeatFilters liveScope={scopeLive} avoidSingles={avoidSingles} onAvoidSingles={value=>{if(!editsLocked&&!checkout.isLocked())setAvoidSingles(value);}} selectionLocked={editsLocked} filters={filters} matching={filterTotals.matching} total={filterTotals.total} scope={sector?t('browse.block',{sector}):standName} onChange={setFilters}/>
@@ -344,24 +419,27 @@ function EventExperience({event,routeSeatId,checkoutHint,routeRevision,routeNoti
   <div className="compare-notice" role="status">{comparisonNotice}</div>
  </div>
  {view==='seat'&&seat&&<AccessibleSeatNotice kind={seat.kind}/>}
- <div className="panel-content" ref={panel} tabIndex={-1} aria-label={t('browse.summary')}>{view==='seat'&&seat?<><SeatPreviewCard seat={seat} surface={surface} unavailable={unavailable} live={!!liveSeat} currency={event.currency} priceMinor={liveSeat?.priceMinor??Math.round(seat.price*100)} availability={seatAvailability} image={activeCapture?.image??null}/><button className="primary-button add-to-basket" disabled={editsLocked||!previewInBasket&&(!seat.available||!!eventMessage||basket.length>=event.selectionPolicy.maxSeats)} onClick={addSeat}><Ticket size={16}/>{reservationState.operation==='add'?t('basket.adding'):reservationState.operation==='remove'?t('basket.removing'):previewInBasket?t('preview.remove'):!seat.available?t('preview.occupied'):eventMessage?t(eventStatus==='sold-out'?'preview.eventSoldOut':'preview.eventClosed'):basket.length>=event.selectionPolicy.maxSeats?t('preview.limit',{max:event.selectionPolicy.maxSeats}):t('preview.add')}</button>{!localRenderer&&(previewInBasket||reservationState.recovery||reservationState.error)&&<button type="button" className="basket-jump" onClick={()=>{const target=document.getElementById('basket');target?.focus({preventScroll:true});target?.scrollIntoView({block:'start'});}}>{t('basket.open')} <ArrowRight size={14} aria-hidden="true"/></button>}<SeatShare key={`${event.id}:${seat.id}`} id={seat.id} legacyOnly={localRenderer} eventId={event.id} resolve={resolveCatalog}/>{surface==='map'&&!unavailable&&<button className="primary-button view-seat-3d" onClick={enter3d}><Eye size={16}/>{t('preview.view3d')}</button>}<button className="primary-button" onClick={backToRow}><ArrowLeft size={16}/>{t('row.back',{row})}</button><div className="seat-note" aria-live="polite"><Eye size={14}/>{surface==='map'?t('preview.mapSelected'):unavailable?t('preview.unavailable3d'):flying?t('preview.flying'):localRenderer&&!arrived?t('preview.interrupted'):t('preview.geometry')}</div>{localRenderer&&surface==='3d'&&!unavailable&&!flying&&!arrived&&<button className="retry-view" onClick={()=>{setTour(false);setFlying(true);setReset(value=>value+1)}}>{t('preview.retry')} <Eye size={13}/></button>}</>:<><SeatBrowser sector={sector} unavailable={unavailable} legacyOnly={localRenderer} surface={surface} currency={event.currency}
+ <div className="panel-content" ref={panel} tabIndex={-1} aria-label={t('browse.summary')}>{view==='seat'&&seat?<><SeatPreviewCard seat={seat} surface={surface} unavailable={unavailable} live={!!liveSeat} currency={event.currency} priceMinor={selectedPriceMinor} availability={seatAvailability} image={activeCapture?.image??null} hidePrice/>{!localRenderer&&(previewInBasket||reservationState.recovery||reservationState.error)&&<button type="button" className="basket-jump" onClick={()=>{const target=document.getElementById('basket');target?.focus({preventScroll:true});target?.scrollIntoView({block:'start'});}}>{t('basket.open')} <ArrowRight size={14} aria-hidden="true"/></button>}{!previewMode&&<SeatShare key={`${event.id}:${seat.id}`} id={seat.id} legacyOnly={localRenderer} eventId={event.id} resolve={resolveCatalog}/>}{surface==='map'&&!unavailable&&<button className="primary-button view-seat-3d" onClick={enter3d}><Eye size={16}/>{t('preview.view3d')}</button>}<button className="primary-button" onClick={backToRow}><ArrowLeft size={16}/>{t('row.back',{row})}</button><div className="seat-note" aria-live="polite"><Eye size={14}/>{surface==='map'?t('preview.mapSelected'):unavailable?t('preview.unavailable3d'):flying?t('preview.flying'):localRenderer&&!arrived?t('preview.interrupted'):t('preview.geometry')}</div>{localRenderer&&surface==='3d'&&!unavailable&&!flying&&!arrived&&<button className="retry-view" onClick={()=>{setTour(false);setFlying(true);setReset(value=>value+1)}}>{t('preview.retry')} <Eye size={13}/></button>}</>:<><SeatBrowser sector={sector} unavailable={unavailable} legacyOnly={localRenderer} surface={surface} currency={event.currency}
  activeStand={activeStand} visibleSectors={visibleSectors} totalMatches={totalMatches} summaryById={summaryById}
  row={row} availableRows={availableRows} visibleSeats={visibleSeats} chosen={chosen} tabSeatId={seatGridTabId}
  filters={filters} canSelect={eventStatus==='open'} startingPrice={visibleSeats[0]?.price??selectedSector?.price??0}
  onStand={next=>{overview();setStand(next)}} onSector={selectSector} onOverview={overview} onRow={focusRow} onSeat={selectSeat}/>
- </>}</div><div className="panel-footer"><ShieldCheck size={14}/><span>{t('browse.footer')}</span></div></aside>
+ </>}</div>{view==='seat'&&seat&&<SeatPurchaseBar priceLabel={t(liveSeat?'preview.livePrice':'preview.demoPrice')} price={money(selectedPriceMinor,event.currency)}>{previewMode?<span className="draft-preview-readonly">{t('workspace.draft')}</span>:<button className="primary-button add-to-basket" disabled={editsLocked||!previewInBasket&&(!seat.available||!!eventMessage||basket.length>=event.selectionPolicy.maxSeats)} onClick={addSeat}><Ticket size={16}/>{reservationState.operation==='add'?t('basket.adding'):reservationState.operation==='remove'?t('basket.removing'):previewInBasket?t('preview.remove'):!seat.available?t('preview.occupied'):eventMessage?t(eventStatus==='sold-out'?'preview.eventSoldOut':'preview.eventClosed'):basket.length>=event.selectionPolicy.maxSeats?t('preview.limit',{max:event.selectionPolicy.maxSeats}):t('preview.add')}</button>}</SeatPurchaseBar>}<div className="panel-footer"><ShieldCheck size={14}/><span>{t('browse.footer')}</span></div></aside>
  </section>
- <GroupFinder currency={event.currency} resolve={resolveCurrent} accept={candidate=>checkAddition(candidate.map(s=>s.id)).ok}
+ {!previewMode&&<><GroupFinder currency={event.currency} resolve={resolveCurrent} accept={candidate=>checkAddition(candidate.map(s=>s.id)).ok}
   ruleKey={`${rulePolicy.eventStatus}:${rulePolicy.preventSingleSeats}`} eventMessage={eventMessage} addLocked={editsLocked}
   scope={searchScope} scopeLabel={sector?t('browse.block',{sector}):standName} maxPrice={filters.maxPrice} basket={basket}
   onPreview={previewFromList} onAdd={addGroup}/>
  <Basket event={event} demo={localRenderer} state={reservationState} hold={ownHold} locked={editsLocked}
   seats={basket} ticketTypeBySeat={ticketTypeBySeat} message={basketMessage} checkoutAvailable={validCheckout}
-  checkoutLocked={checkoutLocked} checkoutHasOrder={!!order} sandbox={checkout.state.mode==='sandbox'} onRetry={()=>void retryBasket()}
+  checkoutLocked={checkoutLocked} checkoutHasOrder={!!order} onRetry={()=>void retryBasket()}
   onTicketType={(seatId,ticketTypeId)=>void updateBasket('ticket',basketIds,uiMessage('notice.ticketChanged'),{...ticketTypeBySeat,[seatId]:ticketTypeId})}
   onRemove={removeSeat} onClear={()=>void updateBasket('clear',[],uiMessage('notice.cleared'))}
-  onPreview={previewFromList} onReview={reviewBasket}/>
- <CheckoutPanel checkout={checkout} event={event} orderHint={checkoutHint} resolve={resolveCurrent} onPreview={previewFromList}/>
+  onPreview={previewFromList} onReview={()=>void reviewBasket()}/>
+ {purchase&&<SimulatedPurchasePanel receipt={purchase} saved={purchaseSaved} focusRevision={purchaseFocus} releasing={purchaseBusy}
+  releaseUnresolved={samePurchaseHold||unresolvedDemoClear}
+  onRelease={()=>void releaseDemoHold(purchase)} onContinue={()=>{document.querySelector<HTMLElement>('.experience')?.scrollIntoView({block:'start'});panel.current?.focus({preventScroll:true});}}/>}
+ <CheckoutPanel checkout={checkout} event={event} orderHint={checkoutHint} resolve={resolveCurrent} onPreview={previewFromList}/></>}
  <div className="bottom-bar"><div className="bottom-caption"><span className="mini-plus">+</span><div><b>{t('experience.tagline')}</b><span>{t('experience.taglineDescription')}</span></div></div><button disabled={unavailable} className={`tour-button ${tour?'playing':''}`} onClick={()=>{enter3d();setTour(v=>!v)}}>{tour?<Pause size={13}/>:<Play size={13} fill="currentColor"/>}{tour?t('experience.stopTour'):t('experience.startTour')}<span>24 S</span></button></div>
  </main><footer><span>© 2026 SALESBEYOND</span><span>{t('experience.footer')} <span className="footer-dot">·</span> {t('experience.footerEmotion')}</span><span>{t('experience.location')} <ArrowUpRight size={11}/></span></footer>
  {comparisonOpen&&<Suspense fallback={null}><SeatComparisonDialog cards={comparison.cards} resolve={resolveCatalog} observations={sectionInventory.observations} presentation={capturePresentation} currency={event.currency} ownedIds={ownedIds} unavailable={unavailable} onClose={closeComparison} onClear={comparison.clear} onRemove={comparison.remove} onView={target=>{setComparisonOpen(false);previewFromList(resolveCurrent(target.id)??target);enter3d();}}/></Suspense>}

@@ -59,6 +59,7 @@ export function useCheckout(eventId: string, enabled: boolean, orderHint: string
     retryStart: () => flow.current?.retryStart(),
     refresh: () => flow.current?.refresh(),
     discoverCurrent: () => flow.current?.discoverCurrent(),
+    refreshPendingOrder: (...args: Parameters<ReturnType<typeof createCheckoutFlow>['refreshPendingOrder']>) => flow.current?.refreshPendingOrder(...args),
     cancel: () => flow.current?.cancel(),
   };
 }

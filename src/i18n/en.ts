@@ -1,3 +1,6 @@
+import {clubWorkspaceEn} from './clubWorkspace.ts';
+import {clubDraftTransferEn} from './clubDraftTransfer.ts';
+import {simulatedPurchaseEn} from './simulatedPurchase.ts';
 import {checkoutEn} from './checkout.ts';
 import {seatComparisonEn} from './seatComparison.ts';
 import {scene3dEn} from './scene3d.ts';
@@ -8,6 +11,7 @@ import {seatBrowserEn} from './seatBrowser.ts';
 import {experienceEn} from './experience.ts';
 import {mapLabelsEn} from './mapLabels.ts';
 import {noticesEn} from './notices.ts';
+import {buyerOrdersEn} from './buyerOrders.ts';
 
 type TranslationKey = keyof typeof pl;
 const en: Record<TranslationKey, string> = {
@@ -19,9 +23,14 @@ const en: Record<TranslationKey, string> = {
   ...seatPreviewEn,
   ...seatComparisonEn,
   ...checkoutEn,
+  ...buyerOrdersEn,
+  ...simulatedPurchaseEn,
+  ...clubWorkspaceEn,
+  ...clubDraftTransferEn,
   ...sceneControlsEn,
   ...mapLabelsEn,
   ...scene3dEn,
+  'workspace.previewSave': 'Save and preview draft',
   'row.navigation':'Row navigation',
   'row.back':'Back to row {row}',
   'row.first':'Show first row',

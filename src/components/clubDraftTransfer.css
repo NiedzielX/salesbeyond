@@ -1,0 +1,21 @@
+.draft-transfer { min-width: 0; margin-top: 26px; padding-top: 18px; border-top: 1px solid #e6ecf5; }
+.draft-transfer h3 { margin: 0 0 12px; font-size: 15px; }
+.draft-transfer h4 { margin: 20px 0 12px; font-size: 14px; }
+.draft-transfer h5 { margin: 16px 0 8px; font-size: 12px; }
+.draft-transfer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.draft-transfer-actions button, .draft-transfer-file-label { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 10px 13px; border: 1px solid #c4d2e6; border-radius: 8px; background: #fff; color: #315781; font: inherit; font-size: 12px; line-height: 1.4; cursor: pointer; }
+.draft-transfer-actions button:disabled { opacity: .55; cursor: not-allowed; }
+.draft-transfer-export, .draft-transfer-apply { background: #2464db !important; color: #fff !important; border-color: #2464db !important; }
+.draft-transfer-file { display: block; box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; margin-top: 9px; padding: 8px; border: 1px solid #cad7e8; border-radius: 8px; background: #fbfcff; color: #203d61; font: inherit; font-size: 12px; }
+.draft-transfer-file::file-selector-button { min-height: 28px; margin-right: 9px; }
+.draft-transfer-muted { margin: 9px 0 0; color: #71819a; font-size: 11px; line-height: 1.6; }
+.draft-transfer-summary { min-width: 0; margin-top: 14px; padding: 14px; border: 1px solid #cbd9ed; border-radius: 10px; background: #f8fbff; overflow-wrap: anywhere; }
+.draft-transfer-summary dl { display: grid; grid-template-columns: minmax(110px, .7fr) minmax(0, 1.3fr); gap: 8px 12px; margin: 0; font-size: 12px; }
+.draft-transfer-summary dt { color: #71819a; }
+.draft-transfer-summary dd { min-width: 0; margin: 0; color: #294668; font-weight: 600; }
+.draft-transfer-summary ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.draft-transfer-summary li { display: flex; justify-content: space-between; gap: 12px; min-width: 0; font-size: 12px; }
+.draft-transfer-notice { margin: 12px 0; padding: 10px 12px; border-radius: 8px; background: #eef4fd; color: #405d80; font-size: 12px; line-height: 1.55; }
+.draft-transfer-notice.error { background: #fff2f1; color: #a43838; }
+.draft-transfer :is(button, input, label):focus-visible { outline: 3px solid #6c9df1; outline-offset: 3px; }
+@media (max-width: 520px) { .draft-transfer-actions { display: grid; grid-template-columns: minmax(0, 1fr); }.draft-transfer-summary dl { grid-template-columns: 1fr; gap: 4px; }.draft-transfer-summary dd { margin-bottom: 6px; }.draft-transfer-summary li { flex-wrap: wrap; } }
