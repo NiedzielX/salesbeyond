@@ -1,0 +1,16 @@
+.experience-intro{margin:0 4.3%}
+.accessible-seat-notice{display:flex;align-items:center;gap:8px;padding:8px 16px;background:#f2edfc;color:#513481;border-bottom:1px solid #d9cbef;font-size:12px}.accessible-seat-notice>span{display:grid;place-items:center;min-width:34px;min-height:34px;font-size:24px}
+.platform-symbol{display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;font-size:24px;line-height:1;color:#fff;background:#224f8c;border:2px solid #fff;border-radius:5px;box-shadow:0 1px 5px #102a4d66}
+.row-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;border-bottom:1px solid #dce5f0;background:#f6f9ff;position:sticky;top:0;z-index:14}
+.row-actions button{min-height:44px;border:1px solid #b9cceb;border-radius:6px;background:#fff;color:#23466e;font-size:11px;padding:8px 10px;display:flex;align-items:center;gap:6px}
+.row-stepper{display:flex;align-items:center;gap:7px;white-space:nowrap}.row-stepper strong{font-size:11px}.row-stepper button{min-width:32px;padding:6px}.row-actions button:disabled{opacity:.4}
+.viewport .control-message{bottom:auto;top:60px;left:16px;right:auto;max-width:calc(100% - 32px);width:max-content;padding:5px 8px;pointer-events:none;font-size:9px}
+.language-control select{min-width:48px;min-height:44px;border:1px solid #c8d7ee;border-radius:6px;background:#fff;color:#203b60;font:inherit;font-size:12px;padding:7px;cursor:pointer}
+.language-control select:focus-visible{outline:2px solid #111827;outline-offset:3px}
+.app .primary-button,.app .brand-symbol,.app .group-search button,.app .proposal-actions button:last-child,.app .basket-bottom button{background:var(--club-primary);color:var(--club-primary-contrast)}
+.app .brand-period,.app .brand-symbol span{color:var(--club-primary)}
+.app :is(button,a,input,select):focus-visible{outline-color:var(--club-focus)}
+.app .surface-switch button[aria-pressed=true],.app .crowd-toggle button[aria-pressed=true]{background:var(--club-primary);color:var(--club-primary-contrast)}
+.app .seat-grid button.in-basket{border-color:var(--club-selected)}
+.app .selection,.app .basket,.app .group-finder{background:var(--club-surface)}
+@media(max-width:700px){.experience-intro{margin:0 5%}.header nav{gap:8px}.header nav .demo-pill{display:none}.language-control select{min-width:44px}.header{gap:8px}}
